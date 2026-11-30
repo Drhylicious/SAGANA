@@ -9924,5 +9924,24 @@
       "proposed": { "type": "String" },
       "unit": { "type": "String" }
     }
-  }
+  },
+  "progDistCoopShare": "Bahagi ng Kooperatiba",
+  "progDistCoopSharePaidValue": "{percent}% · ₱{amount} Bayad",
+  "@progDistCoopSharePaidValue": {
+    "placeholders": {
+      "percent": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "progDistUnpaid": "Hindi Pa Bayad",
+  "progDistPaid": "Bayad",
+  "progDistSearchHint": "Hanapin ang magsasaka, pananim, o batch...",
+  "progDistRecordSharing": "Itala ang Bahagi",
+  "progDistShareRecorded": "Naitala na ang bayad sa bahagi.",
+  "progDistEmptyAvailable": "Walang naipamahaging produkto na magagamit para ibenta sa ngayon.",
+  "progDistEmptySoldOut": "Wala pang naipamahaging produkto na ubos nang naibenta.",
+  "progDistEmptyUnavailable": "Walang naipamahaging produkto na lumampas sa shelf life.",
+  "progDistEmptyRotten": "Walang naipamahaging ani na naitalang Bulok/Nawala.",
+  "progDistNoMatchingRecords": "Walang nahanap na tugmang rekord.",
+  "progDistNoShare": "Walang bahagi ng kooperatiba (0%)"
 }

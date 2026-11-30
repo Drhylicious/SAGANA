@@ -35678,6 +35678,84 @@ abstract class AppLocalizations {
     String proposed,
     String unit,
   );
+
+  /// No description provided for @progDistCoopShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooperative Share'**
+  String get progDistCoopShare;
+
+  /// No description provided for @progDistCoopSharePaidValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · ₱{amount} Paid'**
+  String progDistCoopSharePaidValue(String percent, String amount);
+
+  /// No description provided for @progDistUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get progDistUnpaid;
+
+  /// No description provided for @progDistPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get progDistPaid;
+
+  /// No description provided for @progDistSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search farmer, crop, or batch...'**
+  String get progDistSearchHint;
+
+  /// No description provided for @progDistRecordSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Sharing'**
+  String get progDistRecordSharing;
+
+  /// No description provided for @progDistShareRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Share payment recorded.'**
+  String get progDistShareRecorded;
+
+  /// No description provided for @progDistEmptyAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No distributed items are currently available for sale.'**
+  String get progDistEmptyAvailable;
+
+  /// No description provided for @progDistEmptySoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'No distributed items have been sold out yet.'**
+  String get progDistEmptySoldOut;
+
+  /// No description provided for @progDistEmptyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No distributed items have exceeded their shelf life.'**
+  String get progDistEmptyUnavailable;
+
+  /// No description provided for @progDistEmptyRotten.
+  ///
+  /// In en, this message translates to:
+  /// **'No distributed produce has been recorded as Rotten/Lost.'**
+  String get progDistEmptyRotten;
+
+  /// No description provided for @progDistNoMatchingRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching records found.'**
+  String get progDistNoMatchingRecords;
+
+  /// No description provided for @progDistNoShare.
+  ///
+  /// In en, this message translates to:
+  /// **'No cooperative share (0%)'**
+  String get progDistNoShare;
 }
 
 class _AppLocalizationsDelegate

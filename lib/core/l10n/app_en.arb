@@ -13387,5 +13387,24 @@
       "proposed": { "type": "String" },
       "unit": { "type": "String" }
     }
-  }
+  },
+  "progDistCoopShare": "Cooperative Share",
+  "progDistCoopSharePaidValue": "{percent}% · ₱{amount} Paid",
+  "@progDistCoopSharePaidValue": {
+    "placeholders": {
+      "percent": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "progDistUnpaid": "Unpaid",
+  "progDistPaid": "Paid",
+  "progDistSearchHint": "Search farmer, crop, or batch...",
+  "progDistRecordSharing": "Record Sharing",
+  "progDistShareRecorded": "Share payment recorded.",
+  "progDistEmptyAvailable": "No distributed items are currently available for sale.",
+  "progDistEmptySoldOut": "No distributed items have been sold out yet.",
+  "progDistEmptyUnavailable": "No distributed items have exceeded their shelf life.",
+  "progDistEmptyRotten": "No distributed produce has been recorded as Rotten/Lost.",
+  "progDistNoMatchingRecords": "No matching records found.",
+  "progDistNoShare": "No cooperative share (0%)"
 }

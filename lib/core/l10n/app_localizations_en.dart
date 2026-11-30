@@ -21267,4 +21267,49 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'Significant decrease (-$percent%): Current ₱$current/$unit → New ₱$proposed/$unit. Please verify before updating.';
   }
+
+  @override
+  String get progDistCoopShare => 'Cooperative Share';
+
+  @override
+  String progDistCoopSharePaidValue(String percent, String amount) {
+    return '$percent% · ₱$amount Paid';
+  }
+
+  @override
+  String get progDistUnpaid => 'Unpaid';
+
+  @override
+  String get progDistPaid => 'Paid';
+
+  @override
+  String get progDistSearchHint => 'Search farmer, crop, or batch...';
+
+  @override
+  String get progDistRecordSharing => 'Record Sharing';
+
+  @override
+  String get progDistShareRecorded => 'Share payment recorded.';
+
+  @override
+  String get progDistEmptyAvailable =>
+      'No distributed items are currently available for sale.';
+
+  @override
+  String get progDistEmptySoldOut =>
+      'No distributed items have been sold out yet.';
+
+  @override
+  String get progDistEmptyUnavailable =>
+      'No distributed items have exceeded their shelf life.';
+
+  @override
+  String get progDistEmptyRotten =>
+      'No distributed produce has been recorded as Rotten/Lost.';
+
+  @override
+  String get progDistNoMatchingRecords => 'No matching records found.';
+
+  @override
+  String get progDistNoShare => 'No cooperative share (0%)';
 }

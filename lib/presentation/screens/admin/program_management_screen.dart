@@ -16,6 +16,7 @@ import '../../../core/utils/input_validation_utils.dart';
 import '../../../data/models/program_model.dart';
 import '../../../data/models/program_enrollment_request_model.dart';
 import '../../../data/repositories/program_repository.dart';
+import '../../../data/repositories/shelf_life_repository.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../routes/app_routes.dart';
 import '../../../core/utils/item_type_utils.dart';
@@ -1575,10 +1576,11 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
   // Product Sales: the member search (by Farmer name).
   String _memberQuery = '';
   // Harvested Produce Free Distribution: filter & search inside Distributed tab.
-  // 'all' | 'not_listed' | 'listed' | 'sold'
+  // 'all' | 'available' | 'sold_out' | 'unavailable' | 'rotten'
   String _distSubFilter = 'all';
   String _distQuery = '';
   final _distSearchCtrl = TextEditingController();
+  final Set<String> _recordingShareIds = {};
 
   @override
   void initState() {
@@ -1621,7 +1623,11 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
           ? widget.repo.fetchPurchaseSummaries(widget.program.id)
           : Future<Map<String, MemberPurchaseSummary>>.value(const {}),
       !widget.program.isSalesProgram
-          ? widget.repo.fetchProgramDistributionSummary(widget.program.id)
+          ? ShelfLifeRepository().process().then(
+              (_) => widget.repo.fetchProgramDistributionSummary(
+                widget.program.id,
+              ),
+            )
           : Future<ProgramDistributionSummary>.value(
               const ProgramDistributionSummary(),
             ),
@@ -1634,118 +1640,6 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
       _distSummary = results[3] as ProgramDistributionSummary;
       _isLoading = false;
     });
-  }
-
-  Future<void> _openSharesSheet() async {
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context);
-    await showManagementModal<void>(
-      context: context,
-      builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
-        return StatefulBuilder(
-          builder: (ctx, setSheet) => ManagementModalShell(
-            title: 'Cooperative Share Collections',
-            bodyIsScrollable: true,
-            body: _distSummary.shares.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'No cooperative share records yet.',
-                      style: GoogleFonts.inter(color: cs.onSurfaceVariant),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    itemCount: _distSummary.shares.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final s = _distSummary.shares[i];
-                      return Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: ctx.saganaColors.cardBackground,
-                          borderRadius: BorderRadius.circular(
-                            AppConstants.radiusLg,
-                          ),
-                          border: Border.all(
-                            color: cs.outline.withValues(alpha: 0.14),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    s.farmerName,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${formatQuantity(s.quantitySold)} ${s.unit} ${s.cropName} · Gross ₱${s.grossAmount.toStringAsFixed(2)} (${formatQuantity(s.sharePercent)}%)',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Share: ₱${s.amountOwed.toStringAsFixed(2)} · ${s.isPaid ? 'Paid' : 'Unpaid'}',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: s.isPaid
-                                          ? AppConstants.successGreen
-                                          : AppConstants.warningAmber,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (!s.isPaid)
-                              TextButton(
-                                onPressed: () async {
-                                  if (!requireManage(
-                                    context,
-                                    StaffModule.dashboard,
-                                  )) {
-                                    return;
-                                  }
-                                  try {
-                                    await widget.repo
-                                        .recordProgramSharePayment(s.id);
-                                    if (!mounted) return;
-                                    await _loadMembers();
-                                    if (ctx.mounted) setSheet(() {});
-                                    _showSnack('Share payment recorded.');
-                                  } catch (e, st) {
-                                    if (!mounted) return;
-                                    _showSnack(
-                                      friendlyError(
-                                        l10n,
-                                        e,
-                                        st,
-                                        l10n.adminInvFailedTryAgain,
-                                      ),
-                                      isError: true,
-                                    );
-                                  }
-                                },
-                                child: const Text('Record Payment'),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        );
-      },
-    );
   }
 
   String _formatDate(DateTime dt) {
@@ -2407,11 +2301,10 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
     }
 
     final outcomes = _distSummary.memberOutcomes;
-    final rottenOutcomes = outcomes.where((o) => o.hasRotten).toList();
 
-    // Harvested Produce Free Distribution: 3-tab section layout (no KPI cards).
+    // Harvested Produce Free Distribution: 2-tab layout (To Distribute, Distributed).
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Column(
         children: [
           ...notices,
@@ -2423,11 +2316,11 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
             dividerColor: cs.outline.withValues(alpha: 0.15),
             labelPadding: const EdgeInsets.symmetric(horizontal: 6),
             labelStyle: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
             unselectedLabelStyle: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
             tabs: [
@@ -2443,12 +2336,6 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                   child: Text(l10n.memTabDistributed(handedOut.length)),
                 ),
               ),
-              Tab(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('Rotten/Lost (${rottenOutcomes.length})'),
-                ),
-              ),
             ],
           ),
           Expanded(
@@ -2462,11 +2349,9 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                 _buildProduceDistributedTab(
                   handedOut: handedOut,
                   outcomes: outcomes,
-                  showShareSection: showShareSection,
                   l10n: l10n,
                   cs: cs,
                 ),
-                _buildRottenLostTab(rottenOutcomes, cs),
               ],
             ),
           ),
@@ -2475,10 +2360,47 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
     );
   }
 
+  Widget _buildDistributionKpiCards(AppLocalizations l10n, ColorScheme cs) {
+    final sharePct = formatQuantity(widget.program.cooperativeSharePercent);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ReportIconStatCard(
+                key: const Key('distKpiCoopShare'),
+                icon: Icons.payments_outlined,
+                accent: AppConstants.primaryGreen,
+                label: l10n.progDistCoopShare,
+                value: l10n.progDistCoopSharePaidValue(
+                  sharePct,
+                  _distSummary.totalPaid.toStringAsFixed(2),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppConstants.spacingSm),
+            Expanded(
+              child: ReportIconStatCard(
+                key: const Key('distKpiUnpaid'),
+                icon: Icons.pending_actions_outlined,
+                accent: _distSummary.totalUnpaid > 0
+                    ? AppConstants.warningAmber
+                    : cs.onSurfaceVariant,
+                label: l10n.progDistUnpaid,
+                value: '₱${_distSummary.totalUnpaid.toStringAsFixed(2)}',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildProduceDistributedTab({
     required List<ProgramMember> handedOut,
     required List<ProgramMemberOutcome> outcomes,
-    required bool showShareSection,
     required AppLocalizations l10n,
     required ColorScheme cs,
   }) {
@@ -2490,30 +2412,11 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
         o.batchNumber.toLowerCase().contains(q);
 
     final searchedOutcomes = outcomes.where(matchesOutcome).toList();
-    final notListed = searchedOutcomes.where((o) => o.isNotYetListed).toList();
-    final listed =
-        searchedOutcomes.where((o) => o.isAvailableOnMarketplace).toList();
-    final sold = searchedOutcomes.where((o) => o.hasSold).toList();
-
-    final chips = [
-      ('all', 'All (${q.isEmpty ? handedOut.length : searchedOutcomes.length})'),
-      ('not_listed', 'Unlisted (${notListed.length})'),
-      ('listed', 'Listed (${listed.length})'),
-      ('sold', 'Sold (${sold.length})'),
-    ];
-
-    final filteredOutcomes = switch (_distSubFilter) {
-      'not_listed' => notListed,
-      'listed' => listed,
-      'sold' => sold,
-      _ => searchedOutcomes,
-    };
-
-    final searchedShares = _distSummary.shares.where((s) {
-      if (q.isEmpty) return true;
-      return s.farmerName.toLowerCase().contains(q) ||
-          s.cropName.toLowerCase().contains(q);
-    }).toList();
+    final available = searchedOutcomes.where((o) => o.isAvailable).toList();
+    final soldOut = searchedOutcomes.where((o) => o.isSoldOut).toList();
+    final unavailable =
+        searchedOutcomes.where((o) => o.isUnavailable).toList();
+    final rotten = searchedOutcomes.where((o) => o.isRottenLost).toList();
 
     final searchedHandedOut = q.isEmpty
         ? handedOut
@@ -2521,15 +2424,37 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
             .where((m) => m.farmerName.toLowerCase().contains(q))
             .toList();
 
+    final allCount = outcomes.isEmpty && handedOut.isNotEmpty
+        ? searchedHandedOut.length
+        : searchedOutcomes.length;
+
+    final chips = [
+      ('all', '${l10n.reportsAll} ($allCount)'),
+      ('available', '${l10n.listingStateAvailable} (${available.length})'),
+      ('sold_out', '${l10n.listingStateSoldOut} (${soldOut.length})'),
+      ('unavailable', '${l10n.shelfTagUnavailable} (${unavailable.length})'),
+      ('rotten', '${l10n.shelfFilterRotten} (${rotten.length})'),
+    ];
+
+    final filteredOutcomes = switch (_distSubFilter) {
+      'available' => available,
+      'sold_out' => soldOut,
+      'unavailable' => unavailable,
+      'rotten' => rotten,
+      _ => searchedOutcomes,
+    };
+
     return Column(
       children: [
+        _buildDistributionKpiCards(l10n, cs),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
           child: TextField(
+            key: const Key('distSearchField'),
             controller: _distSearchCtrl,
             onChanged: (v) => setState(() => _distQuery = v),
             decoration: InputDecoration(
-              hintText: 'Search farmer, crop, or batch...',
+              hintText: l10n.progDistSearchHint,
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _distQuery.isNotEmpty
                   ? IconButton(
@@ -2568,76 +2493,71 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
           ),
         ),
         Expanded(
-          child: _distSubFilter == 'all' && outcomes.isEmpty
+          child: _distSubFilter == 'all' &&
+                  outcomes.isEmpty &&
+                  handedOut.isNotEmpty
               ? _list(searchedHandedOut, l10n.memEmptyDistributed)
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  children: [
-                    if (_distSubFilter == 'sold' && showShareSection) ...[
-                      _buildShareBanner(cs),
-                      const SizedBox(height: 10),
-                    ],
-                    if (_distSubFilter == 'sold' &&
-                        searchedShares.isNotEmpty) ...[
-                      for (final s in searchedShares) ...[
-                        _buildShareRecordCard(s, l10n, cs),
-                        const SizedBox(height: 10),
-                      ],
-                    ] else if (filteredOutcomes.isEmpty) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 48),
-                        child: Center(
-                          child: Text(
-                            _distSubFilter == 'listed'
-                                ? 'No distributed produce is currently listed on the Marketplace.'
-                                : _distSubFilter == 'sold'
-                                    ? 'No distributed produce has been sold yet.'
-                                    : 'No matching records found.',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              color: cs.onSurfaceVariant,
+              : RefreshIndicator(
+                  onRefresh: _loadMembers,
+                  child: filteredOutcomes.isEmpty
+                      ? ListView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 48,
+                          ),
+                          children: [
+                            Center(
+                              child: Text(
+                                _emptyDistributedMessage(
+                                  _distSubFilter,
+                                  q.isNotEmpty,
+                                  l10n,
+                                ),
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
                             ),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                          itemCount: filteredOutcomes.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (_, i) => _buildDistributedItemCard(
+                            filteredOutcomes[i],
+                            l10n,
+                            cs,
                           ),
                         ),
-                      ),
-                    ] else ...[
-                      for (final o in filteredOutcomes) ...[
-                        _buildOutcomeRecordCard(o, cs),
-                        const SizedBox(height: 10),
-                      ],
-                    ],
-                  ],
                 ),
         ),
       ],
     );
   }
 
-  Widget _buildShareBanner(ColorScheme cs) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(
-      color: cs.primary.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-      border: Border.all(color: cs.primary.withValues(alpha: 0.22)),
-    ),
-    child: Row(
-      children: [
-        Icon(Icons.payments_outlined, size: 16, color: cs.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Cooperative Share (${formatQuantity(widget.program.cooperativeSharePercent)}%): Paid ₱${_distSummary.totalPaid.toStringAsFixed(2)} · Unpaid ₱${_distSummary.totalUnpaid.toStringAsFixed(2)}',
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: cs.onSurface,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+  String _emptyDistributedMessage(
+    String filter,
+    bool hasQuery,
+    AppLocalizations l10n,
+  ) {
+    if (hasQuery) return l10n.progDistNoMatchingRecords;
+    switch (filter) {
+      case 'available':
+        return l10n.progDistEmptyAvailable;
+      case 'sold_out':
+        return l10n.progDistEmptySoldOut;
+      case 'unavailable':
+        return l10n.progDistEmptyUnavailable;
+      case 'rotten':
+        return l10n.progDistEmptyRotten;
+      default:
+        return l10n.memEmptyDistributed;
+    }
+  }
 
   ProgramMember _resolveMemberForFarmer({
     required String farmerId,
@@ -2667,39 +2587,128 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
     );
   }
 
-  Widget _buildShareRecordCard(
-    ProgramSaleShare s,
+  (String, Color, IconData) _distributedStatusVisual(
+    ProgramMemberOutcome o,
     AppLocalizations l10n,
     ColorScheme cs,
   ) {
-    final accentColor = s.isPaid
-        ? AppConstants.successGreen
-        : AppConstants.warningAmber;
-    final member = _resolveMemberForFarmer(
-      farmerId: s.farmerId,
-      farmerName: s.farmerName,
-      programMemberId: s.programMemberId,
-      unit: s.unit,
-      itemName: s.cropName,
-      quantityGiven: s.quantitySold,
+    switch (o.itemStatus) {
+      case DistributedItemStatus.available:
+        return (
+          l10n.listingStateAvailable,
+          AppConstants.successGreen,
+          o.isAvailableOnMarketplace
+              ? Icons.storefront_outlined
+              : Icons.inventory_2_outlined,
+        );
+      case DistributedItemStatus.soldOut:
+        return (
+          l10n.listingStateSoldOut,
+          cs.onSurfaceVariant,
+          Icons.check_circle_outline_rounded,
+        );
+      case DistributedItemStatus.unavailable:
+        return (
+          l10n.shelfTagUnavailable,
+          AppConstants.warningAmber,
+          Icons.event_busy_outlined,
+        );
+      case DistributedItemStatus.rottenLost:
+        return (
+          l10n.shelfFilterRotten,
+          AppConstants.errorRed,
+          Icons.report_problem_outlined,
+        );
+    }
+  }
+
+  /// Consistent card design used for all distributed items regardless of status
+  /// (Available, Sold Out, Unavailable, Rotten/Lost).
+  Widget _buildDistributedItemCard(
+    ProgramMemberOutcome o,
+    AppLocalizations l10n,
+    ColorScheme cs,
+  ) {
+    final (statusLabel, statusColor, statusIcon) = _distributedStatusVisual(
+      o,
+      l10n,
+      cs,
     );
-    final outcome = _distSummary.memberOutcomes
+    final itemShares = _distSummary.shares
         .where(
-          (o) =>
-              o.programMemberId == s.programMemberId ||
-              (o.farmerId == s.farmerId &&
-                  o.cropName.toLowerCase() == s.cropName.toLowerCase()),
+          (s) =>
+              s.programMemberId == o.programMemberId ||
+              (o.batchId.isNotEmpty && s.batchId == o.batchId),
         )
-        .firstOrNull;
+        .toList();
+    final unpaidShares = itemShares.where((s) => !s.isPaid).toList();
+    final totalGross = itemShares.fold<double>(
+      0,
+      (sum, s) => sum + s.grossAmount,
+    );
+    final totalShare = itemShares.fold<double>(
+      0,
+      (sum, s) => sum + s.amountOwed,
+    );
+    final paidAmount = itemShares
+        .where((s) => s.isPaid)
+        .fold<double>(0, (sum, s) => sum + s.amountOwed);
+    final unpaidAmount = unpaidShares.fold<double>(
+      0,
+      (sum, s) => sum + s.amountOwed,
+    );
+    final sharePercent = itemShares.isNotEmpty
+        ? itemShares.first.sharePercent
+        : widget.program.cooperativeSharePercent;
+
+    final member = _resolveMemberForFarmer(
+      farmerId: o.farmerId,
+      farmerName: o.farmerName,
+      programMemberId: o.programMemberId,
+      unit: o.unit,
+      itemName: o.cropName,
+      quantityGiven: o.distributedQty,
+    );
+
+    final isRecording = _recordingShareIds.contains(o.programMemberId);
+    final qtyLine =
+        'Dist: ${formatQuantity(o.distributedQty)} ${o.unit} • Listed: ${formatQuantity(o.listedQty)} ${o.unit} • Sold: ${formatQuantity(o.soldQty)} ${o.unit} • Rem: ${formatQuantity(o.remainingQty)} ${o.unit}'
+        '${o.rottenQty > 0 ? ' • Rotten: ${formatQuantity(o.rottenQty)} ${o.unit}' : ''}';
+
+    final String shareLine;
+    final Color shareColor;
+    if (itemShares.isNotEmpty) {
+      final payLabel = unpaidShares.isNotEmpty
+          ? (paidAmount > 0
+                ? '${l10n.progDistUnpaid} ₱${unpaidAmount.toStringAsFixed(2)}'
+                : l10n.progDistUnpaid)
+          : l10n.progDistPaid;
+      shareLine =
+          'Gross ₱${totalGross.toStringAsFixed(2)} • Share (${formatQuantity(sharePercent)}%): ₱${totalShare.toStringAsFixed(2)} • $payLabel';
+      shareColor = unpaidShares.isNotEmpty
+          ? AppConstants.warningAmber
+          : AppConstants.successGreen;
+    } else if (sharePercent > 0) {
+      shareLine =
+          'Gross ₱0.00 • Share (${formatQuantity(sharePercent)}%): ₱0.00';
+      shareColor = cs.onSurfaceVariant;
+    } else {
+      shareLine = l10n.progDistNoShare;
+      shareColor = cs.onSurfaceVariant;
+    }
+
     return GestureDetector(
+      key: Key('distItemCard_${o.programMemberId}'),
       behavior: HitTestBehavior.opaque,
       onTap: () => showProgramMemberDetails(
         context,
         program: widget.program,
         member: member,
-        itemUnit: s.unit,
-        itemName: s.cropName,
-        share: s,
+        itemUnit: o.unit,
+        itemName: o.cropName,
+        outcome: o,
+        share: itemShares.firstOrNull,
+        shares: itemShares,
         repo: widget.repo,
       ),
       child: Container(
@@ -2726,7 +2735,7 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                     width: 3,
                     margin: const EdgeInsets.only(right: 10),
                     decoration: BoxDecoration(
-                      color: accentColor,
+                      color: statusColor,
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(AppConstants.radiusLg),
                         bottomLeft: Radius.circular(AppConstants.radiusLg),
@@ -2738,27 +2747,27 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                     child: SizedBox(
                       width: 52,
                       height: 52,
-                      child: (s.photoUrl != null && s.photoUrl!.isNotEmpty)
+                      child: (o.photoUrl != null && o.photoUrl!.isNotEmpty)
                           ? Image.network(
-                              s.photoUrl!,
+                              o.photoUrl!,
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => Container(
-                                color: accentColor.withValues(alpha: 0.12),
+                                color: statusColor.withValues(alpha: 0.12),
                                 alignment: Alignment.center,
                                 child: Icon(
-                                  Icons.payments_outlined,
+                                  statusIcon,
                                   size: 22,
-                                  color: accentColor,
+                                  color: statusColor,
                                 ),
                               ),
                             )
                           : Container(
-                              color: accentColor.withValues(alpha: 0.12),
+                              color: statusColor.withValues(alpha: 0.12),
                               alignment: Alignment.center,
                               child: Icon(
-                                Icons.payments_outlined,
+                                statusIcon,
                                 size: 22,
-                                color: accentColor,
+                                color: statusColor,
                               ),
                             ),
                     ),
@@ -2773,7 +2782,7 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                           children: [
                             Expanded(
                               child: Text(
-                                s.cropName,
+                                o.cropName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
@@ -2790,17 +2799,17 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: accentColor.withValues(alpha: 0.12),
+                                color: statusColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(
                                   AppConstants.radiusFull,
                                 ),
                               ),
                               child: Text(
-                                s.isPaid ? 'Paid' : 'Unpaid',
+                                statusLabel,
                                 style: GoogleFonts.inter(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
-                                  color: accentColor,
+                                  color: statusColor,
                                 ),
                               ),
                             ),
@@ -2808,7 +2817,7 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          s.farmerName,
+                          '${o.farmerName}${o.batchNumber.isNotEmpty ? ' • ${o.batchNumber}' : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
@@ -2818,9 +2827,7 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          outcome != null
-                              ? 'Dist: ${formatQuantity(outcome.distributedQty)} ${s.unit} • Listed: ${formatQuantity(outcome.listedQty)} ${s.unit} • Sold: ${formatQuantity(s.quantitySold)} ${s.unit} • Rem: ${formatQuantity(outcome.availableQty)} ${s.unit}'
-                              : 'Sold: ${formatQuantity(s.quantitySold)} ${s.unit}',
+                          qtyLine,
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             color: cs.onSurfaceVariant,
@@ -2828,11 +2835,11 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Gross ₱${s.grossAmount.toStringAsFixed(2)} • Share (${formatQuantity(s.sharePercent)}%): ₱${s.amountOwed.toStringAsFixed(2)}',
+                          shareLine,
                           style: GoogleFonts.inter(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: accentColor,
+                            color: shareColor,
                           ),
                         ),
                       ],
@@ -2847,28 +2854,59 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                 ],
               ),
             ),
-            if (!s.isPaid) ...[
+            if (unpaidShares.isNotEmpty) ...[
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () async {
-                    if (!requireManage(context, StaffModule.dashboard)) return;
-                    try {
-                      await widget.repo.recordProgramSharePayment(s.id);
-                      if (!mounted) return;
-                      await _loadMembers();
-                      _showSnack('Share payment recorded.');
-                    } catch (e, st) {
-                      if (!mounted) return;
-                      _showSnack(
-                        friendlyError(l10n, e, st, l10n.adminInvFailedTryAgain),
-                        isError: true,
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.payments_outlined, size: 18),
-                  label: const Text('Record Sharing'),
+                  onPressed: isRecording
+                      ? null
+                      : () async {
+                          if (!requireManage(context, StaffModule.dashboard)) {
+                            return;
+                          }
+                          setState(
+                            () => _recordingShareIds.add(o.programMemberId),
+                          );
+                          try {
+                            for (final s in unpaidShares) {
+                              await widget.repo.recordProgramSharePayment(s.id);
+                            }
+                            if (!mounted) return;
+                            await _loadMembers();
+                            _showSnack(l10n.progDistShareRecorded);
+                          } catch (e, st) {
+                            if (!mounted) return;
+                            _showSnack(
+                              friendlyError(
+                                l10n,
+                                e,
+                                st,
+                                l10n.adminInvFailedTryAgain,
+                              ),
+                              isError: true,
+                            );
+                          } finally {
+                            if (mounted) {
+                              setState(
+                                () => _recordingShareIds.remove(
+                                  o.programMemberId,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                  icon: isRecording
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(l10n.progDistRecordSharing),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppConstants.primaryGreen,
                     foregroundColor: Colors.white,
@@ -2885,227 +2923,6 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildOutcomeRecordCard(
-    ProgramMemberOutcome o,
-    ColorScheme cs, {
-    bool rottenOnly = false,
-  }) {
-    final badgeText = rottenOnly
-        ? '${formatQuantity(o.rottenQty)} ${o.unit} Rotten/Lost'
-        : o.isAvailableOnMarketplace
-            ? (o.marketLinkingActive
-                ? 'Market Linking'
-                : 'Listed (${formatQuantity(o.listedQty)} ${o.unit})')
-            : o.hasSold
-                ? 'Sold (${formatQuantity(o.soldQty)} ${o.unit})'
-                : 'Not Yet Listed';
-    final badgeColor = rottenOnly
-        ? AppConstants.errorRed
-        : o.isAvailableOnMarketplace
-            ? AppConstants.buyerBlue
-            : o.hasSold
-                ? AppConstants.successGreen
-                : cs.onSurfaceVariant;
-    final member = _resolveMemberForFarmer(
-      farmerId: o.farmerId,
-      farmerName: o.farmerName,
-      programMemberId: o.programMemberId,
-      unit: o.unit,
-      itemName: o.cropName,
-      quantityGiven: o.distributedQty,
-    );
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => showProgramMemberDetails(
-        context,
-        program: widget.program,
-        member: member,
-        itemUnit: o.unit,
-        itemName: o.cropName,
-        outcome: o,
-        repo: widget.repo,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: context.saganaColors.cardBackground,
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-          border: Border.all(color: cs.outline.withValues(alpha: 0.10)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 6,
-            ),
-          ],
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 3,
-                margin: const EdgeInsets.only(right: 10),
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(AppConstants.radiusLg),
-                    bottomLeft: Radius.circular(AppConstants.radiusLg),
-                  ),
-                ),
-              ),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: (o.photoUrl != null && o.photoUrl!.isNotEmpty)
-                      ? Image.network(
-                          o.photoUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: badgeColor.withValues(alpha: 0.12),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              rottenOnly
-                                  ? Icons.report_problem_outlined
-                                  : o.isAvailableOnMarketplace
-                                      ? Icons.storefront_outlined
-                                      : o.hasSold
-                                          ? Icons.check_circle_outline_rounded
-                                          : Icons.inventory_2_outlined,
-                              size: 22,
-                              color: badgeColor,
-                            ),
-                          ),
-                        )
-                      : Container(
-                          color: badgeColor.withValues(alpha: 0.12),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            rottenOnly
-                                ? Icons.report_problem_outlined
-                                : o.isAvailableOnMarketplace
-                                    ? Icons.storefront_outlined
-                                    : o.hasSold
-                                        ? Icons.check_circle_outline_rounded
-                                        : Icons.inventory_2_outlined,
-                            size: 22,
-                            color: badgeColor,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            o.cropName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onSurface,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: badgeColor.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(
-                              AppConstants.radiusFull,
-                            ),
-                          ),
-                          child: Text(
-                            badgeText,
-                            style: GoogleFonts.inter(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: badgeColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${o.farmerName}${o.batchNumber.isNotEmpty ? ' • ${o.batchNumber}' : ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      rottenOnly
-                          ? 'Distributed: ${formatQuantity(o.distributedQty)} ${o.unit} • Rotten: ${formatQuantity(o.rottenQty)} ${o.unit}'
-                          : 'Distributed: ${formatQuantity(o.distributedQty)} ${o.unit} • Sold: ${formatQuantity(o.soldQty)} ${o.unit} • Avail: ${formatQuantity(o.availableQty)} ${o.unit}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: cs.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRottenLostTab(
-    List<ProgramMemberOutcome> rottenOutcomes,
-    ColorScheme cs,
-  ) {
-    if (rottenOutcomes.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'No distributed produce has been recorded as Rotten/Lost.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-        ),
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      itemCount: rottenOutcomes.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, i) =>
-          _buildOutcomeRecordCard(rottenOutcomes[i], cs, rottenOnly: true),
     );
   }
 }

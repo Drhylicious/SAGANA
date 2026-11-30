@@ -33,6 +33,7 @@ Future<void> showProgramMemberDetails(
   String? itemName,
   ProgramMemberOutcome? outcome,
   ProgramSaleShare? share,
+  List<ProgramSaleShare> shares = const [],
   ProgramRepository? repo,
   FarmerDetailsRepository? farmerRepo,
 }) {
@@ -47,6 +48,7 @@ Future<void> showProgramMemberDetails(
         itemName: itemName,
         outcome: outcome,
         share: share,
+        shares: shares,
         repo: repo ?? ProgramRepository(),
         farmerRepo: farmerRepo ?? FarmerDetailsRepository(),
       ),
@@ -61,6 +63,7 @@ class ProgramMemberDetails extends StatefulWidget {
   final String? itemName;
   final ProgramMemberOutcome? outcome;
   final ProgramSaleShare? share;
+  final List<ProgramSaleShare> shares;
   final ProgramRepository repo;
   final FarmerDetailsRepository farmerRepo;
 
@@ -74,6 +77,7 @@ class ProgramMemberDetails extends StatefulWidget {
     this.itemName,
     this.outcome,
     this.share,
+    this.shares = const [],
   });
 
   @override
@@ -305,19 +309,22 @@ class _ProgramMemberDetailsState extends State<ProgramMemberDetails> {
             value: widget.outcome!.batchNumber,
           ),
         RequestDetailRow(
-          label: 'Listing Status',
-          value: widget.outcome!.isAvailableOnMarketplace
-              ? (widget.outcome!.marketLinkingActive
-                  ? 'Market Linking'
-                  : 'Listed (${formatQuantity(widget.outcome!.listedQty)} ${widget.outcome!.unit})')
-              : widget.outcome!.hasSold
-                  ? 'Sold'
-                  : 'Not Yet Listed',
+          label: 'Status',
+          value: switch (widget.outcome!.itemStatus) {
+            DistributedItemStatus.rottenLost => l10n.shelfFilterRotten,
+            DistributedItemStatus.unavailable => l10n.shelfTagUnavailable,
+            DistributedItemStatus.soldOut => l10n.listingStateSoldOut,
+            DistributedItemStatus.available => widget.outcome!.isAvailableOnMarketplace
+                ? (widget.outcome!.marketLinkingActive
+                    ? '${l10n.listingStateAvailable} · Market Linking'
+                    : '${l10n.listingStateAvailable} · Listed (${formatQuantity(widget.outcome!.listedQty)} ${widget.outcome!.unit})')
+                : l10n.listingStateAvailable,
+          },
         ),
         RequestDetailRow(
-          label: 'Sold / Available',
+          label: 'Sold / Remaining',
           value:
-              '${formatQuantity(widget.outcome!.soldQty)} ${widget.outcome!.unit} sold · ${formatQuantity(widget.outcome!.availableQty)} ${widget.outcome!.unit} available',
+              '${formatQuantity(widget.outcome!.soldQty)} ${widget.outcome!.unit} sold · ${formatQuantity(widget.outcome!.remainingQty)} ${widget.outcome!.unit} remaining',
         ),
         if (widget.outcome!.rottenQty > 0)
           RequestDetailRow(
@@ -326,24 +333,58 @@ class _ProgramMemberDetailsState extends State<ProgramMemberDetails> {
                 '${formatQuantity(widget.outcome!.rottenQty)} ${widget.outcome!.unit}',
           ),
       ],
-      if (widget.share != null) ...[
-        RequestDetailRow(
-          label: 'Gross Sale',
-          value: '₱${widget.share!.grossAmount.toStringAsFixed(2)}',
-        ),
-        RequestDetailRow(
-          label:
-              'Return Percentage (${formatQuantity(widget.share!.sharePercent)}%)',
-          value:
-              '₱${widget.share!.amountOwed.toStringAsFixed(2)} · ${widget.share!.isPaid ? 'Paid' : 'Unpaid'}',
-          emphasize: true,
-        ),
-      ] else if (widget.program.hasCooperativeShare) ...[
-        RequestDetailRow(
-          label: 'Return Percentage',
-          value: '${formatQuantity(widget.program.cooperativeSharePercent)}%',
-        ),
-      ],
+      ...() {
+        final allShares = widget.shares.isNotEmpty
+            ? widget.shares
+            : [if (widget.share != null) widget.share!];
+        if (allShares.isNotEmpty) {
+          final totalGross = allShares.fold<double>(
+            0,
+            (sum, s) => sum + s.grossAmount,
+          );
+          final totalOwed = allShares.fold<double>(
+            0,
+            (sum, s) => sum + s.amountOwed,
+          );
+          final unpaidOwed = allShares
+              .where((s) => !s.isPaid)
+              .fold<double>(0, (sum, s) => sum + s.amountOwed);
+          final pct = allShares.first.sharePercent;
+          final statusText = unpaidOwed <= 0
+              ? 'Paid'
+              : (unpaidOwed < totalOwed
+                    ? '₱${unpaidOwed.toStringAsFixed(2)} Unpaid'
+                    : 'Unpaid');
+          return <Widget>[
+            RequestDetailRow(
+              label: 'Gross Sale',
+              value: '₱${totalGross.toStringAsFixed(2)}',
+            ),
+            RequestDetailRow(
+              label: 'Cooperative Share (${formatQuantity(pct)}%)',
+              value: '₱${totalOwed.toStringAsFixed(2)} · $statusText',
+              emphasize: true,
+            ),
+            if (allShares.length > 1)
+              for (final s in allShares)
+                RequestDetailRow(
+                  label:
+                      '${formatQuantity(s.quantitySold)} ${s.unit} · Gross ₱${s.grossAmount.toStringAsFixed(2)}',
+                  value:
+                      '₱${s.amountOwed.toStringAsFixed(2)} · ${s.isPaid ? 'Paid' : 'Unpaid'}',
+                ),
+          ];
+        }
+        if (widget.program.hasCooperativeShare) {
+          return <Widget>[
+            RequestDetailRow(
+              label: 'Cooperative Share',
+              value: '${formatQuantity(widget.program.cooperativeSharePercent)}%',
+            ),
+          ];
+        }
+        return const <Widget>[];
+      }(),
     ]);
   }
 

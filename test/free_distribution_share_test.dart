@@ -201,4 +201,85 @@ void main() {
       expect(find.textContaining('Coop Share (10% on 6 kg): ₱60.00 · Unpaid'), findsOneWidget);
     });
   });
+
+  group('ProgramMemberOutcome status & shelf-life classification', () {
+    test('Available includes partial sales within shelf life', () {
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      final partial = ProgramMemberOutcome.fromMap({
+        'program_member_id': 'pm1',
+        'farmer_id': 'f1',
+        'batch_id': 'b1',
+        'distributed_qty': 10,
+        'available_qty': 0,
+        'reserved_qty': 5,
+        'sold_qty': 5,
+        'rotten_qty': 0,
+        'listed_qty': 5,
+        'expires_on': tomorrow.toIso8601String(),
+      });
+      expect(partial.remainingQty, 5);
+      expect(partial.isAvailable, isTrue);
+      expect(partial.isSoldOut, isFalse);
+      expect(partial.isUnavailable, isFalse);
+      expect(partial.isRottenLost, isFalse);
+      expect(partial.itemStatus, DistributedItemStatus.available);
+    });
+
+    test('Sold Out when entire distributed quantity is sold', () {
+      final soldOut = ProgramMemberOutcome.fromMap({
+        'program_member_id': 'pm2',
+        'farmer_id': 'f2',
+        'batch_id': 'b2',
+        'distributed_qty': 10,
+        'available_qty': 0,
+        'reserved_qty': 0,
+        'sold_qty': 10,
+        'rotten_qty': 0,
+      });
+      expect(soldOut.remainingQty, 0);
+      expect(soldOut.isSoldOut, isTrue);
+      expect(soldOut.isAvailable, isFalse);
+      expect(soldOut.isUnavailable, isFalse);
+      expect(soldOut.isRottenLost, isFalse);
+      expect(soldOut.itemStatus, DistributedItemStatus.soldOut);
+    });
+
+    test('Unavailable when shelf life is exceeded (not classified as Sold Out)', () {
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      final expired = ProgramMemberOutcome.fromMap({
+        'program_member_id': 'pm3',
+        'farmer_id': 'f3',
+        'batch_id': 'b3',
+        'distributed_qty': 10,
+        'available_qty': 5,
+        'reserved_qty': 0,
+        'sold_qty': 5,
+        'rotten_qty': 0,
+        'expires_on': yesterday.toIso8601String(),
+      });
+      expect(expired.isUnavailable, isTrue);
+      expect(expired.isSoldOut, isFalse);
+      expect(expired.isAvailable, isFalse);
+      expect(expired.isRottenLost, isFalse);
+      expect(expired.itemStatus, DistributedItemStatus.unavailable);
+    });
+
+    test('Rotten/Lost remains a separate status even with partial sales', () {
+      final rotten = ProgramMemberOutcome.fromMap({
+        'program_member_id': 'pm4',
+        'farmer_id': 'f4',
+        'batch_id': 'b4',
+        'distributed_qty': 10,
+        'available_qty': 0,
+        'reserved_qty': 0,
+        'sold_qty': 4,
+        'rotten_qty': 6,
+      });
+      expect(rotten.isRottenLost, isTrue);
+      expect(rotten.isSoldOut, isFalse);
+      expect(rotten.isUnavailable, isFalse);
+      expect(rotten.isAvailable, isFalse);
+      expect(rotten.itemStatus, DistributedItemStatus.rottenLost);
+    });
+  });
 }

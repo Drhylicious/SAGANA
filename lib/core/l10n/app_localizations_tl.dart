@@ -21423,4 +21423,49 @@ class AppLocalizationsTl extends AppLocalizations {
   ) {
     return 'Malaking pagbaba (-$percent%): Kasalukuyan ₱$current/$unit → Bago ₱$proposed/$unit. Pakisuri bago i-update.';
   }
+
+  @override
+  String get progDistCoopShare => 'Bahagi ng Kooperatiba';
+
+  @override
+  String progDistCoopSharePaidValue(String percent, String amount) {
+    return '$percent% · ₱$amount Bayad';
+  }
+
+  @override
+  String get progDistUnpaid => 'Hindi Pa Bayad';
+
+  @override
+  String get progDistPaid => 'Bayad';
+
+  @override
+  String get progDistSearchHint => 'Hanapin ang magsasaka, pananim, o batch...';
+
+  @override
+  String get progDistRecordSharing => 'Itala ang Bahagi';
+
+  @override
+  String get progDistShareRecorded => 'Naitala na ang bayad sa bahagi.';
+
+  @override
+  String get progDistEmptyAvailable =>
+      'Walang naipamahaging produkto na magagamit para ibenta sa ngayon.';
+
+  @override
+  String get progDistEmptySoldOut =>
+      'Wala pang naipamahaging produkto na ubos nang naibenta.';
+
+  @override
+  String get progDistEmptyUnavailable =>
+      'Walang naipamahaging produkto na lumampas sa shelf life.';
+
+  @override
+  String get progDistEmptyRotten =>
+      'Walang naipamahaging ani na naitalang Bulok/Nawala.';
+
+  @override
+  String get progDistNoMatchingRecords => 'Walang nahanap na tugmang rekord.';
+
+  @override
+  String get progDistNoShare => 'Walang bahagi ng kooperatiba (0%)';
 }

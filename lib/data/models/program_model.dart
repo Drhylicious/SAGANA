@@ -909,6 +909,8 @@ class ProgramSaleShare {
   );
 }
 
+enum DistributedItemStatus { available, soldOut, unavailable, rottenLost }
+
 class ProgramMemberOutcome {
   final String programMemberId;
   final String farmerId;
@@ -917,6 +919,7 @@ class ProgramMemberOutcome {
   final String batchNumber;
   final String cropName;
   final String unit;
+  final DateTime? distributedAt;
   final double distributedQty;
   final double availableQty;
   final double reservedQty;
@@ -924,6 +927,11 @@ class ProgramMemberOutcome {
   final double rottenQty;
   final double listedQty;
   final bool marketLinkingActive;
+  final int? shelfLifeDays;
+  final DateTime? expiresOn;
+  final bool shelfHold;
+  final bool listingUnavailable;
+  final bool isUnavailableFlag;
   final String? photoUrl;
 
   const ProgramMemberOutcome({
@@ -934,6 +942,7 @@ class ProgramMemberOutcome {
     this.batchNumber = '',
     this.cropName = '',
     this.unit = 'kg',
+    this.distributedAt,
     this.distributedQty = 0,
     this.availableQty = 0,
     this.reservedQty = 0,
@@ -941,12 +950,54 @@ class ProgramMemberOutcome {
     this.rottenQty = 0,
     this.listedQty = 0,
     this.marketLinkingActive = false,
+    this.shelfLifeDays,
+    this.expiresOn,
+    this.shelfHold = false,
+    this.listingUnavailable = false,
+    this.isUnavailableFlag = false,
     this.photoUrl,
   });
 
-  bool get isAvailableOnMarketplace => listedQty > 0 || marketLinkingActive;
+  /// Total remaining unsold and unrotten quantity across Farmer inventory,
+  /// open Marketplace listings, and in-flight orders/channels.
+  double get remainingQty => availableQty + reservedQty;
+
   bool get hasSold => soldQty > 0;
   bool get hasRotten => rottenQty > 0;
+
+  bool get isPastExpiryDate {
+    final e = expiresOn;
+    if (e == null) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return DateTime(e.year, e.month, e.day).isBefore(today);
+  }
+
+  bool get isRottenLost => hasRotten;
+
+  bool get isUnavailable =>
+      !isRottenLost &&
+      remainingQty > 0 &&
+      (isUnavailableFlag ||
+          shelfHold ||
+          listingUnavailable ||
+          isPastExpiryDate);
+
+  bool get isSoldOut =>
+      !isRottenLost && !isUnavailable && remainingQty <= 0 && soldQty > 0;
+
+  bool get isAvailable => !isRottenLost && !isUnavailable && remainingQty > 0;
+
+  DistributedItemStatus get itemStatus {
+    if (isRottenLost) return DistributedItemStatus.rottenLost;
+    if (isUnavailable) return DistributedItemStatus.unavailable;
+    if (isSoldOut) return DistributedItemStatus.soldOut;
+    return DistributedItemStatus.available;
+  }
+
+  bool get isAvailableOnMarketplace =>
+      !isUnavailable && !isRottenLost && (listedQty > 0 || marketLinkingActive);
+
   bool get isNotYetListed =>
       !isAvailableOnMarketplace && availableQty > 0 && soldQty <= 0;
 
@@ -958,6 +1009,7 @@ class ProgramMemberOutcome {
     batchNumber: batchNumber,
     cropName: cropName,
     unit: unit,
+    distributedAt: distributedAt,
     distributedQty: distributedQty,
     availableQty: availableQty,
     reservedQty: reservedQty,
@@ -965,6 +1017,11 @@ class ProgramMemberOutcome {
     rottenQty: rottenQty,
     listedQty: listedQty,
     marketLinkingActive: marketLinkingActive,
+    shelfLifeDays: shelfLifeDays,
+    expiresOn: expiresOn,
+    shelfHold: shelfHold,
+    listingUnavailable: listingUnavailable,
+    isUnavailableFlag: isUnavailableFlag,
     photoUrl: photoUrl ?? this.photoUrl,
   );
 
@@ -977,6 +1034,7 @@ class ProgramMemberOutcome {
         batchNumber: m['batch_number'] as String? ?? '',
         cropName: m['crop_name'] as String? ?? '',
         unit: m['unit'] as String? ?? 'kg',
+        distributedAt: _ppDate(m['distributed_at']),
         distributedQty: (m['distributed_qty'] as num?)?.toDouble() ?? 0,
         availableQty: (m['available_qty'] as num?)?.toDouble() ?? 0,
         reservedQty: (m['reserved_qty'] as num?)?.toDouble() ?? 0,
@@ -984,6 +1042,11 @@ class ProgramMemberOutcome {
         rottenQty: (m['rotten_qty'] as num?)?.toDouble() ?? 0,
         listedQty: (m['listed_qty'] as num?)?.toDouble() ?? 0,
         marketLinkingActive: m['market_linking_active'] as bool? ?? false,
+        shelfLifeDays: (m['shelf_life_days'] as num?)?.toInt(),
+        expiresOn: _ppDate(m['expires_on']),
+        shelfHold: m['shelf_hold'] as bool? ?? false,
+        listingUnavailable: m['listing_unavailable'] as bool? ?? false,
+        isUnavailableFlag: m['is_unavailable'] as bool? ?? false,
         photoUrl: m['photo_url'] as String?,
       );
 }
