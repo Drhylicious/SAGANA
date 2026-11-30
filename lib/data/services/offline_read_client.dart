@@ -82,6 +82,15 @@ class OfflineReadClient extends http.BaseClient {
   static const _offlineRoles = ['admin', 'officer', 'farmer'];
   Future<String?>? _restoring;
 
+  static bool _isOfflineCapable(String? role) {
+    if (role == null || !_offlineRoles.contains(role)) return false;
+    if (role == 'farmer') {
+      return HiveService.getMemberStatus() == 'active' &&
+          !HiveService.getPendingAcknowledgement();
+    }
+    return true;
+  }
+
   static Map<String, dynamic>? _claimsOf(String? jwt) {
     try {
       final payload = jwt!.split('.')[1];
@@ -110,7 +119,7 @@ class OfflineReadClient extends http.BaseClient {
           owner == null ||
           refreshToken == null ||
           session.user.id != owner ||
-          !_offlineRoles.contains(HiveService.getUserRole()) ||
+          !_isOfflineCapable(HiveService.getUserRole()) ||
           request is! http.Request ||
           !request.body.contains(refreshToken)) {
         return null;
@@ -299,7 +308,7 @@ class OfflineReadClient extends http.BaseClient {
         role == null ||
         token == null ||
         apiKey == null ||
-        !_offlineRoles.contains(role) ||
+        !_isOfflineCapable(role) ||
         _claimsOf(token)?['sub'] != owner ||
         _claimsOf(token)?[_holdClaim] == true ||
         !ConnectivityService.instance.isOnline) {
@@ -392,7 +401,7 @@ class OfflineReadClient extends http.BaseClient {
     final eligible =
         owner != null &&
         requestOwner == owner &&
-        _offlineRoles.contains(role);
+        _isOfflineCapable(role);
     final segments = request.url.pathSegments;
     final rpc = segments.length == 4 && segments[2] == 'rpc';
     final rest =

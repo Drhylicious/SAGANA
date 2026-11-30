@@ -29,7 +29,7 @@ class DashboardRepository {
     final startOfLastMonth = DateTime(now.year, now.month - 1, 1);
     final startOfYear = DateTime(now.year, 1, 1);
     return [
-      'dash_yield_month_${startOfMonth.toIso8601String()}',
+      'dash_yield_month_${_dateOnly(startOfMonth)}',
       'dash_yield_last_month_${startOfLastMonth.toIso8601String()}',
       'dash_yield_year_${startOfYear.toIso8601String()}',
       'dash_earnings_goal',
@@ -43,6 +43,7 @@ class DashboardRepository {
   Future<DashboardSummaryModel> fetchSummary() async {
     final now = DateTime.now();
     final startOfMonth = DateTime(now.year, now.month, 1);
+    final startOfNextMonth = DateTime(now.year, now.month + 1, 1);
     final startOfLastMonth = DateTime(now.year, now.month - 1, 1);
     final endOfLastMonth = DateTime(now.year, now.month, 0);
 
@@ -52,12 +53,13 @@ class DashboardRepository {
     // Monthly yield — this calendar month's harvest_records rows.
     try {
       final yieldResponse = await OfflineCache.load(
-        screen: 'dash_yield_month_${startOfMonth.toIso8601String()}',
+        screen: 'dash_yield_month_${_dateOnly(startOfMonth)}',
         fetch: () => _client
             .from('harvest_records')
             .select('quantity_kg, unit').eq('source_type', 'self')
             .eq('farmer_id', _userId)
-            .gte('harvest_date', startOfMonth.toIso8601String()),
+            .gte('harvest_date', _dateOnly(startOfMonth))
+            .lt('harvest_date', _dateOnly(startOfNextMonth)),
       );
       monthlyYield = yieldResponse.fold<double>(
         0,
@@ -108,10 +110,11 @@ class DashboardRepository {
           ? (payload['quantity_kg'] as num?)?.toDouble() ?? 0
           : 0.0;
       if (harvestDate == null) continue;
-      if (!harvestDate.isBefore(startOfMonth)) {
+      if (!harvestDate.isBefore(startOfMonth) &&
+          harvestDate.isBefore(startOfNextMonth)) {
         monthlyYield += qty;
       } else if (!harvestDate.isBefore(startOfLastMonth) &&
-          !harvestDate.isAfter(endOfLastMonth)) {
+          harvestDate.isBefore(startOfMonth)) {
         lastMonthYield += qty;
       }
     }
@@ -382,7 +385,8 @@ class DashboardRepository {
   }) {
     final excluded =
         (excludeTypes ?? <ActivityType>{}).map((t) => t.name).toList()..sort();
-    return 'activity_${typeFilter?.name ?? 'all'}_'
+    final lang = AppSettingsService.instance.locale.languageCode;
+    return 'activity_${lang}_${typeFilter?.name ?? 'all'}_'
         '${searchQuery ?? ''}_${excluded.join(',')}_${limit}_$offset';
   }
 
@@ -460,13 +464,13 @@ class DashboardRepository {
           type: ActivityType.harvest,
           title: _l.activityHarvestTitle(cropName),
           subtitle:
-              '${batchNo.isEmpty ? '—' : batchNo} • ${_formatRelative(DateTime.parse(h['created_at'] as String))}',
+              '${batchNo.isEmpty ? '—' : batchNo} • ${_formatRelative(DateTime.parse(h['created_at'] as String).toLocal())}',
           valueLabel: formatQuantityUnit(
             h['quantity_kg'] as num,
             h['unit'] as String?,
           ),
           statusLabel: isSynced ? _l.activitySynced : _l.activityPendingSync,
-          timestamp: DateTime.parse(h['created_at'] as String),
+          timestamp: DateTime.parse(h['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -507,7 +511,7 @@ class DashboardRepository {
           statusLabel: _l.activityPendingReview,
           timestamp: DateTime.parse(
             (l['submitted_at'] ?? l['created_at']) as String,
-          ),
+          ).toLocal(),
         ),
       );
       if (status == 'withdrawn') {
@@ -518,7 +522,7 @@ class DashboardRepository {
             title: _l.activityListingWithdrawnTitle(cropName),
             subtitle: subtitle,
             statusLabel: _l.activityWithdrawn,
-            timestamp: DateTime.parse(l['updated_at'] as String),
+            timestamp: DateTime.parse(l['updated_at'] as String).toLocal(),
           ),
         );
       }
@@ -553,9 +557,9 @@ class DashboardRepository {
       // rather than needing a separate source per flow.
       final fulfillment = o['fulfillment_method'] as String?;
       final fulfillmentLabel = fulfillment == 'delivery'
-          ? 'Delivery'
+          ? _l.checkoutFulfillmentDelivery
           : fulfillment == 'pickup'
-          ? 'Pickup'
+          ? _l.checkoutFulfillmentPickup
           : null;
       items.add(
         ActivityItem(
@@ -567,7 +571,7 @@ class DashboardRepository {
               : '${formatQuantityUnit(o['quantity_kg'] as num, o['unit'] as String?)} $cropName',
           valueLabel: formatPesos(o['total_price'] as num),
           statusLabel: fulfillmentLabel,
-          timestamp: DateTime.parse(o['created_at'] as String),
+          timestamp: DateTime.parse(o['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -696,9 +700,8 @@ class DashboardRepository {
       ),
     );
 
-    // Loan request and assistance request — the Farmer's own submissions.
+    // Loan request — the Farmer's own submissions.
     items.addAll(await _fetchLoanRequestActivity(limit: sourceLimit));
-    items.addAll(await _fetchAssistanceRequestActivity(limit: sourceLimit));
     items.addAll(
       await _fetchShelfLifeActivity(userId: _userId, limit: sourceLimit),
     );
@@ -756,7 +759,7 @@ class DashboardRepository {
           title: _l.activityCropRequestSubmitted,
           subtitle: name,
           statusLabel: _l.activityPendingReview,
-          timestamp: DateTime.parse(r['created_at'] as String),
+          timestamp: DateTime.parse(r['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -792,7 +795,7 @@ class DashboardRepository {
           title: _l.activityCropAdded,
           subtitle: name,
           statusLabel: _l.activityAdded,
-          timestamp: DateTime.parse(c['created_at'] as String),
+          timestamp: DateTime.parse(c['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -838,7 +841,7 @@ class DashboardRepository {
             s['quantity_kg'] as num,
             s['unit'] as String?,
           ),
-          timestamp: DateTime.parse(s['sale_date'] as String),
+          timestamp: DateTime.parse(s['sale_date'] as String).toLocal(),
         ),
       );
     }
@@ -866,7 +869,7 @@ class DashboardRepository {
           title: localizeActivityRow(r),
           subtitle: _l.activityCropRoster,
           statusLabel: _l.activityUpdated,
-          timestamp: DateTime.parse(r['created_at'] as String),
+          timestamp: DateTime.parse(r['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -906,7 +909,7 @@ class DashboardRepository {
             o['offered_quantity_kg'] as num,
             o['unit'] as String?,
           ),
-          timestamp: DateTime.parse(o['offered_at'] as String),
+          timestamp: DateTime.parse(o['offered_at'] as String).toLocal(),
         ),
       );
     }
@@ -937,7 +940,7 @@ class DashboardRepository {
           title: _l.activityMarketLinkingSubmitted,
           subtitle: _l.activityGingerMarketLinking,
           statusLabel: _l.activityPendingReview,
-          timestamp: DateTime.parse(r['submitted_at'] as String),
+          timestamp: DateTime.parse(r['submitted_at'] as String).toLocal(),
         ),
       );
     }
@@ -982,7 +985,7 @@ class DashboardRepository {
             (r['volume_kg'] as num?) ?? 0,
             r['unit'] as String?,
           ),
-          timestamp: DateTime.parse(r['submitted_at'] as String),
+          timestamp: DateTime.parse(r['submitted_at'] as String).toLocal(),
         ),
       );
     }
@@ -1044,7 +1047,7 @@ class DashboardRepository {
           title: localizeActivityRow(r),
           subtitle: _l.activityAddress,
           statusLabel: _l.activityUpdated,
-          timestamp: DateTime.parse(r['created_at'] as String),
+          timestamp: DateTime.parse(r['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -1087,7 +1090,7 @@ class DashboardRepository {
           valueLabel: isSubsidy
               ? 'Subsidized'
               : '₱${(r['amount'] as num).toStringAsFixed(0)}',
-          timestamp: DateTime.parse(r['created_at'] as String),
+          timestamp: DateTime.parse(r['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -1121,7 +1124,7 @@ class DashboardRepository {
           title: _l.activityProgramEnrollmentRequested,
           subtitle: programName,
           statusLabel: _l.activityPendingReview,
-          timestamp: DateTime.parse(r['submitted_at'] as String),
+          timestamp: DateTime.parse(r['submitted_at'] as String).toLocal(),
         ),
       );
     }
@@ -1165,7 +1168,7 @@ class DashboardRepository {
           subtitle: '${r['quantity']} × $itemName',
           valueLabel: '₱${(r['total_amount'] as num).toStringAsFixed(0)}',
           statusLabel: _l.activityPending,
-          timestamp: DateTime.parse(r['requested_at'] as String),
+          timestamp: DateTime.parse(r['requested_at'] as String).toLocal(),
         ),
       );
     }
@@ -1198,7 +1201,7 @@ class DashboardRepository {
           title: _l.activityCapitalAdded,
           subtitle: _l.activityMyContribution,
           valueLabel: '₱${(r['amount'] as num).toStringAsFixed(0)}',
-          timestamp: DateTime.parse(r['created_at'] as String),
+          timestamp: DateTime.parse(r['created_at'] as String).toLocal(),
         ),
       );
     }
@@ -1330,20 +1333,6 @@ class DashboardRepository {
     }
   }
 
-  Future<List<ActivityItem>> _fetchAssistanceRequestActivity({
-    int limit = 15,
-  }) => _fetchRequestsActivity(
-    rpc: 'get_my_assistance_requests',
-    timeKey: 'created_at',
-    type: ActivityType.assistanceRequested,
-    title: _l.activityAssistanceRequested,
-    subtitle: (r) => [
-      r['request_number'],
-      r['program_name'],
-    ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-    limit: limit,
-  );
-
   // ─── Produce checks (shelf life) ──────────────────────────────────────────────
   // What the Farmer did about a batch nearing its shelf life: confirmed it is
   // still good (or asked for that to be reviewed), or reported it rotten. The
@@ -1436,7 +1425,7 @@ class DashboardRepository {
           title: localizeActivityRow(r),
           subtitle: _l.activityHome,
           statusLabel: _l.activitySynced,
-          timestamp: DateTime.parse(r['created_at'] as String),
+          timestamp: DateTime.parse(r['created_at'] as String).toLocal(),
         ),
       );
     }

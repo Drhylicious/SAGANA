@@ -491,7 +491,6 @@ class _ProgramManagementScreenState extends State<ProgramManagementScreen> {
               final photoOk = hasPhoto();
               if (!photoOk) setSheet(() => photoError = true);
               if (!formOk || !photoOk) {
-                AppToast.show(ctx, l10n.programMgmtFillRequired, isError: true);
                 // The form does not scroll by itself: bring the first field that is
                 // in error into view, so the red outline and its message are seen.
                 if (!formOk) _scrollToFirstError(formKey.currentContext);
@@ -2640,73 +2639,254 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
     ),
   );
 
+  ProgramMember _resolveMemberForFarmer({
+    required String farmerId,
+    required String farmerName,
+    String? programMemberId,
+    String? unit,
+    String? itemName,
+    double? quantityGiven,
+  }) {
+    for (final m in _members) {
+      if ((programMemberId != null && m.id == programMemberId) ||
+          m.farmerId == farmerId) {
+        return m;
+      }
+    }
+    return ProgramMember(
+      id: programMemberId ?? farmerId,
+      programId: widget.program.id,
+      farmerId: farmerId,
+      farmerName: farmerName,
+      status: 'active',
+      enrolledAt: DateTime.now(),
+      quantityGiven: quantityGiven,
+      distributedUnit: unit,
+      distributedItemName: itemName,
+      distributedAt: DateTime.now(),
+    );
+  }
+
   Widget _buildShareRecordCard(
     ProgramSaleShare s,
     AppLocalizations l10n,
     ColorScheme cs,
-  ) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: context.saganaColors.cardBackground,
-      borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-      border: Border.all(color: cs.outline.withValues(alpha: 0.14)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                s.farmerName,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+  ) {
+    final accentColor = s.isPaid
+        ? AppConstants.successGreen
+        : AppConstants.warningAmber;
+    final member = _resolveMemberForFarmer(
+      farmerId: s.farmerId,
+      farmerName: s.farmerName,
+      programMemberId: s.programMemberId,
+      unit: s.unit,
+      itemName: s.cropName,
+      quantityGiven: s.quantitySold,
+    );
+    final outcome = _distSummary.memberOutcomes
+        .where(
+          (o) =>
+              o.programMemberId == s.programMemberId ||
+              (o.farmerId == s.farmerId &&
+                  o.cropName.toLowerCase() == s.cropName.toLowerCase()),
+        )
+        .firstOrNull;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showProgramMemberDetails(
+        context,
+        program: widget.program,
+        member: member,
+        itemUnit: s.unit,
+        itemName: s.cropName,
+        share: s,
+        repo: widget.repo,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: context.saganaColors.cardBackground,
+          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+          border: Border.all(color: cs.outline.withValues(alpha: 0.10)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 6,
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 3,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      color: accentColor,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(AppConstants.radiusLg),
+                        bottomLeft: Radius.circular(AppConstants.radiusLg),
+                      ),
+                    ),
+                  ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                    child: SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: (s.photoUrl != null && s.photoUrl!.isNotEmpty)
+                          ? Image.network(
+                              s.photoUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: accentColor.withValues(alpha: 0.12),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.payments_outlined,
+                                  size: 22,
+                                  color: accentColor,
+                                ),
+                              ),
+                            )
+                          : Container(
+                              color: accentColor.withValues(alpha: 0.12),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.payments_outlined,
+                                size: 22,
+                                color: accentColor,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                s.cropName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accentColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(
+                                  AppConstants.radiusFull,
+                                ),
+                              ),
+                              child: Text(
+                                s.isPaid ? 'Paid' : 'Unpaid',
+                                style: GoogleFonts.inter(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: accentColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          s.farmerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          outcome != null
+                              ? 'Dist: ${formatQuantity(outcome.distributedQty)} ${s.unit} • Listed: ${formatQuantity(outcome.listedQty)} ${s.unit} • Sold: ${formatQuantity(s.quantitySold)} ${s.unit} • Rem: ${formatQuantity(outcome.availableQty)} ${s.unit}'
+                              : 'Sold: ${formatQuantity(s.quantitySold)} ${s.unit}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Gross ₱${s.grossAmount.toStringAsFixed(2)} • Share (${formatQuantity(s.sharePercent)}%): ₱${s.amountOwed.toStringAsFixed(2)}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: accentColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ],
               ),
-              Text(
-                '${formatQuantity(s.quantitySold)} ${s.unit} ${s.cropName} · Gross ₱${s.grossAmount.toStringAsFixed(2)}',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Share (${formatQuantity(s.sharePercent)}%): ₱${s.amountOwed.toStringAsFixed(2)} · ${s.isPaid ? 'Paid' : 'Unpaid'}',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: s.isPaid
-                      ? AppConstants.successGreen
-                      : AppConstants.warningAmber,
+            ),
+            if (!s.isPaid) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    if (!requireManage(context, StaffModule.dashboard)) return;
+                    try {
+                      await widget.repo.recordProgramSharePayment(s.id);
+                      if (!mounted) return;
+                      await _loadMembers();
+                      _showSnack('Share payment recorded.');
+                    } catch (e, st) {
+                      if (!mounted) return;
+                      _showSnack(
+                        friendlyError(l10n, e, st, l10n.adminInvFailedTryAgain),
+                        isError: true,
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: const Text('Record Sharing'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppConstants.primaryGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusMd,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
-          ),
+          ],
         ),
-        if (!s.isPaid)
-          TextButton(
-            onPressed: () async {
-              if (!requireManage(context, StaffModule.dashboard)) return;
-              try {
-                await widget.repo.recordProgramSharePayment(s.id);
-                if (!mounted) return;
-                await _loadMembers();
-                _showSnack('Share payment recorded.');
-              } catch (e, st) {
-                if (!mounted) return;
-                _showSnack(
-                  friendlyError(l10n, e, st, l10n.adminInvFailedTryAgain),
-                  isError: true,
-                );
-              }
-            },
-            child: const Text('Record Payment'),
-          ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _buildOutcomeRecordCard(
     ProgramMemberOutcome o,
@@ -2729,66 +2909,174 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
             : o.hasSold
                 ? AppConstants.successGreen
                 : cs.onSurfaceVariant;
+    final member = _resolveMemberForFarmer(
+      farmerId: o.farmerId,
+      farmerName: o.farmerName,
+      programMemberId: o.programMemberId,
+      unit: o.unit,
+      itemName: o.cropName,
+      quantityGiven: o.distributedQty,
+    );
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.saganaColors.cardBackground,
-        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-        border: Border.all(color: cs.outline.withValues(alpha: 0.14)),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showProgramMemberDetails(
+        context,
+        program: widget.program,
+        member: member,
+        itemUnit: o.unit,
+        itemName: o.cropName,
+        outcome: o,
+        repo: widget.repo,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  o.farmerName,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurface,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: context.saganaColors.cardBackground,
+          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+          border: Border.all(color: cs.outline.withValues(alpha: 0.10)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 6,
+            ),
+          ],
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 3,
+                margin: const EdgeInsets.only(right: 10),
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(AppConstants.radiusLg),
+                    bottomLeft: Radius.circular(AppConstants.radiusLg),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${formatQuantity(o.distributedQty)} ${o.unit} ${o.cropName}${o.batchNumber.isNotEmpty ? ' · ${o.batchNumber}' : ''}',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-                if (!rottenOnly) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Sold: ${formatQuantity(o.soldQty)} ${o.unit} · Available: ${formatQuantity(o.availableQty)} ${o.unit}${o.rottenQty > 0 ? ' · Rotten: ${formatQuantity(o.rottenQty)} ${o.unit}' : ''}',
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-            ),
-            child: Text(
-              badgeText,
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: badgeColor,
               ),
-            ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: (o.photoUrl != null && o.photoUrl!.isNotEmpty)
+                      ? Image.network(
+                          o.photoUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: badgeColor.withValues(alpha: 0.12),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              rottenOnly
+                                  ? Icons.report_problem_outlined
+                                  : o.isAvailableOnMarketplace
+                                      ? Icons.storefront_outlined
+                                      : o.hasSold
+                                          ? Icons.check_circle_outline_rounded
+                                          : Icons.inventory_2_outlined,
+                              size: 22,
+                              color: badgeColor,
+                            ),
+                          ),
+                        )
+                      : Container(
+                          color: badgeColor.withValues(alpha: 0.12),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            rottenOnly
+                                ? Icons.report_problem_outlined
+                                : o.isAvailableOnMarketplace
+                                    ? Icons.storefront_outlined
+                                    : o.hasSold
+                                        ? Icons.check_circle_outline_rounded
+                                        : Icons.inventory_2_outlined,
+                            size: 22,
+                            color: badgeColor,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            o.cropName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.radiusFull,
+                            ),
+                          ),
+                          child: Text(
+                            badgeText,
+                            style: GoogleFonts.inter(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: badgeColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${o.farmerName}${o.batchNumber.isNotEmpty ? ' • ${o.batchNumber}' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      rottenOnly
+                          ? 'Distributed: ${formatQuantity(o.distributedQty)} ${o.unit} • Rotten: ${formatQuantity(o.rottenQty)} ${o.unit}'
+                          : 'Distributed: ${formatQuantity(o.distributedQty)} ${o.unit} • Sold: ${formatQuantity(o.soldQty)} ${o.unit} • Avail: ${formatQuantity(o.availableQty)} ${o.unit}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: cs.onSurfaceVariant,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

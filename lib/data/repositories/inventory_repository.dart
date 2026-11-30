@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/quantity_utils.dart';
 import '../models/inventory_batch_model.dart';
 import '../models/shelf_life_model.dart';
+import '../services/app_event_service.dart';
 import '../services/offline_cache.dart';
 import 'admin_activity_repository.dart';
 import 'crop_lookup.dart';
@@ -112,6 +113,7 @@ class InventoryRepository {
       'update_batch_available_quantity',
       params: {'p_batch_id': batchId, 'p_new_available_kg': newAvailableKg},
     );
+    AppEventService.instance.notify();
   }
 
   // deleteBatch() removed — Manage Inventory no longer offers a Delete

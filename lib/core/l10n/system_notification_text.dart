@@ -264,7 +264,76 @@ const _knownTitles = {
   "purchase confirmed",
   "received from program",
   "return due",
+  "assistance request",
+  "assistance request cancelled",
+  "buyer details updated",
+  "cooperative delivery to confirm",
+  "cooperative offer cancelled",
+  "cooperative share recorded",
+  "edit request price updated",
+  "edited listing for approval",
+  "farmer accepted the price",
+  "farmer counteroffer",
+  "feature restricted",
+  "restriction lifted",
+  "ginger sale recorded",
+  "ginger submitted for sale",
+  "harvest loss reported",
+  "harvest quantity reduced",
+  "harvest return closed",
+  "listing disapproved",
+  "listing edit request",
+  "listing price adjusted",
+  "listing price updated",
+  "listing updated",
+  "listing withdrawn",
+  "loan fully paid",
+  "loan marked as paid",
+  "loan request cancelled",
+  "market linking enrollment approved",
+  "market linking enrollment declined",
+  "market linking request approved",
+  "market linking request cancelled",
+  "market linking request closed",
+  "market linking request completed",
+  "market linking request declined",
+  "monthly contribution waived",
+  "monthly contribution waiver removed",
+  "new cooperative order",
+  "new loan request",
+  "new market linking enrollment",
+  "order cancelled by buyer",
+  "order disapproved",
+  "overdue loan",
+  "payment recorded",
+  "pending order",
+  "price update required",
+  "reference price updated",
+  "program enrollment approved",
+  "program outcome report",
+  "program outcome: successful",
+  "request for another distribution",
+  "return quantity changed",
+  "shelf-life review for approval",
+  "your sp3 account was suspended",
 };
+
+const _knownTitlePrefixes = [
+  'low stock: ',
+  'out of stock: ',
+  'price update: ',
+  'inspect ',
+  'order cancelled by ',
+  'check your ',
+];
+
+bool _isKnownTitle(String lowerTitle) {
+  if (_knownTitles.contains(lowerTitle)) return true;
+  for (final prefix in _knownTitlePrefixes) {
+    if (lowerTitle.startsWith(prefix)) return true;
+  }
+  return false;
+}
 
 String localizedNotificationBody(
   AppLocalizations l10n,
@@ -272,7 +341,7 @@ String localizedNotificationBody(
   String raw,
 ) {
   if (!l10n.localeName.startsWith('tl') ||
-      !_knownTitles.contains(title.toLowerCase())) {
+      !_isKnownTitle(title.toLowerCase())) {
     return raw;
   }
   for (final entry in _bodyTemplates) {

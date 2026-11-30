@@ -343,21 +343,27 @@ class CropRepository {
         .maybeSingle();
 
     if (cropResponse == null) {
-      final existingCatalog = await _client
+      var catalogQuery = _client
           .from('crop_master')
           .select('id')
-          .ilike('crop_name', trimmedName)
-          .limit(1);
+          .ilike('crop_name', trimmedName);
+      if (cropType != null) {
+        catalogQuery = catalogQuery.eq('crop_type', cropType);
+      }
+      final existingCatalog = await catalogQuery.limit(1);
       if (existingCatalog.isNotEmpty) {
         throw CropAlreadyExistsException(trimmedName);
       }
 
-      final existingPending = await _client
+      var pendingQuery = _client
           .from('crop_requests')
           .select('id')
           .ilike('requested_name', trimmedName)
-          .eq('status', 'pending')
-          .limit(1);
+          .eq('status', 'pending');
+      if (cropType != null) {
+        pendingQuery = pendingQuery.eq('crop_type', cropType);
+      }
+      final existingPending = await pendingQuery.limit(1);
       if (existingPending.isNotEmpty) {
         throw CropRequestAlreadyPendingException(trimmedName);
       }

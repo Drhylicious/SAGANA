@@ -42,6 +42,11 @@ void main() {
       'supabase_schema/supabase_schema_unify_m07_pickup_switch_location_guards.sql',
       // 22 registers the shelf-life, crop-request and newer program actions under Dashboard.
       'supabase_schema/supabase_schema_officer_permissions_22_shelf_life_and_program_actions.sql',
+      // Staff audit fixes register newer RPCs (restore_inventory_item, shelf-life, program share, contributions).
+      'supabase_schema/supabase_schema_staff_audit_fixes.sql',
+      // System-wide audit fixes register send_inactivity_reminders, mark_loan_as_paid, program_sale_shares.
+      'supabase_schema/supabase_schema_audit_fix_01_live_blockers_and_security.sql',
+      'supabase_schema/supabase_schema_audit_fix_02_rls_rpcs_and_accountability.sql',
     ])
       for (final m in RegExp(r"\('(table|rpc)',\s*'(\w+)',\s*'(\w+)'\)").allMatches(read(script)))
         '${m.group(1)}:${m.group(2)}': m.group(3)!,
@@ -53,12 +58,12 @@ void main() {
       // contrib_m01 registers the monthly-contribution payment and waiver under Members.
       'rpc:record_monthly_contribution_payment': 'members',
       'rpc:set_monthly_contribution_waiver': 'members',
-      // capital_share_rates registers the Capital Share percentages under Reports.
-      'table:capital_share_rates': 'reports',
     })
     ..removeWhere((key, _) => {
       'rpc:send_broadcast',
       'table:broadcast_logs',
+      // audit_fix_03 enforces strictly Manager-only access for Delivery / Cooperative / Capital Share settings.
+      'rpc:set_pickup_enabled',
     }.contains(key));
 
   /// Every write target named in a repository (rpc:name or table:name).
@@ -101,6 +106,7 @@ void main() {
     'rpc:get_my_marketplace_buyer_names',
     // Farmer: own listings
     'rpc:create_listing_with_reservation', 'rpc:update_my_listing', 'rpc:request_listing_edit',
+    'rpc:accept_adjusted_listing_price',
     'rpc:cancel_listing_edit_request', 'rpc:get_my_listing_edit_requests',
     'rpc:get_my_listing_history', 'rpc:withdraw_listing', 'rpc:delete_listing',
     // Farmer: own loan requests, offers, market linking, programs
@@ -114,9 +120,6 @@ void main() {
     'rpc:create_checkout_group', 'rpc:get_delivery_quote',
     // reads for every signed-in role: the cooperative's own details and whether Delivery is on
     'rpc:get_cooperative_details', 'rpc:get_delivery_status',
-    'rpc:get_my_outcome_reports', // read: the Farmer's own outcome reports; no staff identity
-    'rpc:submit_program_outcome_report', // a Farmer files their own outcome report
-    'rpc:request_program_redistribution', // a Farmer asks for another item after their own failed outcome
     // Farmer: their own harvest batches (still good / rotten) and the price rule of their own batch
     'rpc:confirm_batch_still_good', 'rpc:report_batch_rotten', 'rpc:get_listing_price_rule',
     // The daily shelf-life pass, also run when a screen opens. Idempotent; it acts on dates only.
@@ -127,15 +130,9 @@ void main() {
   /// purpose: they read, or write only the signed-in person's own audit rows.
   const staffOpenOnPurpose = <String>{
     'rpc:get_officer_permissions', // read
-    'rpc:get_program_returns', 'rpc:get_failed_resolutions', // reads: staff only, checked inside the function
-    'rpc:get_assistance_requests', // read: staff only, checked inside the function
-    'rpc:get_my_assistance_options', 'rpc:get_my_assistance_requests', // reads: the Farmer's own, no staff identity
-    'rpc:submit_assistance_request', 'rpc:cancel_my_assistance_request', // a Farmer asks for / cancels their own request
     'rpc:get_program_product_stats', // read: buyers and quantity sold per product, totals only (no names or prices)
-    'rpc:get_my_program_returns', // read: the Farmer's own returns and the plain status of their failed outcomes
     'rpc:get_programs_completion_status', // read: which active programs are ready to complete; staff only, checked inside the function
     'rpc:get_program_history', // read: one program's accountability history; staff only, checked inside the function
-    'rpc:get_program_outcome_reports', // read: outcome reports with photos and who did what; staff only, checked inside the function
     'rpc:preview_broadcast_recipients', // a count
     'rpc:get_manager_sign_in_emails', // read: Manager accounts' e-mail for Manage Accounts (script 19)
     // Broadcast is a primary screen (top bar): every Officer can send and schedule,
@@ -153,10 +150,10 @@ void main() {
     'rpc:get_supply_chain_records', 'rpc:get_supply_chain_totals', // reads: the Supply Chain tracking view
     // Reads (STABLE functions that change nothing), staff or the signed-in person only, checked inside:
     'rpc:get_loan_capital_standing', // the Capital Share a loan may use
-    'rpc:get_farmer_programs_view', // staff: one Farmer's programs
+    'rpc:get_farmer_distribution_summary', // read: one Farmer's program distribution summary
+    'rpc:get_program_distribution_summary', // read: program distribution summary
     'rpc:get_member_discipline_history', // staff: suspensions and restrictions history
     'rpc:my_restrictions', // the Farmer's own active restrictions
-    'rpc:get_assistance_capital_check', // staff: does a request fit the Capital Share
     'rpc:program_completion_warnings', // staff: warnings shown before completing a program
     // Creates the month's contribution rows when the screen opens; idempotent, staff only inside.
     'rpc:sync_monthly_contributions',
@@ -165,9 +162,11 @@ void main() {
   /// Staff screens that only the Manager can use, refused by the database itself
   /// (the function checks the role, or the table policy excludes Officers).
   const managerOnlyInDatabase = <String>{
-    // Cooperative Details and Delivery Settings: the functions check is_manager(); an Officer only reads.
+    // Cooperative Details, Delivery Settings, and Capital Share Settings:
+    // strictly Manager-only (is_manager()); Officers (View or Manage) only read.
     'rpc:save_cooperative_details', 'rpc:verify_cooperative_contact',
     'rpc:save_delivery_fee_bands', 'rpc:set_delivery_enabled',
+    'rpc:set_pickup_enabled', 'table:capital_share_rates',
   };
 
   group('every database write the app can make is accounted for', () {
@@ -226,9 +225,7 @@ void main() {
       'lib/presentation/screens/admin/price_management_screen.dart': {'dashboard'},
       'lib/presentation/screens/admin/program_enrollment_requests_screen.dart': {'dashboard'},
       'lib/presentation/screens/admin/program_management_screen.dart': {'dashboard'},
-      'lib/presentation/screens/admin/program_outcome_detail_screen.dart': {'dashboard'},
       'lib/presentation/screens/admin/program_products_screen.dart': {'dashboard'},
-      'lib/presentation/widgets/assistance_request_card.dart': {'loans'},
       'lib/presentation/screens/admin/farmer_details_screen.dart': {'members'},
       'lib/presentation/screens/admin/farmer_management_screen.dart': {'members'}, // plus the loan actions (variable)
       'lib/presentation/screens/admin/manage_accounts_screen.dart': {'members'},
@@ -244,6 +241,7 @@ void main() {
       'lib/presentation/screens/admin/loan_details_screen.dart': {'loans'},
       'lib/presentation/screens/admin/loan_requests_screen.dart': {'loans'},
       'lib/presentation/screens/admin/export_center_screen.dart': {'reports'},
+      'lib/presentation/screens/admin/report_history_screen.dart': {'reports'},
     };
 
     Set<String> used(String src) => {

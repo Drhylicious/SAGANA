@@ -61,6 +61,8 @@ class _ForcePasswordChangeScreenState extends State<ForcePasswordChangeScreen> {
       await AuthService.clearMustChangePassword();
       if (!mounted) return;
 
+      // No welcome here: this screen also serves a Manager's password reset for
+      // an existing member. The welcome is claimed once by the landing screen.
       final role = HiveService.getUserRole();
       switch (role) {
         case AppConstants.roleAdmin:

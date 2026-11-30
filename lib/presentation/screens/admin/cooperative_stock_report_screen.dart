@@ -122,8 +122,6 @@ class _CooperativeStockReportScreenState
                       children: [
                         _buildOverviewCard(context, l10n, cs, sagana),
                         const SizedBox(height: AppConstants.spacingSectionV),
-                        _buildCategoryBreakdown(context, l10n, cs, sagana),
-                        const SizedBox(height: AppConstants.spacingSectionV),
                         _buildItemsSection(context, l10n, cs, sagana),
                       ],
                     ),
@@ -249,87 +247,6 @@ class _CooperativeStockReportScreenState
           ],
         ),
       ],
-    );
-  }
-
-  Widget _buildCategoryBreakdown(
-    BuildContext context,
-    AppLocalizations l10n,
-    ColorScheme cs,
-    SaganaColors sagana,
-  ) {
-    if (_data.categoryCounts.isEmpty) return const SizedBox.shrink();
-    final maxCount = _data.categoryCounts.values.reduce(
-      (a, b) => a > b ? a : b,
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppConstants.spacingMd),
-      decoration: BoxDecoration(
-        color: sagana.cardBackground,
-        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-        border: Border.all(color: cs.outline.withValues(alpha: 0.10)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.reportsCoopStockByCategory,
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-              color: cs.onSurface,
-            ),
-          ),
-          const SizedBox(height: AppConstants.spacingMd),
-          ..._data.categoryCounts.entries.map((entry) {
-            final fraction = maxCount > 0 ? entry.value / maxCount : 0.0;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppConstants.spacingSm),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        entry.key,
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      Flexible(child: Text(
-                        l10n.rptItemsCount(entry.value),
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                          color: cs.onSurface,
-                        ),
-                      )),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      AppConstants.radiusFull,
-                    ),
-                    child: LinearProgressIndicator(
-                      value: fraction,
-                      minHeight: 6,
-                      backgroundColor: cs.outline.withValues(alpha: 0.12),
-                      valueColor: const AlwaysStoppedAnimation(
-                        AppConstants.primaryGreen,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
     );
   }
 

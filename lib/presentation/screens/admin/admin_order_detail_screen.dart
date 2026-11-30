@@ -502,38 +502,31 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                ),
-                child: Text(
-                  adminOrderStatusLabel(l10n, order.status).toUpperCase(),
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                ),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 4,
+            ),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+            ),
+            child: Text(
+              adminOrderStatusLabel(l10n, order.status).toUpperCase(),
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: color,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '— $subtitle',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    color: cs.onSurfaceVariant,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: GoogleFonts.inter(
+              fontSize: 12.5,
+              color: cs.onSurfaceVariant,
+            ),
           ),
           if (order.isDelivered) ...[
             const SizedBox(height: 10),
@@ -598,53 +591,68 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         .indexOf(order.status)
         .clamp(0, journey.length - 1);
     return _SectionCard(
-      child: Row(
-        children: List.generate(steps.length * 2 - 1, (i) {
-          if (i.isOdd) {
-            final lineIndex = i ~/ 2;
-            final isDone = lineIndex < currentIndex;
-            return Expanded(
-              child: Container(
-                height: 2,
-                color: isDone
-                    ? AppConstants.primaryGreen
-                    : Theme.of(
-                        context,
-                      ).colorScheme.outline.withValues(alpha: 0.20),
-              ),
-            );
-          }
-          final stepIndex = i ~/ 2;
-          final isDone = stepIndex <= currentIndex;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDone
-                      ? AppConstants.primaryGreen
-                      : Theme.of(
-                          context,
-                        ).colorScheme.outline.withValues(alpha: 0.25),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: List.generate(steps.length * 2 - 1, (i) {
+                if (i.isOdd) {
+                  final lineIndex = i ~/ 2;
+                  final isDone = lineIndex < currentIndex;
+                  return Expanded(
+                    child: Container(
+                      height: 2,
+                      color: isDone
+                          ? AppConstants.primaryGreen
+                          : Theme.of(
+                              context,
+                            ).colorScheme.outline.withValues(alpha: 0.20),
+                    ),
+                  );
+                }
+                final stepIndex = i ~/ 2;
+                final isDone = stepIndex <= currentIndex;
+                return Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDone
+                        ? AppConstants.primaryGreen
+                        : Theme.of(
+                            context,
+                          ).colorScheme.outline.withValues(alpha: 0.25),
+                  ),
+                );
+              }),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(steps.length, (stepIndex) {
+              final isDone = stepIndex <= currentIndex;
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    steps[stepIndex],
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: isDone
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                steps[stepIndex],
-                style: GoogleFonts.inter(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: isDone
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.outline,
-                ),
-              ),
-            ],
-          );
-        }),
+              );
+            }),
+          ),
+        ],
       ),
     );
   }

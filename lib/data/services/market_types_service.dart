@@ -318,7 +318,7 @@ class MarketTypes extends ChangeNotifier {
     final full = label(code);
     final short = full
         .replaceAll(RegExp(r'^Market ng ', caseSensitive: false), '')
-        .replaceAll(RegExp(r's*Markets*', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'\s*Market\s*', caseSensitive: false), ' ')
         .trim();
     return short.isEmpty ? full : short;
   }

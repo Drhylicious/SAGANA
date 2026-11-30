@@ -76,9 +76,10 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       // than a SnackBar: sign-out replaces the whole route stack, which would
       // tear down a Scaffold-attached SnackBar before it could be read.
       PostActionFeedback.success(context, l10n.passwordUpdatedSigningOut);
+      final router = GoRouter.of(context);
       Navigator.pop(context);
       await AuthService.logout();
-      if (mounted) context.go(signedOutDestination());
+      router.go(signedOutDestination());
     } catch (e) {
       if (!mounted) return;
       setState(() {

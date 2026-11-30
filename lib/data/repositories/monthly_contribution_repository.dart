@@ -150,6 +150,32 @@ class MonthlyContributionRepository {
     );
   }
 
+  /// Reverses an incorrect monthly contribution payment. Requires Manage access
+  /// on Members (enforced both in UI and by `reverse_capital_contribution`).
+  /// Does not delete the original transaction: inserts a linked reversal entry
+  /// with the reason and staff member responsible, triggering balance & status
+  /// recalculation and staff accountability logging.
+  Future<void> reversePayment({
+    required String farmerId,
+    required String eventId,
+    required String reason,
+  }) async {
+    await ServerOnly.ensureOnline();
+    await _client.rpc(
+      'reverse_capital_contribution',
+      params: {
+        'p_event_id': eventId,
+        'p_reason': reason.trim(),
+      },
+    );
+    AdminActivityRepository().log(
+      module: 'members',
+      actionType: 'contribution_reversed',
+      message: const AdminLogMessage('adminLogContributionReversed'),
+      referenceId: farmerId,
+    );
+  }
+
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }

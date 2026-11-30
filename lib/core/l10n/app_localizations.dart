@@ -800,6 +800,12 @@ abstract class AppLocalizations {
   /// **'Manager Since'**
   String get adminProfileAdminSince;
 
+  /// No description provided for @adminProfileOfficerSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Officer Since'**
+  String get adminProfileOfficerSince;
+
   /// No description provided for @adminProfileFarmerAccounts.
   ///
   /// In en, this message translates to:
@@ -815,13 +821,13 @@ abstract class AppLocalizations {
   /// No description provided for @adminProfileOfficerAccounts.
   ///
   /// In en, this message translates to:
-  /// **'Officer Accounts'**
+  /// **'Staff Accounts'**
   String get adminProfileOfficerAccounts;
 
   /// No description provided for @adminProfileOfficerAccountsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Manage cooperative officers'**
+  /// **'Manage Cooperative Staff'**
   String get adminProfileOfficerAccountsSubtitle;
 
   /// No description provided for @adminProfileSystemOverview.
@@ -860,6 +866,12 @@ abstract class AppLocalizations {
   /// **'Open common Manager workflows without leaving the profile.'**
   String get adminProfileQuickAccessCaption;
 
+  /// No description provided for @adminProfileQuickAccessOfficerCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Open common Officer workflows without leaving the profile.'**
+  String get adminProfileQuickAccessOfficerCaption;
+
   /// No description provided for @adminProfileEmail.
   ///
   /// In en, this message translates to:
@@ -877,6 +889,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review recent Manager actions'**
   String get adminProfileRecentActivitySubtitle;
+
+  /// No description provided for @adminProfileRecentActivityOfficerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recent Officer actions'**
+  String get adminProfileRecentActivityOfficerSubtitle;
 
   /// No description provided for @adminProfilePricesUpdated.
   ///
@@ -4688,6 +4706,12 @@ abstract class AppLocalizations {
   /// **'My Addresses'**
   String get buyerAddressesTitle;
 
+  /// No description provided for @farmerSettingsAddressesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your saved delivery addresses'**
+  String get farmerSettingsAddressesSubtitle;
+
   /// No description provided for @buyerAddressesAddNew.
   ///
   /// In en, this message translates to:
@@ -5417,8 +5441,14 @@ abstract class AppLocalizations {
   /// No description provided for @registerEmailTaken.
   ///
   /// In en, this message translates to:
-  /// **'This email address is already used by another account.'**
+  /// **'Email Address is already taken.'**
   String get registerEmailTaken;
+
+  /// No description provided for @registerPhoneTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number is already taken.'**
+  String get registerPhoneTaken;
 
   /// No description provided for @registerDob.
   ///
@@ -5522,16 +5552,22 @@ abstract class AppLocalizations {
   /// **'Account Created'**
   String get registerAccountCreatedTitle;
 
+  /// No description provided for @accountCreatedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created successfully.'**
+  String get accountCreatedConfirmation;
+
   /// No description provided for @registerFarmerCreatedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Account created successfully.\n\nYour username is:\n{username}\n\nYour registration is pending approval by the SP3 Manager. You will be notified once it is approved or disapproved.'**
+  /// **'Your registration is pending approval by the SP3 Manager. You will be notified once it is approved or disapproved.'**
   String registerFarmerCreatedMessage(String username);
 
   /// No description provided for @registerBuyerCreatedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Account created successfully.\n\nYou can now log in with your username:\n{username}'**
+  /// **'You can now sign in with your username and password.'**
   String registerBuyerCreatedMessage(String username);
 
   /// No description provided for @registerGoToLogin.
@@ -6035,13 +6071,13 @@ abstract class AppLocalizations {
   /// No description provided for @pendingApprovalDialogTitle.
   ///
   /// In en, this message translates to:
-  /// **'You have been approved'**
+  /// **'Congratulations!'**
   String get pendingApprovalDialogTitle;
 
   /// No description provided for @pendingApprovalDialogBody.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to the SP3 Cooperative. Tap Continue to unlock your farmer features.'**
+  /// **'Your SP3 Agriculture Cooperative membership is approved. You can now access and use all Farmer features.'**
   String get pendingApprovalDialogBody;
 
   /// No description provided for @pendingLater.
@@ -6049,6 +6085,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Later'**
   String get pendingLater;
+
+  /// No description provided for @congratsBuyerBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered Buyer'**
+  String get congratsBuyerBadge;
+
+  /// No description provided for @congratsBuyerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to SAGANA! Your Buyer account is ready. You can now browse fresh produce from SP3 Agriculture Cooperative farmers and place your orders.'**
+  String get congratsBuyerBody;
+
+  /// No description provided for @congratsOfficerBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'SP3 Officer'**
+  String get congratsOfficerBadge;
+
+  /// No description provided for @congratsOfficerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to the SP3 Agriculture Cooperative team! Your Officer account is ready. You can now use the management tools the Manager has given you access to.'**
+  String get congratsOfficerBody;
 
   /// No description provided for @pendingPersonalInfoTitle.
   ///
@@ -7139,7 +7199,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminLogContributionReversed.
   ///
   /// In en, this message translates to:
-  /// **'Cancelled a capital contribution (₱{amount}).'**
+  /// **'Reversed a member\'s monthly contribution payment.'**
   String adminLogContributionReversed(String amount);
 
   /// No description provided for @farmerDetailsStatusHistoryTitle.
@@ -7223,7 +7283,7 @@ abstract class AppLocalizations {
   /// No description provided for @manageAccountsManagementTab.
   ///
   /// In en, this message translates to:
-  /// **'Management'**
+  /// **'Staffs'**
   String get manageAccountsManagementTab;
 
   /// No description provided for @manageAccountsRequestsHeader.
@@ -7261,6 +7321,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get commonDelete;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// No description provided for @expnEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Expense'**
+  String get expnEditTitle;
+
+  /// No description provided for @expnDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Expense'**
+  String get expnDeleteTitle;
+
+  /// No description provided for @expnDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this expense record? This cannot be undone.'**
+  String get expnDeleteMessage;
 
   /// No description provided for @commonRestore.
   ///
@@ -8309,7 +8393,7 @@ abstract class AppLocalizations {
   /// No description provided for @cropMgmtTapToAddPhoto.
   ///
   /// In en, this message translates to:
-  /// **'Tap to add a photo (optional)'**
+  /// **'Tap to add a photo'**
   String get cropMgmtTapToAddPhoto;
 
   /// No description provided for @cropMgmtSaveChanges.
@@ -8519,14 +8603,14 @@ abstract class AppLocalizations {
   /// No description provided for @cropRequestPendingTab.
   ///
   /// In en, this message translates to:
-  /// **'Pending ({count})'**
+  /// **'Requests ({count})'**
   String cropRequestPendingTab(int count);
 
   /// No description provided for @cropRequestReviewedTab.
   ///
   /// In en, this message translates to:
-  /// **'Reviewed'**
-  String get cropRequestReviewedTab;
+  /// **'Approved ({count})'**
+  String cropRequestReviewedTab(int count);
 
   /// No description provided for @cropRequestNoPending.
   ///
@@ -8537,25 +8621,25 @@ abstract class AppLocalizations {
   /// No description provided for @cropRequestNoReviewed.
   ///
   /// In en, this message translates to:
-  /// **'No reviewed requests yet'**
+  /// **'No approved requests yet'**
   String get cropRequestNoReviewed;
 
   /// No description provided for @cropRequestApprovingNote.
   ///
   /// In en, this message translates to:
-  /// **'Approving adds this crop to the official catalog immediately — every farmer will be able to select it going forward.'**
+  /// **'Approving adds this crop to the official catalog immediately. You can assign its Storage Life afterward in Crop Management.'**
   String get cropRequestApprovingNote;
 
   /// No description provided for @cropRequestCropTypeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Crop Type *'**
+  /// **'Market Type'**
   String get cropRequestCropTypeLabel;
 
   /// No description provided for @cropRequestCropTypeHelper.
   ///
   /// In en, this message translates to:
-  /// **'Farmer-suggested — confirm or change before approving'**
+  /// **'Selected by the farmer'**
   String get cropRequestCropTypeHelper;
 
   /// No description provided for @loanItemFailedTryAgain.
@@ -9351,13 +9435,13 @@ abstract class AppLocalizations {
   /// No description provided for @listingReviewFarmersAsking.
   ///
   /// In en, this message translates to:
-  /// **'Farmer\'s Asking'**
+  /// **'Proposed Listing Price'**
   String get listingReviewFarmersAsking;
 
   /// No description provided for @listingReviewMarketRefDA.
   ///
   /// In en, this message translates to:
-  /// **'Reference Price (DA)'**
+  /// **'Reference Price'**
   String get listingReviewMarketRefDA;
 
   /// No description provided for @listingReviewNoMarketRef.
@@ -10005,7 +10089,7 @@ abstract class AppLocalizations {
   /// No description provided for @programMgmtNewTitle.
   ///
   /// In en, this message translates to:
-  /// **'New Program'**
+  /// **'Add New Program'**
   String get programMgmtNewTitle;
 
   /// No description provided for @programMgmtEditTitle.
@@ -11271,7 +11355,7 @@ abstract class AppLocalizations {
   /// No description provided for @cdContactTitle.
   ///
   /// In en, this message translates to:
-  /// **'Contact'**
+  /// **'Contact Number'**
   String get cdContactTitle;
 
   /// No description provided for @cdContactLabel.
@@ -14862,6 +14946,12 @@ abstract class AppLocalizations {
   /// **'Distributed ({count})'**
   String memTabDistributed(int count);
 
+  /// No description provided for @progTabRottenLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotten/Lost ({count})'**
+  String progTabRottenLost(int count);
+
   /// No description provided for @memTabSuccessful.
   ///
   /// In en, this message translates to:
@@ -16656,6 +16746,30 @@ abstract class AppLocalizations {
   /// **'Loan payment overdue'**
   String get farmerDashLoanOverdueTitle;
 
+  /// No description provided for @farmerDashListingChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing needs changes'**
+  String get farmerDashListingChangesTitle;
+
+  /// No description provided for @farmerDashListingPriceUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price update required'**
+  String get farmerDashListingPriceUpdateTitle;
+
+  /// No description provided for @farmerDashListingChangesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{crop} • Update your listing'**
+  String farmerDashListingChangesSubtitle(String crop);
+
+  /// No description provided for @farmerDashLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your dashboard. Pull down or tap Retry.'**
+  String get farmerDashLoadError;
+
   /// No description provided for @farmerDashLoanOverdueSubtitle.
   ///
   /// In en, this message translates to:
@@ -17596,6 +17710,24 @@ abstract class AppLocalizations {
   /// **'Rejected a marketplace listing.'**
   String get adminLogListingRejected;
 
+  /// No description provided for @adminLogProgramShareRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded a program revenue-share payment.'**
+  String get adminLogProgramShareRecorded;
+
+  /// No description provided for @adminLogOfficerPermissionsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated an officer\'s permissions.'**
+  String get adminLogOfficerPermissionsUpdated;
+
+  /// No description provided for @adminLogCapitalShareRatesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated the capital share rate settings.'**
+  String get adminLogCapitalShareRatesSaved;
+
   /// No description provided for @adminLogLoanItemUpdated.
   ///
   /// In en, this message translates to:
@@ -18486,7 +18618,7 @@ abstract class AppLocalizations {
   /// No description provided for @coopAskingPriceLabel.
   ///
   /// In en, this message translates to:
-  /// **'Farmer\'s asking price'**
+  /// **'Proposed price'**
   String get coopAskingPriceLabel;
 
   /// No description provided for @coopYourAskingLabel.
@@ -19928,6 +20060,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Farm Details'**
   String get memberProfileFarmDetailsTitle;
+
+  /// No description provided for @memberProfileAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address Label'**
+  String get memberProfileAddressLabel;
+
+  /// No description provided for @farmLocationRequiredNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin your farm location on the map'**
+  String get farmLocationRequiredNote;
 
   /// No description provided for @memberProfileCompleteAddress.
   ///
@@ -22385,7 +22529,7 @@ abstract class AppLocalizations {
   /// No description provided for @editListingFieldPrice.
   ///
   /// In en, this message translates to:
-  /// **'Asking Price'**
+  /// **'Listing Price'**
   String get editListingFieldPrice;
 
   /// No description provided for @editListingFieldDescription.
@@ -24320,6 +24464,12 @@ abstract class AppLocalizations {
   /// **'program purchase'**
   String get staffThingProgramProductPurchases;
 
+  /// No description provided for @staffThingProgramSaleShares.
+  ///
+  /// In en, this message translates to:
+  /// **'program revenue share'**
+  String get staffThingProgramSaleShares;
+
   /// No description provided for @staffThingProgramEnrollmentRequests.
   ///
   /// In en, this message translates to:
@@ -25187,13 +25337,13 @@ abstract class AppLocalizations {
   /// No description provided for @lhFilterDecisions.
   ///
   /// In en, this message translates to:
-  /// **'Decisions'**
+  /// **'Approvals'**
   String get lhFilterDecisions;
 
   /// No description provided for @lhFilterEdits.
   ///
   /// In en, this message translates to:
-  /// **'Edits'**
+  /// **'Edit Requests'**
   String get lhFilterEdits;
 
   /// No description provided for @lhEmptyFilter.
@@ -26243,7 +26393,7 @@ abstract class AppLocalizations {
   /// No description provided for @enhRequestSentAnSPManagerWillAssistYou.
   ///
   /// In en, this message translates to:
-  /// **'Request sent. An SP3 Manager will assist you.'**
+  /// **'Request sent. An SP3 staff member will review your request and assist you.'**
   String get enhRequestSentAnSPManagerWillAssistYou;
 
   /// No description provided for @enhPleaseEnterYourUsernameOnTheLoginScreen.
@@ -26381,7 +26531,7 @@ abstract class AppLocalizations {
   /// No description provided for @enhAskingPrice.
   ///
   /// In en, this message translates to:
-  /// **'Asking price'**
+  /// **'Listing price'**
   String get enhAskingPrice;
 
   /// No description provided for @enhEnterAValidAskingPrice.
@@ -27939,8 +28089,26 @@ abstract class AppLocalizations {
   /// No description provided for @enhYouCanUseThisCropRightAwaySP.
   ///
   /// In en, this message translates to:
-  /// **'You can use this crop right away — SP3 will review and add it to the official list.'**
+  /// **'Your request will be reviewed by the cooperative before you can record harvests for this crop.'**
   String get enhYouCanUseThisCropRightAwaySP;
+
+  /// No description provided for @enhPleaseEnterCropName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a crop name.'**
+  String get enhPleaseEnterCropName;
+
+  /// No description provided for @enhQuantityFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity*'**
+  String get enhQuantityFieldLabel;
+
+  /// No description provided for @enhUnitFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit*'**
+  String get enhUnitFieldLabel;
 
   /// No description provided for @enhAddACropToGrow.
   ///
@@ -27993,7 +28161,7 @@ abstract class AppLocalizations {
   /// No description provided for @enhMarketTypeSPWillConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Market Type (SP3 will confirm)'**
+  /// **'Market Type'**
   String get enhMarketTypeSPWillConfirm;
 
   /// No description provided for @enhNoPhotoNeededForARequestOnceThe.
@@ -29527,6 +29695,18 @@ abstract class AppLocalizations {
   /// **'Your internet connection is restored. You can now continue using SAGANA.'**
   String get connectivityOnlineBuyer;
 
+  /// No description provided for @connectivityOfflinePending.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to the internet to check your application status, view notifications, or edit your details.'**
+  String get connectivityOfflinePending;
+
+  /// No description provided for @connectivityOnlinePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your internet connection is restored. Your application status and details are up to date.'**
+  String get connectivityOnlinePending;
+
   /// No description provided for @connectivityScreenUnknown.
   ///
   /// In en, this message translates to:
@@ -30646,7 +30826,7 @@ abstract class AppLocalizations {
   /// No description provided for @shelfRottenScope.
   ///
   /// In en, this message translates to:
-  /// **'This covers your available harvest, Marketplace listings (including unfulfilled orders), open cooperative offers, and unsold DA-AMAD Market Linking stock. Orders or deliveries already handed over are kept. Your other harvests are not affected.'**
+  /// **'This covers your available harvest, Marketplace listings (including unfulfilled orders before delivery), and open cooperative offers before delivery. Delivered or Completed orders and offers are kept. For DA-AMAD Market Linking, submit a cancellation request first and wait for staff approval before recording that harvest as Rotten or Lost. Your other harvests are not affected.'**
   String get shelfRottenScope;
 
   /// No description provided for @shelfRottenNoteLabel.
@@ -35032,6 +35212,472 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reference Price Updated'**
   String get snReferencePriceUpdated;
+
+  /// No description provided for @authErrSurname.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid surname.'**
+  String get authErrSurname;
+
+  /// No description provided for @authErrFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid first name.'**
+  String get authErrFirstName;
+
+  /// No description provided for @authErrMiddleInitial.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle initial must be a single letter.'**
+  String get authErrMiddleInitial;
+
+  /// No description provided for @authErrSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose a valid suffix.'**
+  String get authErrSuffix;
+
+  /// No description provided for @authErrUsernameFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Username must be 3 to 30 characters: letters, numbers, dots, underscores or hyphens.'**
+  String get authErrUsernameFormat;
+
+  /// No description provided for @authErrNotAuthenticated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not authenticated.'**
+  String get authErrNotAuthenticated;
+
+  /// No description provided for @authReasonPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **' Reason: {reason}'**
+  String authReasonPrefix(String reason);
+
+  /// No description provided for @authErrSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been suspended by the SP3 Manager.{reason} Please contact the cooperative for assistance.'**
+  String authErrSuspended(String reason);
+
+  /// No description provided for @authErrRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your membership application was disapproved.{reason} Open the app to review your details and resubmit.'**
+  String authErrRejected(String reason);
+
+  /// No description provided for @authErrDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Please finish and submit your membership application first. Open the app and tap \"Submit Application\".'**
+  String get authErrDraft;
+
+  /// No description provided for @authErrPendingAck.
+  ///
+  /// In en, this message translates to:
+  /// **'Please open the app and tap \"Continue\" to activate your SP3 farmer access.'**
+  String get authErrPendingAck;
+
+  /// No description provided for @authErrPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your membership is pending approval. This feature will be available once the SP3 Manager approves your application.'**
+  String get authErrPending;
+
+  /// No description provided for @appStepFarmInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm Information'**
+  String get appStepFarmInfo;
+
+  /// No description provided for @appStepDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload Documents'**
+  String get appStepDocuments;
+
+  /// No description provided for @appStepAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership Agreement'**
+  String get appStepAgreement;
+
+  /// No description provided for @appFarmNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm Name *'**
+  String get appFarmNameLabel;
+
+  /// No description provided for @appFarmNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Dela Cruz Farm'**
+  String get appFarmNameHint;
+
+  /// No description provided for @appFarmAddressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm Address'**
+  String get appFarmAddressTitle;
+
+  /// No description provided for @appFarmLandAreaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Land Area (hectares) *'**
+  String get appFarmLandAreaLabel;
+
+  /// No description provided for @appFarmYearsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Years of Farming *'**
+  String get appFarmYearsLabel;
+
+  /// No description provided for @appFarmOwnershipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Land Ownership *'**
+  String get appFarmOwnershipLabel;
+
+  /// No description provided for @appFarmOwnershipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select ownership type'**
+  String get appFarmOwnershipHint;
+
+  /// No description provided for @appPrimaryCropsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary Crops'**
+  String get appPrimaryCropsLabel;
+
+  /// No description provided for @appPrimaryCropsSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select primary crops'**
+  String get appPrimaryCropsSelectHint;
+
+  /// No description provided for @appFarmBasicInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Information'**
+  String get appFarmBasicInfoTitle;
+
+  /// No description provided for @appFarmStreetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Street / Sitio / Purok *'**
+  String get appFarmStreetLabel;
+
+  /// No description provided for @appFarmHouseNoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'House / Lot Number *'**
+  String get appFarmHouseNoLabel;
+
+  /// No description provided for @appPrimaryCropsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected crops appear at the top with a check mark.'**
+  String get appPrimaryCropsHint;
+
+  /// No description provided for @appPrimaryCropsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No crops available in Crop Management yet.'**
+  String get appPrimaryCropsEmpty;
+
+  /// No description provided for @appFarmInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get appFarmInvalidNumber;
+
+  /// No description provided for @appDocResidencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proof of Residency in Barangay Payanas *'**
+  String get appDocResidencyTitle;
+
+  /// No description provided for @appDocResidencySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Barangay certificate, utility bill, or residency document (PDF, Word, or Image)'**
+  String get appDocResidencySub;
+
+  /// No description provided for @appDocFarmingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proof of Farming *'**
+  String get appDocFarmingTitle;
+
+  /// No description provided for @appDocFarmingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Supporting document showing engagement in farming (PDF, Word, or Image)'**
+  String get appDocFarmingSub;
+
+  /// No description provided for @appDocValidIdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of Valid ID *'**
+  String get appDocValidIdTitle;
+
+  /// No description provided for @appDocValidIdSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear photo or scan of a valid ID (PDF, Word, or Image)'**
+  String get appDocValidIdSub;
+
+  /// No description provided for @appDocUploadBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload File'**
+  String get appDocUploadBtn;
+
+  /// No description provided for @appDocReplaceBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get appDocReplaceBtn;
+
+  /// No description provided for @appDocPreviewBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get appDocPreviewBtn;
+
+  /// No description provided for @appDocMissingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please upload all three required documents.'**
+  String get appDocMissingError;
+
+  /// No description provided for @docUploadReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the selected file.'**
+  String get docUploadReadFailed;
+
+  /// No description provided for @docUploadTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'File must be 10 MB or smaller.'**
+  String get docUploadTooLarge;
+
+  /// No description provided for @docUploadUnsupportedType.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose a PDF, Word (.doc/.docx), or image file.'**
+  String get docUploadUnsupportedType;
+
+  /// No description provided for @appAgreeBylaws.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to follow the cooperative\'s By-Laws and SP3 Agriculture Cooperative policies.'**
+  String get appAgreeBylaws;
+
+  /// No description provided for @appAgreeOrientation.
+  ///
+  /// In en, this message translates to:
+  /// **'I confirm that I have attended or will attend the required pre-membership orientation.'**
+  String get appAgreeOrientation;
+
+  /// No description provided for @appAgreementRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check all three agreement items to continue.'**
+  String get appAgreementRequiredError;
+
+  /// No description provided for @appCapitalFeeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial Capital Share & Membership Fee'**
+  String get appCapitalFeeTitle;
+
+  /// No description provided for @appCapitalFeeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand that the ₱100 monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.'**
+  String get appCapitalFeeBody;
+
+  /// No description provided for @appSummaryDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded Documents'**
+  String get appSummaryDocuments;
+
+  /// No description provided for @appSummaryAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership Agreement'**
+  String get appSummaryAgreement;
+
+  /// No description provided for @appSummaryAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get appSummaryAgreed;
+
+  /// No description provided for @appSummaryCropsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None selected'**
+  String get appSummaryCropsNone;
+
+  /// No description provided for @appEditApplicationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Application'**
+  String get appEditApplicationTitle;
+
+  /// No description provided for @appOfficerPendingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted by an Officer — awaiting Manager approval.'**
+  String get appOfficerPendingNote;
+
+  /// No description provided for @appManagerAutoApproveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Created by the Manager — automatically approved.'**
+  String get appManagerAutoApproveNote;
+
+  /// No description provided for @pendingOfflineHomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to view your application status and details.'**
+  String get pendingOfflineHomeBody;
+
+  /// No description provided for @pendingOfflineNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to load your notifications.'**
+  String get pendingOfflineNotificationsBody;
+
+  /// No description provided for @pendingOfflineProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to view your profile and farm information.'**
+  String get pendingOfflineProfileBody;
+
+  /// No description provided for @farmerDocumentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer Documents'**
+  String get farmerDocumentsTitle;
+
+  /// No description provided for @farmerDocumentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No supporting documents were uploaded for this farmer.'**
+  String get farmerDocumentsEmpty;
+
+  /// No description provided for @farmerDocumentsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supporting documents submitted during membership registration.'**
+  String get farmerDocumentsSubtitle;
+
+  /// No description provided for @farmerDocumentsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded'**
+  String get farmerDocumentsMissing;
+
+  /// No description provided for @monthlyReversePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse Payment'**
+  String get monthlyReversePayment;
+
+  /// No description provided for @monthlyReversePaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Reversal'**
+  String get monthlyReversePaymentConfirm;
+
+  /// No description provided for @monthlyReversePaymentReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for reversal'**
+  String get monthlyReversePaymentReasonLabel;
+
+  /// No description provided for @monthlyReversePaymentReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain why this payment is being reversed (at least 3 characters).'**
+  String get monthlyReversePaymentReasonHint;
+
+  /// No description provided for @monthlyReversePaymentAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to reverse'**
+  String get monthlyReversePaymentAmountLabel;
+
+  /// No description provided for @monthlyPaymentReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reversed.'**
+  String get monthlyPaymentReversed;
+
+  /// No description provided for @monthlyReversedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get monthlyReversedTag;
+
+  /// No description provided for @monthlyReversalRecordTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal'**
+  String get monthlyReversalRecordTag;
+
+  /// No description provided for @monthlyReversedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed by {name}'**
+  String monthlyReversedBy(String name);
+
+  /// No description provided for @priceDuplicateEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry Already Exists'**
+  String get priceDuplicateEntryTitle;
+
+  /// No description provided for @priceDuplicateEntryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A price entry for {crop} ({unit}) already exists. Please edit the existing entry to change its pricing type, price, or unit instead.'**
+  String priceDuplicateEntryBody(String crop, String unit);
+
+  /// No description provided for @buyerCartPriceUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Price updated for {items} to match the latest listing price.'**
+  String buyerCartPriceUpdated(String items);
+
+  /// No description provided for @priceSignificantIncreaseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Significant increase (+{percent}%): Current ₱{current}/{unit} → New ₱{proposed}/{unit}. Please verify before updating.'**
+  String priceSignificantIncreaseWarning(
+    String percent,
+    String current,
+    String proposed,
+    String unit,
+  );
+
+  /// No description provided for @priceSignificantDecreaseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Significant decrease (-{percent}%): Current ₱{current}/{unit} → New ₱{proposed}/{unit}. Please verify before updating.'**
+  String priceSignificantDecreaseWarning(
+    String percent,
+    String current,
+    String proposed,
+    String unit,
+  );
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../navigation/connectivity_page_observer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
@@ -11,8 +13,10 @@ import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/navigation_utils.dart';
 import '../../../data/models/farmer_profile_model.dart';
 import '../../../data/repositories/farmer_profile_repository.dart';
+import '../../../data/services/app_event_service.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/offline_actions.dart';
+import '../../../data/services/profile_state_service.dart';
 import '../../widgets/address_map_widgets.dart';
 import '../../widgets/fixed_farmer_address_fields.dart';
 import '../../widgets/map_attribution_links.dart';
@@ -67,6 +71,7 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
   // ── Map state ─────────────────────────────────────────────────────────────
   LatLng? _pinnedLocation;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   // ── Screen state ──────────────────────────────────────────────────────────
   bool _isLoading = true;
@@ -88,16 +93,12 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     final initial = widget.initialProfile;
     if (initial != null) {
       _populateFrom(initial);
@@ -122,7 +123,7 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
       final arg = ModalRoute.of(context)?.settings.arguments;
       if (arg is FarmerProfileModel) {
         _populateFrom(arg);
-        setState(() => _isLoading = false);
+        _isLoading = false;
       }
     }
   }
@@ -171,6 +172,7 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _farmNameCtrl.dispose();
     _streetCtrl.dispose();
     _buildingCtrl.dispose();
@@ -198,7 +200,7 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
       );
       return;
     }
-    if (!_formKey.currentState!.validate()) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     // A farm saved before the structured form keeps its old line when the typed
     // fields are left empty; otherwise the line is built from the typed parts
@@ -234,8 +236,13 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
         farmLatitude: _pinnedLocation?.latitude,
         farmLongitude: _pinnedLocation?.longitude,
         farmOwnershipType: _ownershipType,
+        clearLandArea: _landAreaCtrl.text.trim().isEmpty,
+        clearYearsFarming: _yearsFarmingCtrl.text.trim().isEmpty,
+        clearOwnershipType: _ownershipType == null,
       );
       if (mounted) {
+        FarmerProfileStateService.instance.refresh();
+        AppEventService.instance.notify();
         _showSnack(
           outcome == SaveOutcome.queued
               ? l10n.savedOnDeviceSyncLater
@@ -335,6 +342,19 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
     final far = _pinDistanceKm;
     return AddressSectionCard(
       title: l10n.farmLocationSectionTitle,
+      trailing: _pinnedLocation == null
+          ? Tooltip(
+              message: l10n.farmLocationRequiredNote,
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: const BoxDecoration(
+                  color: AppConstants.errorRed,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -438,12 +458,13 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       ],
                       validator: (v) {
-                        if (v != null &&
-                            v.isNotEmpty &&
-                            double.tryParse(v) == null) {
-                          return AppLocalizations.of(
-                            context,
-                          ).addMemberInvalidNumber;
+                        if (v != null && v.isNotEmpty) {
+                          final parsed = double.tryParse(v);
+                          if (parsed == null || parsed <= 0 || parsed > 10000) {
+                            return AppLocalizations.of(
+                              context,
+                            ).addMemberInvalidNumber;
+                          }
                         }
                         return null;
                       },
@@ -465,12 +486,13 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       validator: (v) {
-                        if (v != null &&
-                            v.isNotEmpty &&
-                            int.tryParse(v) == null) {
-                          return AppLocalizations.of(
-                            context,
-                          ).enhWholeNumberOnly;
+                        if (v != null && v.isNotEmpty) {
+                          final parsed = int.tryParse(v);
+                          if (parsed == null || parsed < 0 || parsed > 100) {
+                            return AppLocalizations.of(
+                              context,
+                            ).enhWholeNumberOnly;
+                          }
                         }
                         return null;
                       },
@@ -666,7 +688,7 @@ class _EditFarmDetailsScreenState extends State<EditFarmDetailsScreen> {
               ? AppLocalizations.of(context).saving
               : AppLocalizations.of(context).enhSaveFarmDetails,
           isLoading: _isSaving,
-          onPressed: _isSaving ? null : _save,
+          onPressed: (_isSaving || _isLoading || _loadFailed) ? null : _save,
           icon: Icons.check_rounded,
         ),
       ),

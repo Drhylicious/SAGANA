@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../core/utils/person_name.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -34,19 +35,28 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
+    final trimmedUrl = photoUrl?.trim();
+    final hasPhoto = trimmedUrl != null && trimmedUrl.isNotEmpty;
 
     final avatar = ClipOval(
       child: SizedBox(
         width: radius * 2,
         height: radius * 2,
         child: hasPhoto
-            ? CachedNetworkImage(
-                imageUrl: photoUrl!,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => _initialsFallback(),
-                errorWidget: (_, __, ___) => _initialsFallback(),
-              )
+            ? (kIsWeb
+                ? Image.network(
+                    trimmedUrl,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (_, child, progress) =>
+                        progress == null ? child : _initialsFallback(),
+                    errorBuilder: (_, __, ___) => _initialsFallback(),
+                  )
+                : CachedNetworkImage(
+                    imageUrl: trimmedUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => _initialsFallback(),
+                    errorWidget: (_, __, ___) => _initialsFallback(),
+                  ))
             : _initialsFallback(),
       ),
     );

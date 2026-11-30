@@ -39,6 +39,7 @@ const staffLogPrimaryGroups = <StaffLogGroup>[
   StaffLogGroup('dashboard', [
     StaffLogFeature('inventory', [
       'cooperative_inventory',
+      'cooperative_stock_lots',
       'inventory_transactions',
       'inventory_categories',
       'units',
@@ -56,12 +57,12 @@ const staffLogPrimaryGroups = <StaffLogGroup>[
       'program_failure_resolutions',
       'program_redistribution_requests',
       'program_products',
-      'program_product_purchases',
       'program_enrollment_requests',
       'program_outcome_reports',
       'program_returns',
       'program_report_reminders',
       'program_types',
+      'program_sale_shares',
     ]),
     StaffLogFeature('prices', ['price_records']),
     StaffLogFeature('loanItems', ['loan_items_master']),
@@ -84,7 +85,7 @@ const staffLogPrimaryGroups = <StaffLogGroup>[
   ]),
   StaffLogGroup('marketplace', [
     StaffLogFeature('listings', ['marketplace_listings', 'listing_edit_requests']),
-    StaffLogFeature('orders', ['orders']),
+    StaffLogFeature('orders', ['orders', 'program_product_purchases']),
     StaffLogFeature('delivery', ['cooperative_details', 'delivery_settings', 'delivery_fee_bands']),
     StaffLogFeature('offers', ['cooperative_purchase_offers', 'member_sales_transactions']),
     StaffLogFeature('marketLinking', [

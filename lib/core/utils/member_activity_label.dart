@@ -118,6 +118,7 @@ String? memberActionDetail(StaffActionEntry e, AppLocalizations l10n) {
 String? staffThingLabel(AppLocalizations l10n, String? table) {
   switch (table) {
     case 'cooperative_inventory':
+    case 'cooperative_stock_lots':
       return l10n.staffThingCooperativeInventory;
     case 'inventory_transactions':
       return l10n.staffThingInventoryTransactions;
@@ -141,6 +142,8 @@ String? staffThingLabel(AppLocalizations l10n, String? table) {
       return l10n.staffThingProgramProducts;
     case 'program_product_purchases':
       return l10n.staffThingProgramProductPurchases;
+    case 'program_sale_shares':
+      return l10n.staffThingProgramSaleShares;
     case 'program_enrollment_requests':
       return l10n.staffThingProgramEnrollmentRequests;
     case 'price_records':

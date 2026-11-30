@@ -1,6 +1,7 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
@@ -43,26 +44,25 @@ class _FarmerRecentActivityScreenState
   int _page = 0;
   static const _pageSize = 30;
   bool _hasMore = true;
+  bool _isLoadingMore = false;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadActivity();
     _searchController.addListener(_onSearchChanged);
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -89,14 +89,17 @@ class _FarmerRecentActivityScreenState
   }
 
   Future<void> _loadMore() async {
-    setState(() => _page++);
+    if (_isLoadingMore || !_hasMore) return;
+    _isLoadingMore = true;
+    final nextPage = _page + 1;
     try {
       final items = await _repo.fetchActivity(
         limit: _pageSize,
-        offset: _page * _pageSize,
+        offset: nextPage * _pageSize,
       );
       if (!mounted) return;
       setState(() {
+        _page = nextPage;
         _allItems.addAll(items);
         _hasMore = items.length == _pageSize;
         _applyFilter();
@@ -104,6 +107,8 @@ class _FarmerRecentActivityScreenState
     } catch (_) {
       // Best-effort — the already-loaded page stays visible; the pill
       // simply remains tappable for a retry.
+    } finally {
+      _isLoadingMore = false;
     }
   }
 
@@ -141,10 +146,11 @@ class _FarmerRecentActivityScreenState
     final yesterday = today.subtract(const Duration(days: 1));
 
     for (final item in items) {
+      final local = item.timestamp.toLocal();
       final itemDate = DateTime(
-        item.timestamp.year,
-        item.timestamp.month,
-        item.timestamp.day,
+        local.year,
+        local.month,
+        local.day,
       );
       String label;
       if (itemDate == today) {
@@ -153,7 +159,7 @@ class _FarmerRecentActivityScreenState
         label = AppLocalizations.of(context).buyerActivityYesterday;
       } else {
         label = activityDateLabel(
-          item.timestamp,
+          local,
           AppLocalizations.of(context).localeName,
           now: now,
         );
@@ -510,10 +516,6 @@ RecentActivityCard _farmerActivityCard(
       ),
       ActivityType.loanRequested => (
         Icons.account_balance_wallet_outlined,
-        RecentActivityIconTone.primary,
-      ),
-      ActivityType.outcomeReported => (
-        Icons.assignment_turned_in_outlined,
         RecentActivityIconTone.primary,
       ),
       ActivityType.assistanceRequested => (

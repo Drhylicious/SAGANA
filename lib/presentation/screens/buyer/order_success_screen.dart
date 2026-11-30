@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
@@ -52,14 +53,22 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
   List<BuyerOrderModel> _orders = [];
   // Cooperative Product orders placed in the same checkout (a Farmer's mixed cart).
   List<ProgramPurchase> _coopOrders = [];
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
     _load();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {

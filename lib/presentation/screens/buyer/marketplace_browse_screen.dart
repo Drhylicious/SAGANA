@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/l10n/localized_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/sagana_colors.dart';
 import '../../../data/models/buyer_listing_model.dart';
 import '../../../data/repositories/buyer_marketplace_repository.dart';
 import '../../../data/services/cart_service.dart';
+import '../../widgets/congratulations_approval_dialog.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/top_bar_spacer.dart';
@@ -19,6 +21,7 @@ import '../../widgets/buyer_top_bar.dart';
 import '../../widgets/guest_prompt.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/skeleton.dart';
+import '../../../data/services/app_event_service.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/table_change_watcher.dart';
 import '../../widgets/cached_data_notice.dart';
@@ -49,18 +52,23 @@ class _MarketplaceBrowseScreenState extends State<MarketplaceBrowseScreen> {
   final _scrollController = ScrollController();
   int _offset = 0;
   TableChangeWatcher? _stockWatcher;
+  StreamSubscription<bool>? _connectivitySub;
   bool _hasMore = true;
   bool _isLoadingMore = false;
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowWelcomeCongratulations(context, role: 'buyer');
     });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
+    AppEventService.instance.addListener(_onAppEvent);
     _load();
     _loadCartCount();
-    _loadUnreadCount();
     _searchController.addListener(() {
       setState(
         () => _searchQuery = _searchController.text.trim().toLowerCase(),
@@ -78,6 +86,12 @@ class _MarketplaceBrowseScreenState extends State<MarketplaceBrowseScreen> {
         },
       )..start();
     }
+  }
+
+  void _onAppEvent() {
+    if (!mounted) return;
+    _load(silent: true);
+    _loadCartCount();
   }
 
   void _onScroll() {
@@ -102,6 +116,8 @@ class _MarketplaceBrowseScreenState extends State<MarketplaceBrowseScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
+    AppEventService.instance.removeListener(_onAppEvent);
     _stockWatcher?.dispose();
     _searchController.dispose();
     _scrollController.dispose();
@@ -284,6 +300,12 @@ class _MarketplaceBrowseScreenState extends State<MarketplaceBrowseScreen> {
               decoration: InputDecoration(
                 hintText: l10n.buyerBrowseSearchHint,
                 prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: _searchController.clear,
+                      ),
                 filled: true,
                 fillColor: context.saganaColors.cardBackground,
                 border: OutlineInputBorder(

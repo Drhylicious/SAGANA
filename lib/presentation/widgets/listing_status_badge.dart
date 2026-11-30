@@ -22,7 +22,7 @@ enum ListingState { pendingApproval, available, soldOut, disapproved, withdrawn 
 
 /// The three outcomes of the Manager's approval decision. A Sold Out listing
 /// was approved, so it counts as Approved here.
-enum ListingApproval { pending, approved, disapproved }
+enum ListingApproval { pending, approved, disapproved, withdrawn }
 
 /// Maps a stored status and the kg still open for purchase to a [ListingState].
 /// Returns null for a status this app does not know (the badge then shows the
@@ -63,6 +63,8 @@ ListingApproval? listingApprovalOf(String status) {
       return ListingApproval.approved;
     case 'rejected':
       return ListingApproval.disapproved;
+    case 'withdrawn':
+      return ListingApproval.withdrawn;
     default:
       return null;
   }
@@ -91,6 +93,8 @@ String listingApprovalLabel(AppLocalizations l10n, ListingApproval approval) {
       return l10n.listingStateApproved;
     case ListingApproval.disapproved:
       return l10n.listingStateDisapproved;
+    case ListingApproval.withdrawn:
+      return l10n.listingStateWithdrawn;
   }
 }
 
@@ -119,6 +123,8 @@ Color listingApprovalColor(BuildContext context, ListingApproval approval) {
       return AppConstants.successGreen;
     case ListingApproval.disapproved:
       return cs.error;
+    case ListingApproval.withdrawn:
+      return AppConstants.mutedSlate;
   }
 }
 

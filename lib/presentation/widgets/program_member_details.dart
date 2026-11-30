@@ -31,6 +31,8 @@ Future<void> showProgramMemberDetails(
   required ProgramMember member,
   String? itemUnit,
   String? itemName,
+  ProgramMemberOutcome? outcome,
+  ProgramSaleShare? share,
   ProgramRepository? repo,
   FarmerDetailsRepository? farmerRepo,
 }) {
@@ -43,6 +45,8 @@ Future<void> showProgramMemberDetails(
         member: member,
         itemUnit: itemUnit,
         itemName: itemName,
+        outcome: outcome,
+        share: share,
         repo: repo ?? ProgramRepository(),
         farmerRepo: farmerRepo ?? FarmerDetailsRepository(),
       ),
@@ -55,6 +59,8 @@ class ProgramMemberDetails extends StatefulWidget {
   final ProgramMember member;
   final String? itemUnit;
   final String? itemName;
+  final ProgramMemberOutcome? outcome;
+  final ProgramSaleShare? share;
   final ProgramRepository repo;
   final FarmerDetailsRepository farmerRepo;
 
@@ -66,6 +72,8 @@ class ProgramMemberDetails extends StatefulWidget {
     required this.farmerRepo,
     this.itemUnit,
     this.itemName,
+    this.outcome,
+    this.share,
   });
 
   @override
@@ -290,6 +298,52 @@ class _ProgramMemberDetailsState extends State<ProgramMemberDetails> {
           value: '$what · ${_date(m.distributedAt!)}',
           emphasize: true,
         ),
+      if (widget.outcome != null) ...[
+        if (widget.outcome!.batchNumber.isNotEmpty)
+          RequestDetailRow(
+            label: 'Batch Number',
+            value: widget.outcome!.batchNumber,
+          ),
+        RequestDetailRow(
+          label: 'Listing Status',
+          value: widget.outcome!.isAvailableOnMarketplace
+              ? (widget.outcome!.marketLinkingActive
+                  ? 'Market Linking'
+                  : 'Listed (${formatQuantity(widget.outcome!.listedQty)} ${widget.outcome!.unit})')
+              : widget.outcome!.hasSold
+                  ? 'Sold'
+                  : 'Not Yet Listed',
+        ),
+        RequestDetailRow(
+          label: 'Sold / Available',
+          value:
+              '${formatQuantity(widget.outcome!.soldQty)} ${widget.outcome!.unit} sold · ${formatQuantity(widget.outcome!.availableQty)} ${widget.outcome!.unit} available',
+        ),
+        if (widget.outcome!.rottenQty > 0)
+          RequestDetailRow(
+            label: 'Rotten / Lost',
+            value:
+                '${formatQuantity(widget.outcome!.rottenQty)} ${widget.outcome!.unit}',
+          ),
+      ],
+      if (widget.share != null) ...[
+        RequestDetailRow(
+          label: 'Gross Sale',
+          value: '₱${widget.share!.grossAmount.toStringAsFixed(2)}',
+        ),
+        RequestDetailRow(
+          label:
+              'Return Percentage (${formatQuantity(widget.share!.sharePercent)}%)',
+          value:
+              '₱${widget.share!.amountOwed.toStringAsFixed(2)} · ${widget.share!.isPaid ? 'Paid' : 'Unpaid'}',
+          emphasize: true,
+        ),
+      ] else if (widget.program.hasCooperativeShare) ...[
+        RequestDetailRow(
+          label: 'Return Percentage',
+          value: '${formatQuantity(widget.program.cooperativeSharePercent)}%',
+        ),
+      ],
     ]);
   }
 

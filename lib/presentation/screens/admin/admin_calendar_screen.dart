@@ -97,14 +97,14 @@ class _AdminCalendarScreenState extends State<AdminCalendarScreen> {
         if (event.referenceId != null) {
           context.push(AppRoutes.loanDetails, extra: event.referenceId);
         } else {
-          context.push(AppRoutes.loanDashboard);
+          context.go(AppRoutes.loanDashboard);
         }
       case CalendarEventType.bodMeeting:
         context.go(AppRoutes.loanDashboard);
       case CalendarEventType.harvest:
         goMembersList(context);
       case CalendarEventType.announcement:
-        context.push(AppRoutes.announcementDashboard);
+        context.push(AppRoutes.broadcastHistory);
       case CalendarEventType.program:
         context.push(AppRoutes.programManagement);
     }
@@ -183,9 +183,10 @@ class _AdminCalendarScreenState extends State<AdminCalendarScreen> {
 
   String _dayLabel(AppLocalizations l10n, DateTime dt) {
     // Short month/day forms reuse the same shared calendar vocabulary.
+    // Dart weekday is 1 (Mon)..7 (Sun); _dayLabels is Sunday-first (0..6).
     final months = _monthNames(l10n);
     final days = _dayLabels(l10n);
-    return '${days[(dt.weekday - 1) % 7]}, ${months[dt.month - 1]} ${dt.day}';
+    return '${days[dt.weekday % 7]}, ${months[dt.month - 1]} ${dt.day}';
   }
 
   @override

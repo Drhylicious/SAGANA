@@ -126,35 +126,36 @@ class LockedAreaFields extends StatelessWidget {
   final String barangay;
   final String postalCode;
 
-  Widget _locked(
+  Widget _summaryChip(
     BuildContext context, {
     required String fieldKey,
     required String label,
     required String value,
-    required IconData icon,
     required ColorScheme cs,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        key: ValueKey('fixed-address-$fieldKey'),
-        initialValue: value,
-        readOnly: true,
-        enableInteractiveSelection: false,
-        decoration: authFieldDecoration(
-          context: context,
-          label: label,
-          icon: icon,
-          suffix: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Icon(
-              Icons.lock_outline_rounded,
-              size: 18,
-              color: cs.onSurfaceVariant,
-            ),
+    return Column(
+      key: ValueKey('fixed-address-$fieldKey'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            color: cs.onSurfaceVariant,
           ),
         ),
-      ),
+        const SizedBox(height: 1),
+        Text(
+          value,
+          style: GoogleFonts.inter(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: cs.onSurface,
+          ),
+        ),
+      ],
     );
   }
 
@@ -162,50 +163,94 @@ class LockedAreaFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _locked(
-          context,
-          fieldKey: 'region',
-          label: l10n.registerRegionLabel,
-          value: region,
-          icon: Icons.public_outlined,
-          cs: cs,
+    final summaryLine = '$barangay, $city, $province, $region, $postalCode';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: cs.outlineVariant.withValues(alpha: 0.45),
         ),
-        _locked(
-          context,
-          fieldKey: 'province',
-          label: l10n.registerProvinceLabel,
-          value: province,
-          icon: Icons.map_outlined,
-          cs: cs,
-        ),
-        _locked(
-          context,
-          fieldKey: 'city',
-          label: l10n.registerCityLabel,
-          value: city,
-          icon: Icons.location_city_outlined,
-          cs: cs,
-        ),
-        _locked(
-          context,
-          fieldKey: 'barangay',
-          label: l10n.registerBarangayLabel,
-          value: barangay,
-          icon: Icons.holiday_village_outlined,
-          cs: cs,
-        ),
-        _locked(
-          context,
-          fieldKey: 'postal',
-          label: l10n.registerPostalLabel,
-          value: postalCode,
-          icon: Icons.markunread_mailbox_outlined,
-          cs: cs,
-        ),
-      ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: cs.primary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  summaryLine,
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                    color: cs.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Divider(
+            height: 1,
+            color: cs.outlineVariant.withValues(alpha: 0.35),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              _summaryChip(
+                context,
+                fieldKey: 'barangay',
+                label: l10n.registerBarangayLabel,
+                value: barangay,
+                cs: cs,
+              ),
+              _summaryChip(
+                context,
+                fieldKey: 'city',
+                label: l10n.registerCityLabel,
+                value: city,
+                cs: cs,
+              ),
+              _summaryChip(
+                context,
+                fieldKey: 'province',
+                label: l10n.registerProvinceLabel,
+                value: province,
+                cs: cs,
+              ),
+              _summaryChip(
+                context,
+                fieldKey: 'region',
+                label: l10n.registerRegionLabel,
+                value: region,
+                cs: cs,
+              ),
+              _summaryChip(
+                context,
+                fieldKey: 'postal',
+                label: l10n.registerPostalLabel,
+                value: postalCode,
+                cs: cs,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

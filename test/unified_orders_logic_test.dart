@@ -9,6 +9,7 @@ import 'package:sagana/data/models/cooperative_product_model.dart';
 import 'package:sagana/data/models/program_model.dart';
 import 'package:sagana/data/models/staff_order_row.dart';
 import 'package:sagana/data/repositories/admin_order_repository.dart';
+import 'package:sagana/presentation/screens/buyer/my_orders_screen.dart';
 
 /// The rules of the unified Marketplace / Cooperative orders that need no screen:
 /// statuses, who confirms what and when, the one staff list, the cart line, the Cooperative
@@ -722,6 +723,50 @@ void main() {
         expect(
           d.addressLine,
           'Barangay Payanas, Torrijos, Marinduque, MIMAROPA Region, 4903',
+        );
+      },
+    );
+  });
+
+  group('Buyer Orders All-filter sorting', () {
+    BuyerOrderModel order(String id, String status, int day) =>
+        BuyerOrderModel(
+          id: id,
+          listingId: 'l1',
+          cropName: 'Ginger',
+          quantityKg: 2,
+          pricePerKg: 100,
+          totalPrice: 200,
+          status: status,
+          createdAt: DateTime(2026, 11, day),
+          updatedAt: DateTime(2026, 11, day),
+        );
+
+    test(
+      'places latest pending first, other statuses in newest-first order, and cancelled last',
+      () {
+        final input = [
+          order('c_new', 'cancelled', 25),
+          order('a_old', 'approved', 10),
+          order('p_old', 'pending', 5),
+          order('comp_new', 'completed', 20),
+          order('p_new', 'pending', 22),
+          order('c_old', 'cancelled', 2),
+          order('del_mid', 'delivered', 15),
+        ];
+
+        final sorted = sortBuyerOrdersForAllFilter(input);
+        expect(
+          sorted.map((o) => o.id).toList(),
+          [
+            'p_new',
+            'p_old',
+            'comp_new',
+            'del_mid',
+            'a_old',
+            'c_new',
+            'c_old',
+          ],
         );
       },
     );

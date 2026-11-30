@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/utils/client_id.dart';
 import '../../../core/utils/app_error_message.dart';
@@ -36,7 +37,9 @@ import '../../widgets/sub_page_top_bar.dart';
 /// a cached roster when offline; the outstanding-balance check is skipped
 /// entirely offline (shown as "unavailable" rather than guessed).
 class IssueNewLoanScreen extends StatefulWidget {
-  const IssueNewLoanScreen({super.key});
+  final String? initialFarmerId;
+
+  const IssueNewLoanScreen({super.key, this.initialFarmerId});
 
   @override
   State<IssueNewLoanScreen> createState() => _IssueNewLoanScreenState();
@@ -51,6 +54,7 @@ class _IssueNewLoanScreenState extends State<IssueNewLoanScreen> {
   bool _isOnline = true;
   bool _isLoadingRoster = true;
   bool _isSubmitting = false;
+  StreamSubscription<bool>? _connectivitySub;
   final String _submissionKey = newClientId();
 
   /// Set when the Manager taps Issue Loan: only then do the farmer and items
@@ -70,9 +74,10 @@ class _IssueNewLoanScreenState extends State<IssueNewLoanScreen> {
   void initState() {
     super.initState();
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
     _loadFarmerRoster();
     _repo.fetchLoanEligibleItems().then((v) {
       if (mounted) setState(() => _loanCatalog = v);
@@ -81,6 +86,7 @@ class _IssueNewLoanScreenState extends State<IssueNewLoanScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _notesController.dispose();
     _monthlyPaymentController.dispose();
     super.dispose();
@@ -91,28 +97,39 @@ class _IssueNewLoanScreenState extends State<IssueNewLoanScreen> {
   Future<void> _loadFarmerRoster() async {
     setState(() => _isLoadingRoster = true);
 
+    List<FarmerPickerResult> loaded;
     if (_isOnline) {
       final roster = await _repo.fetchFarmerRoster();
       if (roster.isNotEmpty) {
         await HiveService.cacheFarmerRoster(
           roster.map((f) => f.toMap()).toList(),
         );
-        if (!mounted) return;
-        setState(() {
-          _farmerRoster = roster;
-          _isLoadingRoster = false;
-        });
-        return;
+        loaded = roster;
+      } else {
+        loaded = HiveService.getCachedFarmerRoster()
+            .map(FarmerPickerResult.fromMap)
+            .toList();
       }
+    } else {
+      loaded = HiveService.getCachedFarmerRoster()
+          .map(FarmerPickerResult.fromMap)
+          .toList();
     }
 
-    // Offline, or the live fetch returned nothing — fall back to cache.
-    final cached = HiveService.getCachedFarmerRoster();
     if (!mounted) return;
     setState(() {
-      _farmerRoster = cached.map(FarmerPickerResult.fromMap).toList();
+      _farmerRoster = loaded;
       _isLoadingRoster = false;
     });
+
+    if (widget.initialFarmerId != null && _selectedFarmer == null) {
+      final match = loaded
+          .where((f) => f.id == widget.initialFarmerId)
+          .firstOrNull;
+      if (match != null) {
+        await _onFarmerSelected(match);
+      }
+    }
   }
 
   Future<void> _onFarmerSelected(FarmerPickerResult farmer) async {
@@ -934,8 +951,12 @@ class _IssueNewLoanScreenState extends State<IssueNewLoanScreen> {
           validator: (v) {
             final text = (v ?? '').trim();
             if (text.isEmpty) return l10n.issueLoanMonthlyRequired;
-            if ((double.tryParse(text) ?? 0) <= 0) {
+            final val = double.tryParse(text) ?? 0;
+            if (val <= 0) {
               return l10n.issueLoanErrorInvalidMonthly;
+            }
+            if (_totalValue > 0 && val > _totalValue + 0.004) {
+              return l10n.loanReqMonthlyInvalid;
             }
             return null;
           },

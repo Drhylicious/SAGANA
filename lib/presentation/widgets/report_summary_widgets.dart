@@ -277,6 +277,7 @@ class ReportHeroCard extends StatelessWidget {
   final ReportPeriod period;
   final bool isLoading;
   final Widget? trailing;
+  final Widget? footer;
 
   const ReportHeroCard({
     super.key,
@@ -286,6 +287,7 @@ class ReportHeroCard extends StatelessWidget {
     required this.period,
     this.isLoading = false,
     this.trailing,
+    this.footer,
   });
 
   static const _fallbackAccents = [
@@ -368,6 +370,10 @@ class ReportHeroCard extends StatelessWidget {
                   ),
               ],
             ),
+          if (!isLoading && footer != null) ...[
+            const SizedBox(height: AppConstants.spacingSm),
+            footer!,
+          ],
         ],
       ),
     );

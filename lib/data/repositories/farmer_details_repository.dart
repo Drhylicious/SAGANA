@@ -11,8 +11,6 @@ import '../models/analytics_model.dart';
 import '../../core/utils/quantity_utils.dart';
 import 'admin_activity_repository.dart';
 import '../models/admin_log_message.dart';
-import 'program_assistance_repository.dart';
-import '../models/program_assistance_model.dart';
 import 'farmer_profile_repository.dart';
 
 /// Admin-scoped repository for viewing a single farmer's complete profile.
@@ -22,11 +20,8 @@ import 'farmer_profile_repository.dart';
 /// Everything the Farmer's My Programs cards are built from, for one Farmer (Manager / Officer, read-only).
 class FarmerProgramCards {
   final List<MyProgramEntry> entries;
-  // The latest request for inventory assistance on each program card, by program member.
-  final Map<String, AssistanceRequest> assistByMember;
   const FarmerProgramCards({
     this.entries = const [],
-    this.assistByMember = const {},
   });
 }
 
@@ -162,18 +157,19 @@ class FarmerDetailsRepository {
 
   Future<String?> fetchFarmerEmail(String farmerId) async {
     try {
-      // Admin can read auth.users via a Postgres function if exposed;
-      // otherwise fall back to user_information if email is stored there.
       final rowRows = await OfflineCache.load(
         screen: 'fd_email_$farmerId',
         fetch: () => _client
             .from('user_information')
-            .select('email')
+            .select('verified_contact_email, contact_email')
             .eq('user_id', farmerId)
             .limit(1),
       );
       final row = rowRows.isEmpty ? null : rowRows.first;
-      return row?['email'] as String?;
+      final verified = (row?['verified_contact_email'] as String?)?.trim();
+      if (verified != null && verified.isNotEmpty) return verified;
+      final contact = (row?['contact_email'] as String?)?.trim();
+      return (contact != null && contact.isNotEmpty) ? contact : null;
     } catch (_) {
       return null;
     }
@@ -202,12 +198,8 @@ class FarmerDetailsRepository {
         byCrop[crop] = (byCrop[crop] ?? 0) + qty;
       }
 
-      // Total revenue — same three-channel definition as
-      // AnalyticsRepository.fetchFarmPerformance() and
-      // DashboardRepository.fetchSummary(): completed marketplace orders,
-      // confirmed cooperative sales, and informal sales. This method has
-      // no period parameter (all-time, same as totalYield/totalExpenses
-      // above), so unlike the other two, there's no date lower bound here.
+      // Total revenue — completed marketplace orders, confirmed cooperative
+      // sales, informal sales, and DA-AMAD market linking sales for THIS farmer.
       double totalRevenue = 0;
       try {
         final orderRows = await OfflineCache.load(
@@ -215,31 +207,50 @@ class FarmerDetailsRepository {
           fetch: () => _client
               .from('orders')
               .select('total_price')
-              .eq('farmer_id', farmerId),
+              .eq('farmer_id', farmerId)
+              .eq('status', 'completed'),
         );
         for (final row in orderRows) {
-          totalRevenue += (row['total_price'] as num).toDouble();
+          totalRevenue += ((row['total_price'] as num?)?.toDouble() ?? 0);
         }
       } catch (_) {}
 
       try {
         final coopRows = await OfflineCache.load(
           screen: 'fd_summary_coop_$farmerId',
-          fetch: () =>
-              _client.from('member_sales_transactions').select('amount'),
+          fetch: () => _client
+              .from('member_sales_transactions')
+              .select('amount')
+              .eq('farmer_id', farmerId),
         );
         for (final row in coopRows) {
-          totalRevenue += (row['amount'] as num).toDouble();
+          totalRevenue += ((row['amount'] as num?)?.toDouble() ?? 0);
         }
       } catch (_) {}
 
       try {
         final informalRows = await OfflineCache.load(
           screen: 'fd_summary_informal_$farmerId',
-          fetch: () => _client.from('informal_sales').select('amount'),
+          fetch: () => _client
+              .from('informal_sales')
+              .select('amount')
+              .eq('farmer_id', farmerId),
         );
         for (final row in informalRows) {
           totalRevenue += ((row['amount'] as num?)?.toDouble() ?? 0);
+        }
+      } catch (_) {}
+
+      try {
+        final mlRows = await OfflineCache.load(
+          screen: 'fd_summary_ml_$farmerId',
+          fetch: () => _client
+              .from('market_linking_sales')
+              .select('total_amount, market_linking_programs!inner(farmer_id)')
+              .eq('market_linking_programs.farmer_id', farmerId),
+        );
+        for (final row in mlRows) {
+          totalRevenue += ((row['total_amount'] as num?)?.toDouble() ?? 0);
         }
       } catch (_) {}
 
@@ -247,7 +258,10 @@ class FarmerDetailsRepository {
       try {
         final expenseRows = await OfflineCache.load(
           screen: 'fd_summary_expenses_$farmerId',
-          fetch: () => _client.from('farmer_expenses').select('amount'),
+          fetch: () => _client
+              .from('farmer_expenses')
+              .select('amount')
+              .eq('farmer_id', farmerId),
         );
         for (final row in expenseRows) {
           totalExpenses += (row['amount'] as num).toDouble();
@@ -471,25 +485,7 @@ class FarmerDetailsRepository {
   Future<FarmerProgramCards> fetchProgramCards(String farmerId) async {
     try {
       final entries = await FarmerProfileRepository().fetchProgramsOf(farmerId);
-      // The latest assistance request per card (the Farmer's card shows it too). The
-      // staff list covers every farmer, so keep only this farmer's cards.
-      final assist = <String, AssistanceRequest>{};
-      try {
-        final ids = {for (final p in entries) p.id};
-        final all = await ProgramAssistanceRepository().fetchAll();
-        all.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        for (final r in all) {
-          if (ids.contains(r.programMemberId)) {
-            assist.putIfAbsent(r.programMemberId, () => r);
-          }
-        }
-      } catch (_) {
-        // Not available: the cards simply have no assistance line.
-      }
-      return FarmerProgramCards(
-        entries: entries,
-        assistByMember: assist,
-      );
+      return FarmerProgramCards(entries: entries);
     } catch (_) {
       return const FarmerProgramCards();
     }
@@ -560,9 +556,13 @@ class FarmerDetailsRepository {
             .from('member_status_events')
             .select('from_status, to_status, reason, created_at, actor_name, actor_role')
             .eq('member_id', farmerId)
+            .inFilter('to_status', ['pending', 'rejected'])
             .order('created_at', ascending: false),
       );
-      return rows.map((r) => MemberStatusEvent.fromMap(r)).toList();
+      return rows
+          .map((r) => MemberStatusEvent.fromMap(r))
+          .where((e) => e.toStatus == 'pending' || e.toStatus == 'rejected')
+          .toList();
     } catch (_) {
       return [];
     }

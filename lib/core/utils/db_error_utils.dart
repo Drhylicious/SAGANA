@@ -1,4 +1,5 @@
 import '../l10n/localized_labels.dart';
+import 'app_error_message.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The database's own explanation of why it refused a write, when it wrote one
@@ -52,9 +53,17 @@ String? readableDatabaseMessage(Object error) {
 }
 
 /// What to show for [error] in a snackbar or banner: the database's readable
-/// message if it has one, otherwise the exception text without its
-/// "Exception: " prefix.
+/// message if it has one, localized safe message for Postgrest/Auth/Offline
+/// failures, otherwise the exception text without its "Exception: " prefix.
 String friendlyErrorMessage(Object error) {
-  return readableDatabaseMessage(error) ??
-      error.toString().replaceFirst('Exception: ', '');
+  final dbMsg = readableDatabaseMessage(error);
+  if (dbMsg != null) return dbMsg;
+  if (error is PostgrestException || error is AuthException) {
+    return friendlyError(currentL10n(), error);
+  }
+  final raw = error.toString();
+  if (raw.startsWith("Instance of '")) {
+    return friendlyError(currentL10n(), error);
+  }
+  return raw.replaceFirst('Exception: ', '');
 }

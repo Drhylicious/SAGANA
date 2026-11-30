@@ -75,9 +75,6 @@ Future<void> main() async {
     await AdminProfileStateService.instance.refresh();
     await StaffPermissions.instance.refresh();
     StaffPermissions.instance.start();
-    AccountStatusWatcher.instance.start();
-    ActiveSessionWatcher.instance.start();
-    unawaited(ActiveSessionWatcher.instance.checkNow());
     // A saved session never goes through sign-in, so record the activity here.
     AuthService.touchLastActive();
   }
@@ -122,6 +119,13 @@ class _SAGANAAppState extends State<SAGANAApp> with WidgetsBindingObserver {
     _sessionSub = ActiveSessionWatcher.instance.replacements.listen(
       _onSessionReplaced,
     );
+    // Start watchers AFTER listeners are attached so early startup events
+    // cannot be dropped before _SAGANAAppState subscribes.
+    if (AuthService.isLoggedIn) {
+      AccountStatusWatcher.instance.start();
+      ActiveSessionWatcher.instance.start();
+      unawaited(ActiveSessionWatcher.instance.checkNow());
+    }
     // Lets a tapped phone notification open its screen, even from a closed app.
     unawaited(PushNotificationService.instance.attachRouter(_router));
     // Offer a newer SAGANA build once the first screen is up (best effort).

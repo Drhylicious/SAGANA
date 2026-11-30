@@ -109,12 +109,15 @@ Future<List<BroadcastModel>> fetchBroadcastHistory({int limit = 100}) async {
       return count;
     }
 
-    // Deferred: queue only. Recipients are an estimate for display; the real set
-    // is resolved when process_scheduled_broadcasts() sends it.
+    // Deferred: queue only. Reject 0-recipient schedules just like immediate sends,
+    // and store timestamps in UTC so Postgres timestamptz does not shift PH local time.
     final recipientCount = await previewRecipientCount(
       type:   recipientType,
       filter: recipientFilter,
     );
+    if (recipientCount <= 0) {
+      throw const BroadcastNoRecipientsException();
+    }
 
     await _client.from('broadcast_logs').upsert({
       'title':            title,
@@ -123,17 +126,17 @@ Future<List<BroadcastModel>> fetchBroadcastHistory({int limit = 100}) async {
       'recipient_type':   recipientType.value,
       'recipient_filter': recipientFilter,
       'recipient_count':  recipientCount,
-      'scheduled_at':     scheduledAt.toIso8601String(),
+      'scheduled_at':     scheduledAt.toUtc().toIso8601String(),
       'sent_at':          null,
       'created_by':       adminId,
-      'created_at':       now.toIso8601String(),
+      'created_at':       now.toUtc().toIso8601String(),
       'client_key':       key,
     }, onConflict: 'client_key', ignoreDuplicates: true);
 
     AdminActivityRepository().log(
       module: 'broadcast',
       actionType: 'scheduled',
-      message: AdminLogMessage('adminLogBroadcastScheduled', {'title': title, 'when': scheduledAt.toIso8601String()}),
+      message: AdminLogMessage('adminLogBroadcastScheduled', {'title': title, 'when': scheduledAt.toUtc().toIso8601String()}),
     );
 
     return recipientCount;
@@ -181,49 +184,71 @@ Future<List<BroadcastModel>> fetchBroadcastHistory({int limit = 100}) async {
     }
   }
 
-  // ─── Fetch farmers list (for specificFarmer filter) ──────────────────────
+  // ─── Fetch active farmers list (for specificFarmer filter) ───────────────
 
   Future<List<Map<String, String>>> fetchFarmersList() async {
     try {
-      final rows = await _client
-          .from('user_information')
-          .select('user_id, full_name')
-          .order('full_name', ascending: true);
-      return rows
+      final roleRows = await _client
+          .from('user_roles')
+          .select('user_id')
+          .eq('role', 'farmer')
+          .eq('status', 'active');
+      final ids = roleRows.map((r) => r['user_id'] as String).toList();
+      if (ids.isEmpty) return [];
+
+      final allRows = <Map<String, dynamic>>[];
+      for (var i = 0; i < ids.length; i += 100) {
+        final chunk = ids.sublist(i, (i + 100).clamp(0, ids.length));
+        final rows = await _client
+            .from('user_information')
+            .select('user_id, full_name')
+            .inFilter('user_id', chunk);
+        allRows.addAll(List<Map<String, dynamic>>.from(rows));
+      }
+      final result = allRows
           .map((r) => {
                 'id':   r['user_id'] as String,
                 'name': r['full_name'] as String? ?? 'Unknown',
               })
-          .toList();
+          .toList()
+        ..sort((a, b) => a['name']!.toLowerCase().compareTo(b['name']!.toLowerCase()));
+      return result;
     } catch (e) {
       debugPrint('BroadcastRepository.fetchFarmersList failed: $e');
       return [];
     }
   }
 
-  // ─── Fetch buyers list (for specificBuyer filter) ────────────────────────
+  // ─── Fetch active buyers list (for specificBuyer filter) ─────────────────
 
   Future<List<Map<String, String>>> fetchBuyersList() async {
     try {
       final roleRows = await _client
           .from('user_roles')
           .select('user_id')
-          .eq('role', 'buyer');
+          .eq('role', 'buyer')
+          .eq('status', 'active');
       final ids = roleRows.map((r) => r['user_id'] as String).toList();
       if (ids.isEmpty) return [];
 
-      final infoRows = await _client
-          .from('user_information')
-          .select('user_id, full_name')
-          .inFilter('user_id', ids)
-          .order('full_name', ascending: true);
+      final allRows = <Map<String, dynamic>>[];
+      for (var i = 0; i < ids.length; i += 100) {
+        final chunk = ids.sublist(i, (i + 100).clamp(0, ids.length));
+        final rows = await _client
+            .from('user_information')
+            .select('user_id, full_name')
+            .inFilter('user_id', chunk);
+        allRows.addAll(List<Map<String, dynamic>>.from(rows));
+      }
 
-      return infoRows
+      final result = allRows
           .map((r) => {
                 'id':   r['user_id'] as String,
                 'name': r['full_name'] as String? ?? 'Buyer',
               })
-          .toList();
+          .toList()
+        ..sort((a, b) => a['name']!.toLowerCase().compareTo(b['name']!.toLowerCase()));
+      return result;
     } catch (e) {
       debugPrint('BroadcastRepository.fetchBuyersList failed: $e');
       return [];

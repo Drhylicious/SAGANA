@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
@@ -49,20 +51,17 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
   bool _isLoading = true;
   bool _isOnline = true;
   TableChangeWatcher? _orderWatcher;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _searchCtrl.addListener(
       () => setState(() => _searchQuery = _searchCtrl.text),
     );
@@ -77,6 +76,7 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _orderWatcher?.dispose();
     _searchCtrl.dispose();
     super.dispose();
@@ -231,7 +231,7 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
               children: [
                 Column(
                   children: [
-                    const TopBarSpacer(height: 72),
+                    const TopBarSpacer(height: 64),
                     CachedDataNotice(
                       screen: 'orders',
                       isOnline: _isOnline,
@@ -248,6 +248,12 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
                         decoration: InputDecoration(
                           hintText: l10n.buyerOrdersSearchHint,
                           prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _searchQuery.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close_rounded, size: 18),
+                                  onPressed: _searchCtrl.clear,
+                                ),
                         ),
                       ),
                     ),

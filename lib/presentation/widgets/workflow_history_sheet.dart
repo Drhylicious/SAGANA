@@ -63,28 +63,34 @@ class _HistorySheetState extends State<_HistorySheet> {
     final cs = Theme.of(context).colorScheme;
     return ListView(
       controller: widget.controller,
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
-        Center(
-          child: Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: cs.outline.withValues(alpha: 0.30),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
         Text(
           widget.title,
-          style: GoogleFonts.poppins(fontSize: 17, fontWeight: FontWeight.w700, color: cs.onSurface),
+          style: GoogleFonts.poppins(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: cs.onSurface,
+          ),
         ),
-        Text(
-          l.wfActivityTitle,
-          style: GoogleFonts.inter(fontSize: 12, color: cs.onSurfaceVariant),
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            Icon(Icons.history_rounded, size: 14, color: cs.primary),
+            const SizedBox(width: 6),
+            Text(
+              l.wfActivityTitle,
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        Divider(height: 1, color: cs.outline.withValues(alpha: 0.14)),
+        const SizedBox(height: 14),
         FutureBuilder<List<WorkflowEvent>>(
           future: _future,
           builder: (context, snapshot) {

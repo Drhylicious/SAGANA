@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/models/buyer_activity_model.dart';
 import '../../data/models/dashboard_summary_model.dart';
 import '../../data/models/admin_dashboard_model.dart';
+import '../../data/services/hive_service.dart';
 import '../../routes/app_routes.dart';
 import 'member_access.dart';
 
@@ -18,7 +19,7 @@ void openFarmerActivity(BuildContext context, ActivityItem item) {
     case ActivityType.harvest:
       context.push(AppRoutes.harvestHistory);
     case ActivityType.listing:
-      context.push(AppRoutes.myListings);
+      context.go(AppRoutes.myListings);
     case ActivityType.orderPlaced:
       // The Farmer's own Marketplace purchase: its order details.
       context.push(AppRoutes.farmerOrderDetail, extra: item.id);
@@ -36,7 +37,7 @@ void openFarmerActivity(BuildContext context, ActivityItem item) {
     case ActivityType.profile:
       context.push(AppRoutes.farmerEditProfile);
     case ActivityType.addressUpdated:
-      context.push(AppRoutes.farmerProfile);
+      context.push(AppRoutes.myAddresses);
     case ActivityType.expenseAdded:
       context.push(AppRoutes.myExpenses);
     case ActivityType.programEnrollment:
@@ -46,15 +47,13 @@ void openFarmerActivity(BuildContext context, ActivityItem item) {
     case ActivityType.capitalReinvestment:
       context.push(AppRoutes.benefitsTracking);
     case ActivityType.listingEditRequested:
-      context.push(AppRoutes.myListings);
+      context.go(AppRoutes.myListings);
     case ActivityType.quantityAdjusted:
     case ActivityType.shelfLifeChecked:
     case ActivityType.produceRotten:
       context.push(AppRoutes.manageInventory);
     case ActivityType.loanRequested:
       context.push(AppRoutes.myLoanRequests);
-    case ActivityType.outcomeReported:
-      context.push(AppRoutes.myProgramsEnrolled);
     case ActivityType.assistanceRequested:
       context.push(AppRoutes.myProgramsEnrolled);
     case ActivityType.syncCompleted:
@@ -94,7 +93,20 @@ void openLoggedAdminActivity(BuildContext context, AdminActivityItem item) {
     case 'programs':
       context.push(AppRoutes.programManagement);
     case 'loans':
-      context.push(AppRoutes.loanItemManagement);
+      final a = item.actionType ?? '';
+      if (item.referenceId != null &&
+          (a == 'issued' || a == 'payment_recorded' || a == 'marked_paid')) {
+        context.push(AppRoutes.loanDetails, extra: item.referenceId);
+      } else if (a == 'request_approved' || a == 'request_disapproved') {
+        context.push(AppRoutes.loanRequests);
+      } else if (a == 'created' ||
+          a == 'updated' ||
+          a == 'archived' ||
+          a == 'restored') {
+        context.push(AppRoutes.loanItemManagement);
+      } else {
+        context.go(AppRoutes.loanDashboard);
+      }
     case 'prices':
       context.push(AppRoutes.priceManagement);
     case 'market_linking':
@@ -142,10 +154,20 @@ void openLoggedAdminActivity(BuildContext context, AdminActivityItem item) {
       } else {
         goMembersList(context);
       }
+    case 'accounts':
+      if (!HiveService.isOfficer) {
+        context.push(AppRoutes.manageOfficerAccounts);
+      } else {
+        goMembersList(context);
+      }
     case 'reports':
-      context.push(AppRoutes.operationalReports);
+      context.go(AppRoutes.operationalReports);
     case 'system':
     default:
-      context.push(AppRoutes.staffAccountability);
+      if (!HiveService.isOfficer) {
+        context.push(AppRoutes.staffAccountability);
+      } else {
+        context.go(AppRoutes.adminDashboard);
+      }
   }
 }

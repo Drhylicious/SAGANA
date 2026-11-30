@@ -1,5 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/admin_log_message.dart';
+import 'admin_activity_repository.dart';
+
 /// The two percentages that decide how much of a completed transaction is added
 /// to a member's Capital Share (one row, capital_share_rates):
 ///  - [purchasePercent]: Cooperative Purchase, of the net amount paid on a
@@ -100,5 +103,10 @@ class CapitalShareRatesRepository {
           'offer_percent': offerPercent,
         })
         .eq('id', 1);
+    AdminActivityRepository().log(
+      module: 'reports',
+      actionType: 'capital_share_rates_saved',
+      message: const AdminLogMessage('adminLogCapitalShareRatesSaved'),
+    );
   }
 }

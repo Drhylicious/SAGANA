@@ -344,35 +344,39 @@ class ListingHistoryFilterBar extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final f in ListingHistoryFilter.values) ...[
+          for (var i = 0; i < ListingHistoryFilter.values.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
             GestureDetector(
-              onTap: () => onSelected(f),
+              onTap: () => onSelected(ListingHistoryFilter.values[i]),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 8,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: selected == f ? cs.primary : cs.surface,
+                  color: selected == ListingHistoryFilter.values[i]
+                      ? cs.primary
+                      : cs.surface,
                   borderRadius: BorderRadius.circular(AppConstants.radiusFull),
                   border: Border.all(
-                    color: selected == f
+                    color: selected == ListingHistoryFilter.values[i]
                         ? cs.primary
                         : cs.outline.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Text(
-                  '${label(f)} · ${events.where((e) => listingHistoryMatches(f, e)).length}',
+                  '${label(ListingHistoryFilter.values[i])} (${events.where((e) => listingHistoryMatches(ListingHistoryFilter.values[i], e)).length})',
                   style: GoogleFonts.inter(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: selected == f ? cs.onPrimary : cs.onSurface,
+                    color: selected == ListingHistoryFilter.values[i]
+                        ? cs.onPrimary
+                        : cs.onSurface,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
           ],
         ],
       ),

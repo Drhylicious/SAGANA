@@ -155,6 +155,11 @@ class _EditListingScreenState extends State<EditListingScreen> {
         _listing = fresh;
         _fillFrom(fresh);
       }
+      // If a fixed reference price is active, sync the locked field to the
+      // live reference price instead of trapping an outdated asking price.
+      if (rule != null && rule.isLocked) {
+        _priceController.text = rule.max.toStringAsFixed(2);
+      }
       _batch = batch;
       _pending = pending;
       _loading = false;

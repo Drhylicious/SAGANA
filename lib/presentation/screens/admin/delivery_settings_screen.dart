@@ -17,7 +17,6 @@ import '../../widgets/shared_widgets.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sub_page_top_bar.dart';
 import '../../widgets/view_only_banner.dart';
-import 'cooperative_details_screen.dart' show signedInIsManager;
 
 /// One editable row of the fee table. The start of a band is never typed: it is where the
 /// previous band ends (the first one starts at 0), so a gap or an overlap cannot be entered.
@@ -58,7 +57,7 @@ class _DeliverySettingsScreenState extends State<DeliverySettingsScreen> {
   BandsProblem? _problem;
   String? _loadError;
 
-  bool get _canEdit => signedInIsManager();
+  bool get _canEdit => StaffPermissions.instance.isManager;
 
   @override
   void initState() {
@@ -144,7 +143,7 @@ class _DeliverySettingsScreenState extends State<DeliverySettingsScreen> {
   }
 
   Future<void> _saveBands() async {
-    if (!signedInIsManager() || _busy) return;
+    if (!_canEdit || _busy) return;
     final l10n = AppLocalizations.of(context);
     final bands = _typed();
     final problem = checkFeeBands(bands);
@@ -165,7 +164,7 @@ class _DeliverySettingsScreenState extends State<DeliverySettingsScreen> {
   }
 
   Future<void> _switch(Future<void> Function() call, String done) async {
-    if (!signedInIsManager() || _busy) return;
+    if (!_canEdit || _busy) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
@@ -186,14 +185,15 @@ class _DeliverySettingsScreenState extends State<DeliverySettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
-    final canEdit = _canEdit;
     return Scaffold(
       backgroundColor: context.saganaColors.scaffoldBackground,
-      body: Column(
-        children: [
-          SubPageTopBar(title: l10n.dsTitle, onBack: () => context.pop()),
-          const ViewOnlyBanner(module: StaffModule.marketplace),
-          Expanded(
+      body: StaffAccessBuilder(
+        builder: (context, access) {
+          final canEdit = access.isManager;
+          return Column(
+            children: [
+              SubPageTopBar(title: l10n.dsTitle, onBack: () => context.pop()),
+              Expanded(
             child: _loading
                 ? const Padding(
                     padding: EdgeInsets.all(16),
@@ -251,8 +251,10 @@ class _DeliverySettingsScreenState extends State<DeliverySettingsScreen> {
                       _bandsCard(l10n, cs, canEdit),
                     ],
                   ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -366,15 +368,17 @@ class _DeliverySettingsScreenState extends State<DeliverySettingsScreen> {
                   cs,
                 ),
                 _check('bands', checklist.bandsSet, l10n.dsCheckBands, cs),
-                const SizedBox(height: 2),
-                TextButton.icon(
-                  key: const Key('dsCompleteDetails'),
-                  onPressed: () => context
-                      .push(AppRoutes.adminCooperativeDetails)
-                      .then((_) => _load()),
-                  icon: const Icon(Icons.apartment_rounded, size: 18),
-                  label: Text(l10n.dsCheckAction),
-                ),
+                if (canEdit) ...[
+                  const SizedBox(height: 2),
+                  TextButton.icon(
+                    key: const Key('dsCompleteDetails'),
+                    onPressed: () => context
+                        .push(AppRoutes.adminCooperativeDetails)
+                        .then((_) => _load()),
+                    icon: const Icon(Icons.apartment_rounded, size: 18),
+                    label: Text(l10n.dsCheckAction),
+                  ),
+                ],
               ],
             ),
           ],

@@ -922,12 +922,124 @@ class ProgramRepository {
         params: {'p_program_id': programId},
       );
       if (res is Map) {
-        return ProgramDistributionSummary.fromMap(
+        final summary = ProgramDistributionSummary.fromMap(
           Map<String, dynamic>.from(res),
         );
+        return await _enrichDistributionPhotos(summary);
       }
     } catch (_) {}
     return const ProgramDistributionSummary();
+  }
+
+  /// Fetches the farmer's actual listing photo (or the photo they uploaded in
+  /// their Crop Roster `farmer_crops`) for each distributed batch. Never uses
+  /// the Crop Management catalog image.
+  Future<ProgramDistributionSummary> _enrichDistributionPhotos(
+    ProgramDistributionSummary summary,
+  ) async {
+    final batchIds = {
+      for (final o in summary.memberOutcomes)
+        if ((o.photoUrl ?? '').isEmpty && o.batchId.isNotEmpty) o.batchId,
+      for (final s in summary.shares)
+        if ((s.photoUrl ?? '').isEmpty && s.batchId.isNotEmpty) s.batchId,
+    }.toList();
+    if (batchIds.isEmpty) return summary;
+
+    final photoByBatch = <String, String>{};
+    try {
+      final listingRows = await _client
+          .from('marketplace_listings')
+          .select('inventory_batch_id, photo_url, status')
+          .inFilter('inventory_batch_id', batchIds);
+      for (final row in List<Map<String, dynamic>>.from(listingRows)) {
+        final bId = row['inventory_batch_id'] as String?;
+        final url = (row['photo_url'] as String?)?.trim();
+        if (bId == null || url == null || url.isEmpty) continue;
+        final isApproved = row['status'] == 'approved';
+        if (!photoByBatch.containsKey(bId) || isApproved) {
+          photoByBatch[bId] = url;
+        }
+      }
+    } catch (_) {}
+
+    final missingFarmerIds = {
+      for (final o in summary.memberOutcomes)
+        if ((o.photoUrl ?? '').isEmpty &&
+            !photoByBatch.containsKey(o.batchId) &&
+            o.farmerId.isNotEmpty)
+          o.farmerId,
+      for (final s in summary.shares)
+        if ((s.photoUrl ?? '').isEmpty &&
+            !photoByBatch.containsKey(s.batchId) &&
+            s.farmerId.isNotEmpty)
+          s.farmerId,
+    }.toList();
+    final photoByFarmerCrop = <String, String>{};
+    if (missingFarmerIds.isNotEmpty) {
+      try {
+        final rosterRows = await _client
+            .from('farmer_crops')
+            .select('farmer_id, crop_name, photo_url')
+            .inFilter('farmer_id', missingFarmerIds);
+        for (final row in List<Map<String, dynamic>>.from(rosterRows)) {
+          final fId = row['farmer_id'] as String?;
+          final name = (row['crop_name'] as String?)?.trim().toLowerCase();
+          final url = (row['photo_url'] as String?)?.trim();
+          if (fId != null &&
+              name != null &&
+              name.isNotEmpty &&
+              url != null &&
+              url.isNotEmpty) {
+            photoByFarmerCrop['$fId|$name'] = url;
+          }
+        }
+      } catch (_) {}
+    }
+
+    String? resolvePhoto(
+      String? current,
+      String batchId,
+      String farmerId,
+      String cropName,
+    ) {
+      if (current != null && current.isNotEmpty) return current;
+      return photoByBatch[batchId] ??
+          photoByFarmerCrop['$farmerId|${cropName.trim().toLowerCase()}'];
+    }
+
+    return ProgramDistributionSummary(
+      distributedQty: summary.distributedQty,
+      soldQty: summary.soldQty,
+      unsoldQty: summary.unsoldQty,
+      rottenQty: summary.rottenQty,
+      totalOwed: summary.totalOwed,
+      totalPaid: summary.totalPaid,
+      totalUnpaid: summary.totalUnpaid,
+      memberOutcomes: summary.memberOutcomes
+          .map(
+            (o) => o.copyWith(
+              photoUrl: resolvePhoto(
+                o.photoUrl,
+                o.batchId,
+                o.farmerId,
+                o.cropName,
+              ),
+            ),
+          )
+          .toList(),
+      shares: summary.shares
+          .map(
+            (s) => s.copyWith(
+              photoUrl: resolvePhoto(
+                s.photoUrl,
+                s.batchId,
+                s.farmerId,
+                s.cropName,
+              ),
+            ),
+          )
+          .toList(),
+    );
   }
 
   Future<void> recordProgramSharePayment(
@@ -940,6 +1052,12 @@ class ProgramRepository {
         'p_share_id': shareId,
         if (notes != null && notes.trim().isNotEmpty) 'p_notes': notes.trim(),
       },
+    );
+    AdminActivityRepository().log(
+      module: 'programs',
+      actionType: 'share_payment_recorded',
+      message: const AdminLogMessage('adminLogProgramShareRecorded'),
+      referenceId: shareId,
     );
   }
 

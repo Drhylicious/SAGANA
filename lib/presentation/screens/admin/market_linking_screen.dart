@@ -173,10 +173,15 @@ class _MarketLinkingScreenState extends State<MarketLinkingScreen> {
 
   // Stage 2 — Buyer Details (buyer information only; sells nothing).
   void _showBuyerDetails(MarketLinkingModel entry) {
+    final canEdit = canManageModule(StaffModule.marketplace);
     showManagementModal(
       context: context,
-      builder: (_) =>
-          _BuyerDetailsSheet(entry: entry, repo: _repo, onSaved: _afterSave),
+      builder: (_) => _BuyerDetailsSheet(
+        entry: entry,
+        repo: _repo,
+        canEdit: canEdit,
+        onSaved: _afterSave,
+      ),
     );
   }
 
@@ -970,10 +975,12 @@ class _EmptyState extends StatelessWidget {
 class _BuyerDetailsSheet extends StatefulWidget {
   final MarketLinkingModel entry;
   final MarketLinkingRepository repo;
+  final bool canEdit;
   final void Function(String message) onSaved;
   const _BuyerDetailsSheet({
     required this.entry,
     required this.repo,
+    required this.canEdit,
     required this.onSaved,
   });
 
@@ -1084,6 +1091,7 @@ class _BuyerDetailsSheetState extends State<_BuyerDetailsSheet> {
           _FieldLabel(label: l10n.mlkBuyerFullName, cs: cs),
           TextFormField(
             controller: _nameCtrl,
+            enabled: widget.canEdit && !_isSaving,
             textCapitalization: TextCapitalization.words,
             onChanged: (_) => setState(() => _nameError = null),
             decoration: InputDecoration(
@@ -1095,6 +1103,7 @@ class _BuyerDetailsSheetState extends State<_BuyerDetailsSheet> {
           _FieldLabel(label: l10n.mlkBuyerContact, cs: cs),
           TextFormField(
             controller: _contactCtrl,
+            enabled: widget.canEdit && !_isSaving,
             keyboardType: TextInputType.phone,
             onChanged: (_) => setState(() => _contactError = null),
             decoration: InputDecoration(
@@ -1106,6 +1115,7 @@ class _BuyerDetailsSheetState extends State<_BuyerDetailsSheet> {
           _FieldLabel(label: l10n.mlkBuyerEmail, cs: cs),
           TextFormField(
             controller: _emailCtrl,
+            enabled: widget.canEdit && !_isSaving,
             keyboardType: TextInputType.emailAddress,
             onChanged: (_) => setState(() => _emailError = null),
             decoration: InputDecoration(
@@ -1115,11 +1125,13 @@ class _BuyerDetailsSheetState extends State<_BuyerDetailsSheet> {
           ),
         ],
       ),
-      footer: ManagementModalActions(
-        primaryLabel: l10n.mlkBuyerSave,
-        isLoading: _isSaving,
-        onPrimary: _save,
-      ),
+      footer: widget.canEdit
+          ? ManagementModalActions(
+              primaryLabel: l10n.mlkBuyerSave,
+              isLoading: _isSaving,
+              onPrimary: _save,
+            )
+          : null,
     );
   }
 }

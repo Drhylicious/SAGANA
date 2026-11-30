@@ -257,7 +257,9 @@ class AppNavigationDrawer extends StatelessWidget {
                                     const SettingsDivider(),
                                     SettingsRow(
                                       icon: Icons.agriculture_rounded,
-                                      iconColor: AppConstants.tertiaryContainer,
+                                      iconColor: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
                                       title: l10n.editFarmDetails,
                                       onTap: onEditFarmDetails!,
                                       contentPadding:
@@ -434,6 +436,10 @@ class AppNavigationDrawer extends StatelessWidget {
                                     titleColor: AppConstants.errorRed,
                                     showChevron: false,
                                     onTap: onSignOut,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 4,
+                                    ),
                                   ),
                                 ],
                               ),

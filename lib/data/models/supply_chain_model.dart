@@ -46,7 +46,10 @@ enum SupplyRecordType {
   cooperativePurchase,
   cooperativeSale,
   marketplaceSale,
+  marketLinkingSale,
+  informalSale,
   loanIssue,
+  rottenLost,
   unknown;
 
   static SupplyRecordType fromKey(String? key) {
@@ -61,8 +64,14 @@ enum SupplyRecordType {
         return SupplyRecordType.cooperativeSale;
       case 'marketplace_sale':
         return SupplyRecordType.marketplaceSale;
+      case 'market_linking_sale':
+        return SupplyRecordType.marketLinkingSale;
+      case 'informal_sale':
+        return SupplyRecordType.informalSale;
       case 'loan_issue':
         return SupplyRecordType.loanIssue;
+      case 'rotten_lost':
+        return SupplyRecordType.rottenLost;
       default:
         return SupplyRecordType.unknown;
     }
@@ -286,7 +295,8 @@ enum SupplyStageFilter {
   cooperativePurchases,
   farmerMembers,
   buyers,
-  loans;
+  loans,
+  rottenLost;
 
   /// The one filter value a record belongs to (never [all]).
   static SupplyStageFilter of(SupplyChainRecord r) {
@@ -298,7 +308,9 @@ enum SupplyStageFilter {
       case SupplyStage.offer:
         return SupplyStageFilter.cooperativePurchases;
       case SupplyStage.other:
-        return SupplyStageFilter.loans;
+        return r.type == SupplyRecordType.rottenLost
+            ? SupplyStageFilter.rottenLost
+            : SupplyStageFilter.loans;
       case SupplyStage.consumer:
         return r.to.role == 'farmer'
             ? SupplyStageFilter.farmerMembers

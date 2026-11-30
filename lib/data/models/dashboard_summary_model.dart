@@ -136,7 +136,6 @@ enum ActivityType {
   programPurchase,
   capitalReinvestment,
   loanRequested,
-  outcomeReported,
   assistanceRequested,
   shelfLifeChecked,
   produceRotten,
@@ -229,7 +228,6 @@ extension ActivityFilterExt on ActivityFilter {
             item.type == ActivityType.programPurchase ||
             item.type == ActivityType.capitalReinvestment ||
             item.type == ActivityType.loanRequested ||
-            item.type == ActivityType.outcomeReported ||
             item.type == ActivityType.assistanceRequested;
     }
   }

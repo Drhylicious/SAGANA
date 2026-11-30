@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/l10n/localized_labels.dart';
 import 'package:flutter/material.dart';
@@ -44,13 +45,15 @@ class _BrowseProgramsScreenState extends State<BrowseProgramsScreen> {
   String _purposeFilter = 'All'; // 'All' | 'Distribution' | 'Sales'
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _load();
     _searchController.addListener(() {
       setState(
@@ -61,6 +64,7 @@ class _BrowseProgramsScreenState extends State<BrowseProgramsScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -152,6 +156,12 @@ class _BrowseProgramsScreenState extends State<BrowseProgramsScreen> {
                       context,
                     ).programMgmtSearchHint,
                     prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: _searchController.clear,
+                          ),
                     filled: true,
                     fillColor: context.saganaColors.cardBackground,
                     border: OutlineInputBorder(

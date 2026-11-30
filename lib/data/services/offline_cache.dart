@@ -53,13 +53,13 @@ class OfflineCache {
     required String screen,
     required Future<List<Map<String, dynamic>>> Function() fetch,
   }) async {
-    // Buyer connectivity is informational only. Shared repositories are also
-    // used by Farmers, so enforce the role at this common boundary.
-    if (!const [
-      'admin',
-      'officer',
-      'farmer',
-    ].contains(HiveService.getUserRole())) {
+    // Buyer connectivity is informational only, and unapproved Pending
+    // Applicants do not have offline viewing/caching. Shared repositories are
+    // also used by approved Farmers, so enforce role + active status here.
+    final role = HiveService.getUserRole();
+    final isApprovedFarmer =
+        role == 'farmer' && HiveService.getMemberStatus() == 'active';
+    if (role != 'admin' && role != 'officer' && !isApprovedFarmer) {
       return fetch();
     }
     final key = _key(screen);

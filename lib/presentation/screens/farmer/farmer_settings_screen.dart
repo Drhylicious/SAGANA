@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/navigation_utils.dart';
 import '../../../data/services/app_settings_service.dart';
+import '../../../data/services/profile_state_service.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/top_bar_spacer.dart';
 import '../../widgets/app_dialog.dart';
@@ -29,6 +31,7 @@ class _FarmerSettingsScreenState extends State<FarmerSettingsScreen> {
   bool _isLoading = true;
   bool _isSigningOut = false;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void didChangeDependencies() {
@@ -40,10 +43,17 @@ class _FarmerSettingsScreenState extends State<FarmerSettingsScreen> {
   void initState() {
     super.initState();
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadPrefs();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   String _languageLabel(AppLocalizations l10n) {
@@ -104,6 +114,7 @@ class _FarmerSettingsScreenState extends State<FarmerSettingsScreen> {
     if (confirmed == true) {
       setState(() => _isSigningOut = true);
       await AuthService.logout();
+      FarmerProfileStateService.instance.clear();
       if (mounted) {
         GoRouter.of(context).go(signedOutDestination());
       }
@@ -188,11 +199,25 @@ class _FarmerSettingsScreenState extends State<FarmerSettingsScreen> {
                               const SettingsDivider(),
                               SettingsRow(
                                 icon: Icons.agriculture_rounded,
-                                iconColor: AppConstants.tertiaryContainer,
+                                iconColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
                                 title: l10n.editFarmDetails,
                                 subtitle: l10n.editFarmDetailsSubtitle,
                                 onTap: () => context.pushRoute(
                                   AppRoutes.editFarmDetails,
+                                ),
+                              ),
+                              const SettingsDivider(),
+                              SettingsRow(
+                                icon: Icons.location_on_outlined,
+                                iconColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                title: l10n.buyerAddressesTitle,
+                                subtitle: l10n.farmerSettingsAddressesSubtitle,
+                                onTap: () => context.pushRoute(
+                                  AppRoutes.myAddresses,
                                 ),
                               ),
                             ],
@@ -252,7 +277,9 @@ class _FarmerSettingsScreenState extends State<FarmerSettingsScreen> {
                               const SettingsDivider(),
                               SettingsRow(
                                 icon: Icons.support_agent_rounded,
-                                iconColor: AppConstants.tertiaryContainer,
+                                iconColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
                                 title: l10n.aboutCooperative,
                                 onTap: () =>
                                     context.push(AppRoutes.aboutCooperative),

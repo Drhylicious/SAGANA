@@ -818,6 +818,7 @@ Future<String?> showCoopConfirmDialog(
   required String confirmLabel,
   String? cancelLabel,
   String? reasonLabel,
+  bool requireReason = false,
   bool destructive = false,
 }) {
   return showManagementModal<String>(
@@ -828,6 +829,7 @@ Future<String?> showCoopConfirmDialog(
       confirmLabel: confirmLabel,
       cancelLabel: cancelLabel,
       reasonLabel: reasonLabel,
+      requireReason: requireReason,
       destructive: destructive,
     ),
   );
@@ -839,6 +841,7 @@ class _CoopConfirmDialog extends StatefulWidget {
   final String confirmLabel;
   final String? cancelLabel;
   final String? reasonLabel;
+  final bool requireReason;
   final bool destructive;
 
   const _CoopConfirmDialog({
@@ -847,6 +850,7 @@ class _CoopConfirmDialog extends StatefulWidget {
     required this.confirmLabel,
     required this.cancelLabel,
     required this.reasonLabel,
+    required this.requireReason,
     required this.destructive,
   });
 
@@ -856,11 +860,21 @@ class _CoopConfirmDialog extends StatefulWidget {
 
 class _CoopConfirmDialogState extends State<_CoopConfirmDialog> {
   final _reason = TextEditingController();
+  String? _reasonError;
 
   @override
   void dispose() {
     _reason.dispose();
     super.dispose();
+  }
+
+  void _submit() {
+    final text = _reason.text.trim();
+    if (widget.requireReason && text.isEmpty) {
+      setState(() => _reasonError = 'Please enter a reason.');
+      return;
+    }
+    Navigator.pop(context, text);
   }
 
   @override
@@ -891,7 +905,15 @@ class _CoopConfirmDialogState extends State<_CoopConfirmDialog> {
               ),
             ),
             const SizedBox(height: 6),
-            TextField(controller: _reason, maxLines: 2, maxLength: 200),
+            TextField(
+              controller: _reason,
+              maxLines: 2,
+              maxLength: 200,
+              onChanged: (_) {
+                if (_reasonError != null) setState(() => _reasonError = null);
+              },
+              decoration: InputDecoration(errorText: _reasonError),
+            ),
           ],
         ],
       ),
@@ -899,7 +921,7 @@ class _CoopConfirmDialogState extends State<_CoopConfirmDialog> {
         cancelLabel: widget.cancelLabel,
         primaryLabel: widget.confirmLabel,
         isDestructive: widget.destructive,
-        onPrimary: () => Navigator.pop(context, _reason.text.trim()),
+        onPrimary: _submit,
       ),
     );
   }

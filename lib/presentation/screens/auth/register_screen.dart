@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../widgets/shared_widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -12,10 +14,12 @@ import '../../../core/utils/app_utils.dart';
 import '../../../core/utils/input_validation_utils.dart';
 import '../../../core/utils/person_name.dart';
 import '../../../data/services/auth_service.dart';
+import '../../../data/services/membership_document_service.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/app_dropdown_field.dart';
+import '../../widgets/account_created_dialog.dart';
 import '../../widgets/auth_visuals.dart';
-import '../../widgets/fixed_farmer_address_fields.dart';
+import '../../widgets/farmer_application_steps.dart';
 import '../../widgets/password_requirements.dart';
 import '../../widgets/person_name_fields.dart';
 import '../../widgets/username_availability_field.dart';
@@ -45,13 +49,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
   _dobError; // shown under the DOB field (InputDecorator is not a FormField)
   String? _gender; // male | female | prefer_not_to_say
 
-  // Farmer registration wizard. 0 = Personal Information, 1 = Address
-  // Information (fixed area + street / building / house no.), 2 = Review and
-  // Confirm. A Buyer registers on a single form.
+  // Farmer registration wizard (5 steps):
+  // 0 = Personal Information, 1 = Farm Information, 2 = Upload Documents,
+  // 3 = Membership Agreement, 4 = Summary. A Buyer registers on a single form.
   int _farmerStep = 0;
+  final _farmNameCtrl = TextEditingController();
   final _streetCtrl = TextEditingController();
   final _buildingCtrl = TextEditingController();
   final _houseNoCtrl = TextEditingController();
+  final _landAreaCtrl = TextEditingController();
+  final _yearsFarmingCtrl = TextEditingController();
+  String? _ownershipType;
+  List<String> _ownershipOptions = const ['Owned', 'Leased', 'Communal'];
+  List<String> _availableCrops = const [];
+  final List<String> _selectedCrops = [];
+  MembershipDocumentPick? _residencyDoc;
+  MembershipDocumentPick? _farmingDoc;
+  MembershipDocumentPick? _validIdDoc;
+  bool _agreedBylaws = false;
+  bool _agreedOrientation = false;
+  bool _agreedCapitalFee = false;
 
   Map<String, String> _genderOptions(AppLocalizations l10n) => {
     'male': l10n.registerGenderMale,
@@ -67,6 +84,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Timer? _emailDebounce;
   bool _isCheckingEmail = false;
   bool? _emailAvailable;
+  Timer? _phoneDebounce;
+  bool _isCheckingPhone = false;
+  bool? _phoneAvailable;
   // Whether the email's domain can receive mail (format-valid addresses only).
   // This is not proof that the mailbox exists or belongs to the person.
   EmailDomainStatus? _emailDomain;
@@ -82,11 +102,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void initState() {
     super.initState();
     AppTheme.applySystemOverlay(context);
+    _loadFarmerLookups();
+  }
+
+  Future<void> _loadFarmerLookups() async {
+    final results = await Future.wait([
+      FarmerApplicationLookups.fetchOwnershipTypes(),
+      FarmerApplicationLookups.fetchAvailableCrops(),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _ownershipOptions = results[0];
+      _availableCrops = results[1];
+    });
   }
 
   @override
   void dispose() {
     _emailDebounce?.cancel();
+    _phoneDebounce?.cancel();
     _surnameCtrl.dispose();
     _firstNameCtrl.dispose();
     _middleInitialCtrl.dispose();
@@ -95,13 +129,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmPasswordCtrl.dispose();
+    _farmNameCtrl.dispose();
     _streetCtrl.dispose();
     _buildingCtrl.dispose();
     _houseNoCtrl.dispose();
+    _landAreaCtrl.dispose();
+    _yearsFarmingCtrl.dispose();
     super.dispose();
   }
 
   // ── Email availability — debounced, optional field ───────────────────────────
+
+  void _onPhoneChanged(String value) {
+    final trimmed = value.trim();
+    _phoneDebounce?.cancel();
+    if (trimmed.length != 11 || !trimmed.startsWith('09')) {
+      setState(() {
+        _isCheckingPhone = false;
+        _phoneAvailable = null;
+      });
+      return;
+    }
+    setState(() {
+      _isCheckingPhone = true;
+      _phoneAvailable = null;
+    });
+    _phoneDebounce = Timer(const Duration(milliseconds: 700), () async {
+      try {
+        final taken = await AuthService.isPhoneTaken(trimmed);
+        if (!mounted) return;
+        setState(() {
+          _isCheckingPhone = false;
+          _phoneAvailable = !taken;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _isCheckingPhone = false;
+          _phoneAvailable = null;
+        });
+      }
+    });
+  }
 
   void _onEmailChanged(String value) {
     setState(() {
@@ -112,6 +181,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (trimmed.isEmpty || !isValidEmailFormat(trimmed)) return;
 
     _emailDebounce?.cancel();
+    _phoneDebounce?.cancel();
     _emailDebounce = Timer(const Duration(milliseconds: 700), () {
       _checkEmail(trimmed);
     });
@@ -140,6 +210,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     // Cancel pending checks first so a late result cannot fill the new form.
     _emailDebounce?.cancel();
+    _phoneDebounce?.cancel();
 
     _surnameCtrl.clear();
     _firstNameCtrl.clear();
@@ -149,15 +220,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailCtrl.clear();
     _passwordCtrl.clear();
     _confirmPasswordCtrl.clear();
+    _farmNameCtrl.clear();
     _streetCtrl.clear();
     _buildingCtrl.clear();
     _houseNoCtrl.clear();
+    _landAreaCtrl.clear();
+    _yearsFarmingCtrl.clear();
 
     setState(() {
       _selectedRole = role;
       _suffix = null;
       _dateOfBirth = null;
       _gender = null;
+      _ownershipType = null;
+      _selectedCrops.clear();
+      _residencyDoc = null;
+      _farmingDoc = null;
+      _validIdDoc = null;
+      _agreedBylaws = false;
+      _agreedOrientation = false;
+      _agreedCapitalFee = false;
       _obscurePassword = true;
       _obscureConfirm = true;
       _error = null;
@@ -177,17 +259,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
       controller: _phoneCtrl,
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.next,
+      onChanged: _onPhoneChanged,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(11),
+      ],
       decoration: authFieldDecoration(
         context: context,
         label: l10n.registerPhoneLabel,
         hint: '09XXXXXXXXX',
         icon: Icons.phone_outlined,
+        suffix: _isCheckingPhone
+            ? Padding(
+                padding: const EdgeInsets.all(14),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: cs.primary,
+                  ),
+                ),
+              )
+            : _phoneAvailable == null
+            ? null
+            : Icon(
+                _phoneAvailable!
+                    ? Icons.check_circle_rounded
+                    : Icons.cancel_rounded,
+                color: _phoneAvailable!
+                    ? AppConstants.successGreen
+                    : AppConstants.errorRed,
+              ),
+      ).copyWith(
+        errorText: _phoneAvailable == false ? l10n.registerPhoneTaken : null,
       ),
       validator: (v) {
         final t = v?.trim() ?? '';
         if (t.isEmpty) return null; // optional
-        if (normalizePhilippineMobile(t) == null) {
+        if (t.length != 11 || !t.startsWith('09')) {
           return l10n.registerInvalidPhone;
+        }
+        if (_phoneAvailable == false) {
+          return l10n.registerPhoneTaken;
         }
         return null;
       },
@@ -226,6 +340,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? AppConstants.successGreen
                     : AppConstants.errorRed,
               ),
+      ).copyWith(
+        errorText: _emailAvailable == false ? l10n.registerEmailTaken : null,
       ),
       validator: (v) {
         final t = v?.trim() ?? '';
@@ -273,10 +389,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    if (_isFarmer && !_isAddressComplete) {
+    if (_isFarmer && !_isFarmComplete) {
       setState(() {
         _farmerStep = 1;
         _error = l10n.registerFieldRequired;
+      });
+      return;
+    }
+
+    if (_isFarmer && !_areDocumentsComplete) {
+      setState(() {
+        _farmerStep = 2;
+        _error = l10n.appDocMissingError;
+      });
+      return;
+    }
+
+    if (_isFarmer && !_isAgreementComplete) {
+      setState(() {
+        _farmerStep = 3;
+        _error = l10n.appAgreementRequiredError;
       });
       return;
     }
@@ -303,9 +435,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
         role: _selectedRole,
         dateOfBirth: _isFarmer ? _dateOfBirth : null,
         gender: _isFarmer ? _gender : null,
+        farmName: _isFarmer ? _farmNameCtrl.text.trim() : null,
         street: _isFarmer ? _streetCtrl.text.trim() : null,
         building: _isFarmer ? _buildingCtrl.text.trim() : null,
         houseNo: _isFarmer ? _houseNoCtrl.text.trim() : null,
+        landAreaHectares: _isFarmer
+            ? double.tryParse(_landAreaCtrl.text.trim())
+            : null,
+        yearsFarming: _isFarmer
+            ? int.tryParse(_yearsFarmingCtrl.text.trim())
+            : null,
+        farmOwnershipType: _isFarmer ? _ownershipType : null,
+        primaryCrops: _isFarmer ? List<String>.from(_selectedCrops) : const [],
+        residencyDoc: _isFarmer ? _residencyDoc : null,
+        farmingDoc: _isFarmer ? _farmingDoc : null,
+        validIdDoc: _isFarmer ? _validIdDoc : null,
+        bylawsAgreed: _isFarmer && _agreedBylaws,
+        orientationAgreed: _isFarmer && _agreedOrientation,
       );
 
       if (!mounted) return;
@@ -314,28 +460,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ? l10n.registerFarmerCreatedMessage(username)
           : l10n.registerBuyerCreatedMessage(username);
 
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          title: Text(
-            l10n.registerAccountCreatedTitle,
-            style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
-          ),
-          content: Text(
-            msg,
-            style: GoogleFonts.inter(fontSize: 13, height: 1.6),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                context.go(AppRoutes.login);
-              },
-              child: Text(l10n.registerGoToLogin),
-            ),
-          ],
-        ),
+      await showAccountCreatedDialog(
+        context,
+        username: username,
+        statusMessage: msg,
+        buttonLabel: l10n.registerGoToLogin,
+        onConfirmed: () => context.go(AppRoutes.login),
       );
     } catch (e) {
       setState(() {
@@ -386,8 +516,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
     suffix: _suffix,
   );
 
-  bool get _isAddressComplete =>
-      _streetCtrl.text.trim().isNotEmpty && _houseNoCtrl.text.trim().isNotEmpty;
+  bool get _isFarmComplete {
+    final area = double.tryParse(_landAreaCtrl.text.trim());
+    final years = int.tryParse(_yearsFarmingCtrl.text.trim());
+    return _farmNameCtrl.text.trim().isNotEmpty &&
+        _streetCtrl.text.trim().isNotEmpty &&
+        _houseNoCtrl.text.trim().isNotEmpty &&
+        area != null &&
+        area > 0 &&
+        years != null &&
+        years >= 0 &&
+        (_ownershipType?.trim().isNotEmpty ?? false);
+  }
+
+  bool get _areDocumentsComplete =>
+      _residencyDoc != null && _farmingDoc != null && _validIdDoc != null;
+
+  bool get _isAgreementComplete =>
+      _agreedBylaws && _agreedOrientation && _agreedCapitalFee;
 
   /// Single-line address shown on the review step.
   String _composeAddressLine() => FarmerRegistrationAddress.composeLine(
@@ -417,9 +563,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
   }
 
-  void _onAddressNext() {
+  void _onFarmNext() {
     final l10n = AppLocalizations.of(context);
-    if (!(_formKey.currentState?.validate() ?? false) || !_isAddressComplete) {
+    if (!(_formKey.currentState?.validate() ?? false) || !_isFarmComplete) {
       setState(() => _error = l10n.registerFixHighlightedFields);
       return;
     }
@@ -429,12 +575,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
   }
 
+  void _onDocumentsNext() {
+    final l10n = AppLocalizations.of(context);
+    if (!_areDocumentsComplete) {
+      setState(() => _error = l10n.appDocMissingError);
+      return;
+    }
+    setState(() {
+      _farmerStep = 3;
+      _error = null;
+    });
+  }
+
+  void _onAgreementNext() {
+    final l10n = AppLocalizations.of(context);
+    if (!_isAgreementComplete) {
+      setState(() => _error = l10n.appAgreementRequiredError);
+      return;
+    }
+    setState(() {
+      _farmerStep = 4;
+      _error = null;
+    });
+  }
+
+  Future<void> _pickDoc(ValueChanged<MembershipDocumentPick> onPicked) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      final doc = await MembershipDocumentService.pickDocument(l10n);
+      if (doc != null && mounted) {
+        setState(() {
+          onPicked(doc);
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    }
+  }
+
   /// Whatever the primary button does at the current step.
   void _onPrimaryPressed() {
     if (_isFarmer && _farmerStep == 0) {
       _onFarmerNext();
     } else if (_isFarmer && _farmerStep == 1) {
-      _onAddressNext();
+      _onFarmNext();
+    } else if (_isFarmer && _farmerStep == 2) {
+      _onDocumentsNext();
+    } else if (_isFarmer && _farmerStep == 3) {
+      _onAgreementNext();
     } else {
       _submit();
     }
@@ -533,7 +724,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildStepper(AppLocalizations l10n, ColorScheme cs) {
     final titles = [
       l10n.registerStepPersonal,
-      l10n.registerStepAddress,
+      l10n.appStepFarmInfo,
+      l10n.appStepDocuments,
+      l10n.appStepAgreement,
       l10n.registerStepReview,
     ];
     return Column(
@@ -578,63 +771,154 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final gender = _gender == null ? null : _genderOptions(l10n)[_gender];
     final username = normalizeUsername(_usernameCtrl.text);
 
-    Widget header(String title, int stepTarget) => Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: cs.onSurface,
-            ),
-          ),
-        ),
-        TextButton(
-          onPressed: () => setState(() {
-            _farmerStep = stepTarget;
-            _error = null;
-          }),
-          child: Text(l10n.registerEdit),
-        ),
-      ],
-    );
+    final sagana = context.saganaColors;
 
-    Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+    Widget sectionCard({
+      required String title,
+      required int stepTarget,
+      required List<Widget> rows,
+    }) => Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: sagana.cardBackground,
+        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+        border: Border.all(color: cs.outline.withValues(alpha: 0.16)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: GoogleFonts.inter(fontSize: 11, color: cs.onSurfaceVariant),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
+                  ),
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => setState(() {
+                  _farmerStep = stepTarget;
+                  _error = null;
+                }),
+                child: Text(l10n.registerEdit),
+              ),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: GoogleFonts.inter(fontSize: 13, color: cs.onSurface),
+          const Divider(height: 12),
+          ...rows,
+        ],
+      ),
+    );
+
+    Widget row(String label, String value) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 11.5,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: cs.onSurface,
+              ),
+            ),
           ),
         ],
       ),
     );
 
     return [
-      header(l10n.registerStepPersonal, 0),
-      row(l10n.fullName, _fullNameForReview()),
-      row(l10n.registerUsernameLabel.replaceAll(' *', ''), username),
-      row(l10n.emailAddress, email.isEmpty ? notProvided : email),
-      row(l10n.phoneNumber, phone.isEmpty ? notProvided : phone),
-      row(l10n.addMemberDobLabel, dob == null ? notProvided : _formatDate(dob)),
-      row(l10n.registerGenderLabel, gender ?? notProvided),
-      const SizedBox(height: 6),
-      header(l10n.registerStepAddress, 1),
-      row(l10n.registerAddressReviewLabel, _composeAddressLine()),
-      const SizedBox(height: 12),
+      sectionCard(
+        title: l10n.registerStepPersonal,
+        stepTarget: 0,
+        rows: [
+          row(l10n.fullName, _fullNameForReview()),
+          row(l10n.registerUsernameLabel.replaceAll(' *', ''), username),
+          row(l10n.emailAddress, email.isEmpty ? notProvided : email),
+          row(l10n.phoneNumber, phone.isEmpty ? notProvided : phone),
+          row(
+            l10n.addMemberDobLabel,
+            dob == null ? notProvided : _formatDate(dob),
+          ),
+          row(l10n.registerGenderLabel, gender ?? notProvided),
+        ],
+      ),
+      sectionCard(
+        title: l10n.appStepFarmInfo,
+        stepTarget: 1,
+        rows: [
+          row(l10n.appFarmAddressTitle, _composeAddressLine()),
+          row(
+            l10n.appFarmNameLabel.replaceAll(' *', ''),
+            _farmNameCtrl.text.trim(),
+          ),
+          row(
+            l10n.appFarmLandAreaLabel.replaceAll(' *', ''),
+            '${_landAreaCtrl.text.trim()} ha',
+          ),
+          row(
+            l10n.appFarmYearsLabel.replaceAll(' *', ''),
+            _yearsFarmingCtrl.text.trim(),
+          ),
+          row(
+            l10n.appFarmOwnershipLabel.replaceAll(' *', ''),
+            _ownershipType ?? notProvided,
+          ),
+          row(
+            l10n.appPrimaryCropsLabel,
+            _selectedCrops.isEmpty
+                ? l10n.appSummaryCropsNone
+                : _selectedCrops.join(', '),
+          ),
+        ],
+      ),
+      sectionCard(
+        title: l10n.appSummaryDocuments,
+        stepTarget: 2,
+        rows: [
+          row(
+            l10n.appDocResidencyTitle.replaceAll(' *', ''),
+            _residencyDoc?.fileName ?? notProvided,
+          ),
+          row(
+            l10n.appDocFarmingTitle.replaceAll(' *', ''),
+            _farmingDoc?.fileName ?? notProvided,
+          ),
+          row(
+            l10n.appDocValidIdTitle.replaceAll(' *', ''),
+            _validIdDoc?.fileName ?? notProvided,
+          ),
+        ],
+      ),
     ];
   }
 
   Widget _buildFooter(AppLocalizations l10n) {
-    final isNext = _isFarmer && _farmerStep < 2;
+    final isNext = _isFarmer && _farmerStep < 4;
     final label = isNext
         ? l10n.registerNext
         : (_isFarmer ? l10n.registerCreateAccount : l10n.registerTitle);
@@ -940,12 +1224,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
 
                           if (_isFarmer && _farmerStep == 1)
-                            FixedFarmerAddressFields(
-                              streetController: _streetCtrl,
-                              buildingController: _buildingCtrl,
-                              houseNoController: _houseNoCtrl,
+                            FarmInformationStepSection(
+                              farmNameCtrl: _farmNameCtrl,
+                              streetCtrl: _streetCtrl,
+                              buildingCtrl: _buildingCtrl,
+                              houseNoCtrl: _houseNoCtrl,
+                              landAreaCtrl: _landAreaCtrl,
+                              yearsFarmingCtrl: _yearsFarmingCtrl,
+                              ownershipType: _ownershipType,
+                              ownershipOptions: _ownershipOptions,
+                              onOwnershipChanged: (v) =>
+                                  setState(() => _ownershipType = v),
+                              availableCrops: _availableCrops,
+                              selectedCrops: _selectedCrops,
+                              onToggleCrop: (crop) => setState(() {
+                                if (_selectedCrops.contains(crop)) {
+                                  _selectedCrops.remove(crop);
+                                } else {
+                                  _selectedCrops.add(crop);
+                                }
+                              }),
                             ),
                           if (_isFarmer && _farmerStep == 2)
+                            UploadDocumentsStepSection(
+                              residencyDoc: _residencyDoc,
+                              farmingDoc: _farmingDoc,
+                              validIdDoc: _validIdDoc,
+                              onPickResidency: () =>
+                                  _pickDoc((d) => _residencyDoc = d),
+                              onPickFarming: () =>
+                                  _pickDoc((d) => _farmingDoc = d),
+                              onPickValidId: () =>
+                                  _pickDoc((d) => _validIdDoc = d),
+                            ),
+                          if (_isFarmer && _farmerStep == 3)
+                            MembershipAgreementStepSection(
+                              agreedBylaws: _agreedBylaws,
+                              agreedOrientation: _agreedOrientation,
+                              agreedCapitalFee: _agreedCapitalFee,
+                              onBylawsChanged: (v) =>
+                                  setState(() => _agreedBylaws = v),
+                              onOrientationChanged: (v) =>
+                                  setState(() => _agreedOrientation = v),
+                              onCapitalFeeChanged: (v) =>
+                                  setState(() => _agreedCapitalFee = v),
+                            ),
+                          if (_isFarmer && _farmerStep == 4)
                             ..._buildReviewStep(l10n, cs),
 
                           // Error

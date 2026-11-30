@@ -1,7 +1,9 @@
 import '../../widgets/view_only_banner.dart';
 import '../../../data/services/staff_permission_service.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../../data/services/market_types_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
@@ -17,6 +19,7 @@ import '../../widgets/listing_filter_modal.dart' show ListingMarketBadge;
 import '../../widgets/listing_status_badge.dart';
 import '../../widgets/shelf_life_widgets.dart';
 import '../../widgets/management_modal.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sub_page_top_bar.dart';
 
@@ -178,9 +181,7 @@ class _ListingReviewScreenState extends State<ListingReviewScreen>
               isLoading: isSaving,
               onPrimary: () async {
                 if (noteCtrl.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(l10n.listingReviewEnterNote)),
-                  );
+                  AppToast.show(ctx, l10n.listingReviewEnterNote, isError: true);
                   return;
                 }
                 setSheet(() => isSaving = true);
@@ -306,18 +307,18 @@ class _ListingReviewScreenState extends State<ListingReviewScreen>
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                     children: [
-                      // ── Status (same badge as All Listings) ───────────
+                      // ── Hero / listing overview ───────────────────────
+                      _HeroSection(listing: listing, cs: cs, sagana: sagana),
+                      const SizedBox(height: 14),
+
+                      // ── Availability & status (placed naturally with details) ─
                       ListingStatusHeader(
                         status: listing.status,
                         remainingKg: listing.remainingKg,
                         volumeKg: listing.volumeKg,
                         unit: listing.unit,
                       ),
-                      const SizedBox(height: 14),
-
-                      // ── Hero / listing overview ───────────────────────
-                      _HeroSection(listing: listing, cs: cs, sagana: sagana),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
 
                       // ── Pricing Analysis ──────────────────────────────
                       _SectionCard(
@@ -336,6 +337,19 @@ class _ListingReviewScreenState extends State<ListingReviewScreen>
                         cs: cs,
                         sagana: sagana,
                         child: _InventoryValidation(listing: listing, cs: cs),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // ── Crop Roster, Harvest & Submission Details ─────
+                      _SectionCard(
+                        icon: Icons.eco_outlined,
+                        title: 'Crop, Harvest & Submission Details',
+                        cs: cs,
+                        sagana: sagana,
+                        child: _OriginAndSubmissionDetails(
+                          listing: listing,
+                          cs: cs,
+                        ),
                       ),
                       const SizedBox(height: 14),
 
@@ -380,21 +394,21 @@ class _ListingReviewScreenState extends State<ListingReviewScreen>
                       ),
 
                       // ── Decision actions (inline, scrolls with content) ─
-                      const SizedBox(height: 24),
-                      if (showActions)
+                      if (showActions) ...[
+                        const SizedBox(height: 24),
                         _ReviewActions(
                           isSaving: _isSaving,
                           onApprove: _confirmApprove,
                           onReject: _showRejectSheet,
-                        )
-                      else
-                        // Either a genuinely non-pending listing, or a
-                        // pending one opened read-only from All Listings.
+                        ),
+                      ] else if (isPending && widget.readOnly) ...[
+                        const SizedBox(height: 24),
                         _ReadOnlyStatus(
                           listing: listing,
-                          forcedReadOnly: isPending && widget.readOnly,
+                          forcedReadOnly: true,
                           cs: cs,
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -1056,6 +1070,125 @@ class _InventoryValidation extends StatelessWidget {
                 fontSize: 12,
                 color: cs.onSurfaceVariant,
               ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _OriginAndSubmissionDetails extends StatelessWidget {
+  final AdminListingModel listing;
+  final ColorScheme cs;
+  const _OriginAndSubmissionDetails({required this.listing, required this.cs});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final desc = (listing.description ?? '').trim();
+    final variety = (listing.variety ?? '').trim();
+    final marketLabel = listing.marketType != null
+        ? MarketTypes.instance.label(listing.marketType!)
+        : null;
+
+    final dateFmt = DateFormat('MMM d, y');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ValidationRow(
+          label: 'Crop (Roster)',
+          value: listing.canonicalCropName ?? listing.cropName,
+          cs: cs,
+          valueColor: cs.onSurface,
+        ),
+        if (listing.cropCategory != null && listing.cropCategory!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _ValidationRow(
+            label: 'Category',
+            value: listing.cropCategory!,
+            cs: cs,
+            valueColor: cs.onSurface,
+          ),
+        ],
+        if (variety.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _ValidationRow(
+            label: 'Variety',
+            value: variety,
+            cs: cs,
+            valueColor: cs.onSurface,
+          ),
+        ],
+        if (marketLabel != null && marketLabel.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _ValidationRow(
+            label: 'Market Type',
+            value: marketLabel,
+            cs: cs,
+            valueColor: cs.onSurface,
+          ),
+        ],
+        if (listing.batchNumber != null && listing.batchNumber!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _ValidationRow(
+            label: 'Harvest Batch',
+            value: formatBatchNumber(listing.batchNumber),
+            cs: cs,
+            valueColor: cs.onSurface,
+          ),
+        ],
+        if (listing.harvestDate != null) ...[
+          const SizedBox(height: 8),
+          _ValidationRow(
+            label: 'Harvest Date',
+            value: dateFmt.format(listing.harvestDate!.toLocal()),
+            cs: cs,
+            valueColor: cs.onSurface,
+          ),
+        ],
+        if (listing.harvestedQty != null) ...[
+          const SizedBox(height: 8),
+          _ValidationRow(
+            label: 'Original Harvested',
+            value: formatQuantityUnit(listing.harvestedQty!, listing.unit),
+            cs: cs,
+            valueColor: cs.onSurface,
+          ),
+        ],
+        const SizedBox(height: 8),
+        _ValidationRow(
+          label: 'Submitted On',
+          value: dateFmt.format(listing.createdAt.toLocal()),
+          cs: cs,
+          valueColor: cs.onSurface,
+        ),
+        if (listing.status == 'withdrawn' && listing.updatedAt != null) ...[
+          const SizedBox(height: 8),
+          _ValidationRow(
+            label: l10n.listingStateWithdrawn,
+            value: dateFmt.format(listing.updatedAt!.toLocal()),
+            cs: cs,
+            valueColor: AppConstants.mutedSlate,
+          ),
+        ],
+        if (desc.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Farmer Description',
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            desc,
+            style: GoogleFonts.inter(
+              fontSize: 12.5,
+              height: 1.45,
+              color: cs.onSurface,
             ),
           ),
         ],

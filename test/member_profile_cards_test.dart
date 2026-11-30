@@ -300,15 +300,20 @@ void main() {
           expectNoComponentRows();
           expect(find.text('Mabini St'), findsNothing);
           expect(find.text('4903'), findsNothing);
-          // The map is directly below the address.
+          // The map is below the address, and the label is below the map (no Notes or Default badge).
           expect(find.byType(AddressMapPreview), findsOneWidget);
           expect(
             tester.getTopLeft(find.byType(AddressMapPreview)).dy,
             greaterThan(tester.getBottomLeft(address).dy),
           );
-          expect(find.text('Blue gate'), findsOneWidget);
+          expect(find.text('Blue gate'), findsNothing);
+          expect(find.text('Address Label'), findsOneWidget);
           expect(find.text('Home'), findsOneWidget);
-          expect(find.text('Default'), findsOneWidget);
+          expect(
+            tester.getTopLeft(find.text('Home')).dy,
+            greaterThan(tester.getBottomLeft(find.byType(AddressMapPreview)).dy),
+          );
+          expect(find.text('Default'), findsNothing);
           expect(find.text('No map pin saved for this address.'), findsNothing);
         });
       },
@@ -349,7 +354,7 @@ void main() {
           );
           expect(find.text('Home'), findsOneWidget);
           expect(find.text('Relative'), findsOneWidget);
-          expect(find.text('Default'), findsOneWidget);
+          expect(find.text('Default'), findsNothing);
           expect(find.text('Complete Address'), findsNWidgets(2));
           expect(
             tester
@@ -369,7 +374,7 @@ void main() {
       },
     );
 
-    testWidgets('a single address that is not the default needs no label', (
+    testWidgets('a single address shows its label without Default badge', (
       tester,
     ) async {
       await runIgnoringFontErrors(() async {
@@ -377,7 +382,8 @@ void main() {
           tester,
           MemberResidentialAddressCard(addresses: [_address(isDefault: false)]),
         );
-        expect(find.text('Home'), findsNothing);
+        expect(find.text('Address Label'), findsOneWidget);
+        expect(find.text('Home'), findsOneWidget);
         expect(find.text('Default'), findsNothing);
         expect(
           find.byKey(const ValueKey('member-residential-address-0')),
@@ -403,7 +409,7 @@ void main() {
     );
 
     testWidgets(
-      'one card: Farm Address, then Farm Information, then Farm Location',
+      'one card: Farm Information with Farm Address, Farm Location, Farm Details, and Primary Crops',
       (tester) async {
         await runIgnoringFontErrors(() async {
           await _pump(
@@ -411,16 +417,13 @@ void main() {
             MemberFarmSection(profile: structured(lat: 13.3213, lng: 122.0394)),
           );
           expect(find.byType(AddressSectionCard), findsOneWidget);
-          expect(find.text('Farm Details'), findsOneWidget);
+          expect(find.text('Farm Information'), findsOneWidget);
           double y(String t) => tester.getTopLeft(find.text(t).first).dy;
-          expect(y('Farm Details'), lessThan(y('Farm Address')));
-          expect(y('Farm Address'), lessThan(y('Farm Information')));
-          expect(y('Farm Information'), lessThan(y('Farm Location')));
-          // The map comes after the farm information.
-          expect(
-            tester.getTopLeft(find.byType(AddressMapPreview)).dy,
-            greaterThan(y('Farm Location')),
-          );
+          expect(y('Farm Information'), lessThan(y('Farm Address')));
+          expect(y('Farm Address'), lessThan(y('Farm Location')));
+          expect(y('Farm Location'), lessThan(y('Farm Details')));
+          expect(y('Farm Details'), lessThan(y('Primary Crops')));
+          expect(find.byType(AddressMapPreview), findsOneWidget);
 
           expect(find.text('Yañez Farm'), findsOneWidget);
           expect(find.text('1.50 ha'), findsOneWidget);
@@ -501,13 +504,14 @@ void main() {
       },
     );
 
-    testWidgets('no farm address and no pin: both say so, with no map', (
+    testWidgets('no farm address and no crops: both say so, with no map', (
       tester,
     ) async {
       await runIgnoringFontErrors(() async {
         await _pump(tester, MemberFarmSection(profile: _profile()));
         expect(find.text('No farm address saved yet.'), findsOneWidget);
         expect(find.text('Complete Address'), findsNothing);
+        expect(find.text('Farm Location'), findsOneWidget);
         expect(
           find.text('The farmer has not pinned the farm on the map yet.'),
           findsOneWidget,
@@ -519,29 +523,7 @@ void main() {
       });
     });
 
-    testWidgets('a farm pin shows a green map pin and the exact coordinates', (
-      tester,
-    ) async {
-      await runIgnoringFontErrors(() async {
-        await _pump(
-          tester,
-          MemberFarmSection(profile: structured(lat: 13.3213, lng: 122.0394)),
-        );
-        final map = tester.widget<AddressMapPreview>(
-          find.byKey(const ValueKey('member-farm-map')),
-        );
-        expect(map.pin!.latitude, 13.3213);
-        expect(map.pin!.longitude, 122.0394);
-        expect(
-          map.pinColor,
-          isNot(const AddressMapPreview(pin: null).pinColor),
-          reason: 'farm pin is green; a home pin is red',
-        );
-        expect(find.text('13.3213° N, 122.0394° E'), findsOneWidget);
-      });
-    });
-
-    testWidgets('the farm and the residence never share an address or a pin', (
+    testWidgets('the farm and the residence never share an address', (
       tester,
     ) async {
       await runIgnoringFontErrors(() async {
@@ -570,18 +552,6 @@ void main() {
         expect(home.data, isNot(contains('Rizal St')));
         expect(farm.data, contains('Rizal St'));
         expect(farm.data, isNot(contains('Home Only St')));
-
-        final homeMap = tester.widget<AddressMapPreview>(
-          find.byKey(const ValueKey('member-residential-map-0')),
-        );
-        final farmMap = tester.widget<AddressMapPreview>(
-          find.byKey(const ValueKey('member-farm-map')),
-        );
-        expect(homeMap.pin!.latitude, 13.5);
-        expect(homeMap.pin!.longitude, 122.5);
-        expect(farmMap.pin!.latitude, 13.3213);
-        expect(farmMap.pin!.longitude, 122.0394);
-        expect(homeMap.pinColor, isNot(farmMap.pinColor));
       });
     });
   });
@@ -709,8 +679,12 @@ void main() {
     ).readAsStringSync();
 
     test('Profile tab: identity, residential, farm - and no contribution card', () {
+      // Search inside the active member Profile tab (after the pending applicant branch).
+      final activeStart = source.indexOf('DefaultTabController(');
+      expect(activeStart, isNonNegative);
+      final activeSource = source.substring(activeStart);
       int at(String s) {
-        final i = source.indexOf(s);
+        final i = activeSource.indexOf(s);
         expect(i, isNonNegative, reason: s);
         return i;
       }

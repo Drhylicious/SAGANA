@@ -80,15 +80,11 @@ class LoanStatusChips extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   final Map<String?, int>? counts;
 
-  /// Adds the Assistance chip after Paid (the Farmer's own history; staff reading a Farmer's loans do not get it).
-  final bool showAssistance;
-
   const LoanStatusChips({
     super.key,
     required this.active,
     required this.onChanged,
     this.counts,
-    this.showAssistance = false,
   });
 
   @override
@@ -99,7 +95,6 @@ class LoanStatusChips extends StatelessWidget {
       'active': l10n.loanDashActiveLoans,
       'overdue': l10n.loanDashOverdueLoans,
       'paid': l10n.loanHistoryFilterPaid,
-      if (showAssistance) 'assistance': l10n.loanHistoryFilterAssistance,
     };
     String label(String? key) => counts == null
         ? options[key]!

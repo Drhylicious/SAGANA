@@ -221,7 +221,33 @@ class ExpenseRepository {
     );
   }
 
-  // ─── Delete expense ───────────────────────────────────────────────────────
+  // ─── Update & Delete expense ──────────────────────────────────────────────
+
+  Future<void> updateExpense({
+    required String id,
+    required String name,
+    required String category,
+    required String description,
+    required double amount,
+    required DateTime expenseDate,
+    required bool isSubsidy,
+    String? notes,
+  }) async {
+    await ServerOnly.ensureOnline();
+    await _client
+        .from('farmer_expenses')
+        .update({
+          'name': name.trim(),
+          'category': category,
+          'description': description.trim(),
+          'amount': isSubsidy ? 0.0 : amount,
+          'expense_date': expenseDate.toIso8601String().split('T').first,
+          'is_subsidy': isSubsidy,
+          'notes': notes?.trim(),
+        })
+        .eq('id', id)
+        .eq('farmer_id', _userId);
+  }
 
   Future<void> deleteExpense(String id) async {
     await ServerOnly.ensureOnline();

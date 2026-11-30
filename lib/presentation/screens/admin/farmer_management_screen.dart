@@ -244,7 +244,7 @@ class _FarmerManagementScreenState extends State<FarmerManagementScreen> {
                   subtitle: l10n.farmerMgmtAddFarmerSubtitle,
                   onTap: () {
                     _safePop(dialogContext);
-                    context.push(AppRoutes.addNewMember);
+                    context.push(AppRoutes.addNewMember).then((_) => _loadAll());
                   },
                 ),
               ),
@@ -256,7 +256,9 @@ class _FarmerManagementScreenState extends State<FarmerManagementScreen> {
                   subtitle: l10n.farmerMgmtAddOfficerSubtitle,
                   onTap: () {
                     _safePop(dialogContext);
-                    context.push(AppRoutes.createOfficerAccount);
+                    context
+                        .push(AppRoutes.createOfficerAccount)
+                        .then((_) => _loadAll());
                   },
                 ),
               ),
@@ -301,7 +303,10 @@ class _FarmerManagementScreenState extends State<FarmerManagementScreen> {
       case 'notice':
         context.push(AppRoutes.announcementDashboard);
       case 'payment':
-        context.push(AppRoutes.recordPayment, extra: farmer.userId);
+        context.push(
+          AppRoutes.recordPayment,
+          extra: {'farmerId': farmer.userId},
+        );
       case 'toggle':
         // Suspend is a two-step flow (Decision D17); reactivate confirms first.
         if (!farmer.memberStatus.supportsSuspendToggle) return;
@@ -445,34 +450,113 @@ class _FarmerManagementScreenState extends State<FarmerManagementScreen> {
       context: context,
       builder: (dialogContext) {
         final cs = Theme.of(dialogContext).colorScheme;
-        return AlertDialog(
-          title: Text(
-            l10n.farmerMgmtApproveDialogTitle(farmer.fullName),
-            style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
-          content: Text(
-            l10n.farmerMgmtApproveDialogBody,
-            style: GoogleFonts.inter(fontSize: 13, color: cs.onSurfaceVariant),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(l10n.farmerMgmtCancel),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppConstants.successGreen,
-              ),
-              child: Text(
-                l10n.farmerMgmtApproveAction,
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: AppConstants.primaryGreen.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.how_to_reg_rounded,
+                    size: 30,
+                    color: AppConstants.primaryGreen,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.farmerMgmtApproveDialogTitle(farmer.fullName),
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                    border: Border.all(
+                      color: cs.outlineVariant.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.farmerMgmtApproveDialogBody,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.radiusMd,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          l10n.farmerMgmtCancel,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppConstants.primaryGreen,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.radiusMd,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          l10n.farmerMgmtApproveAction,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
@@ -1024,7 +1108,9 @@ class _FarmerCard extends StatelessWidget {
             ),
           );
         case MemberListAction.deleteApplicant:
-          entries.add(const PopupMenuDivider());
+          if (entries.isNotEmpty) {
+            entries.add(const PopupMenuDivider());
+          }
           entries.add(
             _menuItem(
               'delete',

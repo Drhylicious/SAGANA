@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../data/services/connectivity_service.dart';
 import 'package:go_router/go_router.dart';
@@ -86,12 +87,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // set everything up and switched them on: then Delivery behaves as it always did for a
   // Marketplace-only checkout, and is not offered for Cooperative Products.
   DeliveryStatus _delivery = DeliveryStatus.off;
+  bool _deliveryLoaded = false;
   CooperativeDetails? _coopDetails;
   DeliveryQuote? _quote;
   DeliveryRefusal? _quoteProblem;
   bool _quoting = false;
-  // One delivery group per checkout: a retry sends the same id and gets the same group.
-  final String _groupRequestId = newClientId();
+  // Rotated whenever the selected delivery address changes so a retry for the
+  // same address stays idempotent while switching addresses creates a fresh group.
+  String _groupRequestId = newClientId();
+  String? _lastGroupAddressId;
 
   _FulfillmentMethod _method = _FulfillmentMethod.pickup;
   List<BuyerAddressModel> _addresses = [];
@@ -101,6 +105,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _isSubmitting = false;
   int _checkoutIndex = 0;
   String? _error;
+  StreamSubscription<bool>? _connectivitySub;
 
   double get _total => widget.items.fold(0.0, (s, i) => s + i.subtotal);
 
@@ -128,6 +133,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       : AppRoutes.cartCheckoutResult;
 
   bool get _canPlaceOrder =>
+      _deliveryLoaded &&
       !_isSubmitting &&
       ((_method == _FulfillmentMethod.pickup && _pickupAvailable) ||
           (_method == _FulfillmentMethod.delivery &&
@@ -138,11 +144,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
     _loadAddresses();
     _loadDelivery();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadDelivery() async {
@@ -158,6 +171,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!mounted) return;
     setState(() {
       _delivery = status;
+      _deliveryLoaded = true;
       _coopDetails = details;
       // A method that cannot be used is never left selected.
       if (!_deliveryAvailable && _pickupAvailable) {
@@ -174,6 +188,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// costs (and whether it is allowed at all). Nothing is charged here.
   Future<void> _refreshQuote() async {
     final address = _selectedAddress;
+    if (address?.id != _lastGroupAddressId) {
+      _lastGroupAddressId = address?.id;
+      _groupRequestId = newClientId();
+    }
     if (!_usesFee || address == null) {
       if (_quote != null || _quoteProblem != null) {
         setState(() {
@@ -213,17 +231,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return messageForDatabaseText(l10n, raw) ?? raw;
   }
 
-  Future<void> _loadAddresses() async {
+  Future<void> _loadAddresses({String? preferredAddressId}) async {
     final addresses = await _addressRepo.fetchAddresses();
     if (!mounted) return;
     setState(() {
       _addresses = addresses;
-      _selectedAddress = addresses.isEmpty
-          ? null
-          : addresses.firstWhere(
-              (a) => a.isDefault,
-              orElse: () => addresses.first,
-            );
+      if (addresses.isEmpty) {
+        _selectedAddress = null;
+      } else if (preferredAddressId != null &&
+          addresses.any((a) => a.id == preferredAddressId)) {
+        _selectedAddress = addresses.firstWhere(
+          (a) => a.id == preferredAddressId,
+        );
+      } else {
+        _selectedAddress = addresses.firstWhere(
+          (a) => a.isDefault,
+          orElse: () => addresses.first,
+        );
+      }
       _isLoadingAddresses = false;
     });
     _refreshQuote();
@@ -231,7 +256,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _addNewAddress() async {
     final saved = await context.push<bool>(AppRoutes.addEditAddress);
-    if (saved == true) _loadAddresses();
+    if (saved == true) _loadAddresses(preferredAddressId: _selectedAddress?.id);
   }
 
   Future<void> _placeOrder() async {
@@ -400,7 +425,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           CachedDataNotice(
             screen: 'buyer_addresses',
             isOnline: _isOnline,
-            offlineMessage: l10n.offlineBuyerBody,
+            offlineMessage: widget.isFarmerContext
+                ? l10n.offlineFarmerBody
+                : l10n.offlineBuyerBody,
           ),
           Expanded(
             child: ListView(
@@ -990,7 +1017,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   AppRoutes.addEditAddress,
                   extra: _selectedAddress,
                 );
-                if (saved == true) _loadAddresses();
+                if (saved == true) {
+                  _loadAddresses(preferredAddressId: _selectedAddress?.id);
+                }
               },
               icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
               label: Text(l10n.uoCheckoutEditAddress),
@@ -1193,7 +1222,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               width: 56,
               height: 56,
               child: item.photoUrl != null
-                  ? Image.network(item.photoUrl!, fit: BoxFit.cover)
+                  ? Image.network(
+                      item.photoUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        color: AppConstants.limeGreen,
+                        child: const Icon(
+                          Icons.eco_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                    )
                   : Container(color: AppConstants.limeGreen),
             ),
           ),

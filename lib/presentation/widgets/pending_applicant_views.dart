@@ -439,7 +439,7 @@ class PendingHomeView extends StatelessWidget {
               key: const ValueKey('pending-edit-details'),
               label: l10n.pendingReviewEditButton,
               icon: Icons.edit_outlined,
-              onTap: onEditDetails,
+              onTap: isOnline && !isBusy ? onEditDetails : null,
             ),
             const SizedBox(height: 10),
             _fullButton(
@@ -448,7 +448,7 @@ class PendingHomeView extends StatelessWidget {
               icon: Icons.send_rounded,
               color: AppConstants.primaryGreen,
               busy: isBusy,
-              onTap: onSubmit,
+              onTap: isOnline && !isBusy ? onSubmit : null,
             ),
           ] else if (_isDraft) ...[
             Text(
@@ -464,7 +464,7 @@ class PendingHomeView extends StatelessWidget {
               key: const ValueKey('pending-edit-details'),
               label: l10n.pendingReviewEditButton,
               icon: Icons.edit_outlined,
-              onTap: onEditDetails,
+              onTap: isOnline && !isBusy ? onEditDetails : null,
             ),
             const SizedBox(height: 10),
             _fullButton(
@@ -473,7 +473,7 @@ class PendingHomeView extends StatelessWidget {
               icon: Icons.send_rounded,
               color: AppConstants.primaryGreen,
               busy: isBusy,
-              onTap: onSubmit,
+              onTap: isOnline && !isBusy ? onSubmit : null,
             ),
           ] else ...[
             // pending — progress tracker
@@ -549,14 +549,14 @@ class PendingHomeView extends StatelessWidget {
     Key? key,
     required String label,
     required IconData icon,
-    required Future<void> Function() onTap,
+    required Future<void> Function()? onTap,
   }) {
     return SizedBox(
       width: double.infinity,
       height: 48,
       child: OutlinedButton.icon(
         key: key,
-        onPressed: () => onTap(),
+        onPressed: onTap == null ? null : () => onTap(),
         icon: Icon(icon, size: 18),
         label: Text(
           label,
@@ -949,8 +949,6 @@ class PendingProfileView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Photo, status, name, then Email | Phone and Date of
-                      // Birth | Gender: the identity card of Member Details.
                       MemberIdentityCard(
                         profile: profile,
                         statusLabel: statusLabel,
@@ -958,12 +956,15 @@ class PendingProfileView extends StatelessWidget {
                         detailsTitle: l10n.pendingPersonalInfoTitle,
                       ),
                       const SizedBox(height: 16),
-                      // The complete address as one piece, as entered at signup.
-                      MemberResidentialAddressCard(
-                        addresses: address == null ? const [] : [address!],
-                        title: l10n.pendingAddressInfoTitle,
-                        compact: true,
-                      ),
+                      MemberFarmSection(profile: profile),
+                      if (address != null) ...[
+                        const SizedBox(height: 16),
+                        MemberResidentialAddressCard(
+                          addresses: [address!],
+                          title: l10n.pendingAddressInfoTitle,
+                          compact: true,
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(14),

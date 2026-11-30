@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../core/utils/quantity_utils.dart';
 import 'package:go_router/go_router.dart';
@@ -48,12 +50,13 @@ class _OperationalReportsScreenState extends State<OperationalReportsScreen> {
   List<ExportHistoryEntry> _recentExports = [];
   MemberParticipationSummary _participation =
       MemberParticipationSummary.empty();
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     AppEventService.instance.addListener(_refreshExports);
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
@@ -61,6 +64,7 @@ class _OperationalReportsScreenState extends State<OperationalReportsScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     AppEventService.instance.removeListener(_refreshExports);
     super.dispose();
   }
@@ -275,8 +279,6 @@ class _OperationalReportsScreenState extends State<OperationalReportsScreen> {
         ReportHeroStat(
           label: l10n.reportsSnapActiveLoans,
           value: currency.format(_summary.activeLoanOutstanding),
-          current: _summary.activeLoanOutstanding,
-          previous: _previousSummary.activeLoanOutstanding,
           icon: Icons.request_page_rounded,
           accent: AppConstants.errorRed,
         ),
@@ -495,25 +497,25 @@ class _OperationalReportsScreenState extends State<OperationalReportsScreen> {
     );
   }
 
-  /// Management Tools: Analytics Dashboard and Export Center, the same cards
-  /// again, in one fixed row for Manager and Officer alike.
+  /// Management Tools: Analytics Dashboard and Export Center, in one fixed
+  /// two-column row for Manager and Officer alike.
   Widget _buildManagementToolsGrid(BuildContext context, AppLocalizations l10n) {
     final items = [
-        DashboardModuleItem(
-          icon: Icons.insights_rounded,
-          title: l10n.reportsAnalyticsDashboard,
-          subtitle: l10n.rptHubAnalyticsSub,
-          badge: l10n.rptHubBadgeNoActivity(_participation.inactiveCount),
-          onTap: () => context.push(AppRoutes.adminAnalytics),
-        ),
-        DashboardModuleItem(
-          icon: Icons.file_download_rounded,
-          title: l10n.reportsExportCenter,
-          subtitle: l10n.rptHubExportSub,
-          badge: l10n.rptHubBadgeExports(_recentExports.length),
-          onTap: () =>
-              context.push(AppRoutes.exportCenter).then((_) => _refreshExports()),
-        ),
+      DashboardModuleItem(
+        icon: Icons.insights_rounded,
+        title: l10n.reportsAnalyticsDashboard,
+        subtitle: l10n.rptHubAnalyticsSub,
+        badge: l10n.rptHubBadgeNoActivity(_participation.inactiveCount),
+        onTap: () => context.push(AppRoutes.adminAnalytics),
+      ),
+      DashboardModuleItem(
+        icon: Icons.file_download_rounded,
+        title: l10n.reportsExportCenter,
+        subtitle: l10n.rptHubExportSub,
+        badge: l10n.rptHubBadgeExports(_recentExports.length),
+        onTap: () =>
+            context.push(AppRoutes.exportCenter).then((_) => _refreshExports()),
+      ),
     ];
     return DashboardModuleGrid(items: items);
   }
@@ -534,7 +536,7 @@ class _OperationalReportsScreenState extends State<OperationalReportsScreen> {
             _buildSectionTitle(l10n.reportsRecentReports, cs),
             TextButton(
               onPressed: () => context
-                  .push(AppRoutes.exportCenter)
+                  .push(AppRoutes.reportHistory)
                   .then((_) => _refreshExports()),
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 36),
@@ -542,7 +544,7 @@ class _OperationalReportsScreenState extends State<OperationalReportsScreen> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
-                l10n.reportsViewAllExports,
+                'View Report History',
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -559,7 +561,7 @@ class _OperationalReportsScreenState extends State<OperationalReportsScreen> {
             final isPdf = entry.format == 'pdf';
             return InkWell(
               onTap: () => context
-                  .push(AppRoutes.exportCenter)
+                  .push(AppRoutes.reportHistory)
                   .then((_) => _refreshExports()),
               borderRadius: BorderRadius.circular(AppConstants.radiusMd),
               child: Container(

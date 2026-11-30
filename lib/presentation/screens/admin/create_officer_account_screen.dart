@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
@@ -48,6 +49,12 @@ class _CreateOfficerAccountScreenState
   String? _suffix; // Jr., Sr., II, III, IV or V; null = none
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
+  Timer? _emailDebounce;
+  Timer? _phoneDebounce;
+  bool _isCheckingEmail = false;
+  bool? _emailAvailable;
+  bool _isCheckingPhone = false;
+  bool? _phoneAvailable;
   final _repo = AccountManagementRepository();
 
   // Module Access: every module starts at Manage; the Manager lowers any module
@@ -101,6 +108,8 @@ class _CreateOfficerAccountScreenState
     _surnameCtrl.dispose();
     _firstNameCtrl.dispose();
     _middleInitialCtrl.dispose();
+    _emailDebounce?.cancel();
+    _phoneDebounce?.cancel();
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
     super.dispose();
@@ -277,16 +286,83 @@ class _CreateOfficerAccountScreenState
                           controller: _emailCtrl,
                           keyboardType: TextInputType.emailAddress,
                           autocorrect: false,
+                          onChanged: (v) {
+                            _emailDebounce?.cancel();
+                            final t = v.trim();
+                            if (t.isEmpty || !isValidEmailFormat(t)) {
+                              setState(() {
+                                _isCheckingEmail = false;
+                                _emailAvailable = null;
+                              });
+                              return;
+                            }
+                            setState(() {
+                              _isCheckingEmail = true;
+                              _emailAvailable = null;
+                            });
+                            _emailDebounce = Timer(
+                              const Duration(milliseconds: 700),
+                              () async {
+                                try {
+                                  final taken = await AuthService.isEmailTaken(
+                                    t,
+                                  );
+                                  if (!mounted ||
+                                      _emailCtrl.text.trim() != t) {
+                                    return;
+                                  }
+                                  setState(() {
+                                    _isCheckingEmail = false;
+                                    _emailAvailable = !taken;
+                                  });
+                                } catch (_) {
+                                  if (!mounted) return;
+                                  setState(() {
+                                    _isCheckingEmail = false;
+                                    _emailAvailable = null;
+                                  });
+                                }
+                              },
+                            );
+                          },
                           decoration: InputDecoration(
                             hintText: AppLocalizations.of(
                               context,
                             ).mlkBuyerEmailHint,
+                            errorText: _emailAvailable == false
+                                ? l10n.registerEmailTaken
+                                : null,
+                            suffixIcon: _isCheckingEmail
+                                ? Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: cs.primary,
+                                      ),
+                                    ),
+                                  )
+                                : _emailAvailable == null
+                                ? null
+                                : Icon(
+                                    _emailAvailable!
+                                        ? Icons.check_circle_rounded
+                                        : Icons.cancel_rounded,
+                                    color: _emailAvailable!
+                                        ? AppConstants.successGreen
+                                        : AppConstants.errorRed,
+                                  ),
                           ),
                           validator: (v) {
                             final t = v?.trim() ?? '';
                             if (t.isEmpty) return null;
                             if (!isValidEmailFormat(t)) {
                               return l10n.addMemberEmailInvalid;
+                            }
+                            if (_emailAvailable == false) {
+                              return l10n.registerEmailTaken;
                             }
                             return null;
                           },
@@ -299,14 +375,85 @@ class _CreateOfficerAccountScreenState
                         TextFormField(
                           controller: _phoneCtrl,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            hintText: '09XX XXX XXXX',
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(11),
+                          ],
+                          onChanged: (v) {
+                            _phoneDebounce?.cancel();
+                            final t = v.trim();
+                            if (t.length != 11 || !t.startsWith('09')) {
+                              setState(() {
+                                _isCheckingPhone = false;
+                                _phoneAvailable = null;
+                              });
+                              return;
+                            }
+                            setState(() {
+                              _isCheckingPhone = true;
+                              _phoneAvailable = null;
+                            });
+                            _phoneDebounce = Timer(
+                              const Duration(milliseconds: 700),
+                              () async {
+                                try {
+                                  final taken = await AuthService.isPhoneTaken(
+                                    t,
+                                  );
+                                  if (!mounted ||
+                                      _phoneCtrl.text.trim() != t) {
+                                    return;
+                                  }
+                                  setState(() {
+                                    _isCheckingPhone = false;
+                                    _phoneAvailable = !taken;
+                                  });
+                                } catch (_) {
+                                  if (!mounted) return;
+                                  setState(() {
+                                    _isCheckingPhone = false;
+                                    _phoneAvailable = null;
+                                  });
+                                }
+                              },
+                            );
+                          },
+                          decoration: InputDecoration(
+                            hintText: '09XXXXXXXXX',
+                            errorText: _phoneAvailable == false
+                                ? l10n.registerPhoneTaken
+                                : null,
+                            suffixIcon: _isCheckingPhone
+                                ? Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: cs.primary,
+                                      ),
+                                    ),
+                                  )
+                                : _phoneAvailable == null
+                                ? null
+                                : Icon(
+                                    _phoneAvailable!
+                                        ? Icons.check_circle_rounded
+                                        : Icons.cancel_rounded,
+                                    color: _phoneAvailable!
+                                        ? AppConstants.successGreen
+                                        : AppConstants.errorRed,
+                                  ),
                           ),
                           validator: (v) {
                             final t = v?.trim() ?? '';
                             if (t.isEmpty) return null;
-                            if (normalizePhilippineMobile(t) == null) {
-                              return l10n.addMemberPhoneInvalid;
+                            if (t.length != 11 || !t.startsWith('09')) {
+                              return l10n.registerInvalidPhone;
+                            }
+                            if (_phoneAvailable == false) {
+                              return l10n.registerPhoneTaken;
                             }
                             return null;
                           },

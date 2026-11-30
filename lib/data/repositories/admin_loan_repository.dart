@@ -7,6 +7,7 @@ import '../services/offline_actions.dart'
 import 'dart:math' show Random;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/offline_cache.dart';
+import '../services/app_event_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/server_only.dart';
 import '../services/hive_service.dart';
@@ -52,14 +53,18 @@ class AdminLoanRepository {
   Future<LoanDashboardStats> fetchDashboardStats() async {
     try {
       // Every loan, not just the first 1,000: these figures are money totals (fetch_all_rows.dart).
-      final rows = await fetchAllRows(
-        (from, to) => _client
-            .from('farmer_loans')
-            .select(
-              'farmer_id, status, total_value, amount_paid, monthly_payment, updated_at',
-            )
-            .order('id')
-            .range(from, to),
+      // Cached via OfflineCache so KPI cards & BOD banner survive offline mode.
+      final rows = await OfflineCache.load(
+        screen: 'loans_dashboard_stats',
+        fetch: () => fetchAllRows(
+          (from, to) => _client
+              .from('farmer_loans')
+              .select(
+                'farmer_id, status, total_value, amount_paid, monthly_payment, updated_at',
+              )
+              .order('id')
+              .range(from, to),
+        ),
       );
 
       int active = 0;
@@ -91,7 +96,7 @@ class AdminLoanRepository {
         } else if (status == 'paid') {
           final updatedAt = DateTime.tryParse(
             row['updated_at'] as String? ?? '',
-          );
+          )?.toLocal();
           if (updatedAt != null &&
               updatedAt.year == now.year &&
               updatedAt.month == now.month) {
@@ -125,10 +130,14 @@ class AdminLoanRepository {
       final startOfThisMonth = DateTime(now.year, now.month, 1);
       final startOfLastMonth = DateTime(now.year, now.month - 1, 1);
 
-      final rows = await _client
-          .from('farmer_loan_payments')
-          .select('amount_paid, payment_date')
-          .gte('payment_date', _dateOnly(startOfLastMonth));
+      final rows = await fetchAllRows(
+        (from, to) => _client
+            .from('farmer_loan_payments')
+            .select('amount_paid, payment_date')
+            .gte('payment_date', _dateOnly(startOfLastMonth))
+            .order('id')
+            .range(from, to),
+      );
 
       double thisMonth = 0;
       double lastMonth = 0;
@@ -160,16 +169,25 @@ class AdminLoanRepository {
       final startOfThisMonth = DateTime(now.year, now.month, 1);
       final startOfLastMonth = DateTime(now.year, now.month - 1, 1);
 
-      final rows = await _client
-          .from('farmer_loans')
-          .select('updated_at')
-          .eq('status', 'paid')
-          .gte('updated_at', _dateOnly(startOfLastMonth));
+      final rows = await OfflineCache.load(
+        screen: 'loans_paid_trend',
+        fetch: () => fetchAllRows(
+          (from, to) => _client
+              .from('farmer_loans')
+              .select('updated_at')
+              .eq('status', 'paid')
+              .gte('updated_at', _dateOnly(startOfLastMonth))
+              .order('id')
+              .range(from, to),
+        ),
+      );
 
       int thisMonth = 0;
       int lastMonth = 0;
       for (final row in rows) {
-        final date = DateTime.tryParse(row['updated_at'] as String? ?? '');
+        final date = DateTime.tryParse(
+          row['updated_at'] as String? ?? '',
+        )?.toLocal();
         if (date == null) continue;
         if (!date.isBefore(startOfThisMonth)) {
           thisMonth++;
@@ -1151,31 +1169,17 @@ class AdminLoanRepository {
   ///
   /// Throws on failure — see class doc comment on write-method error handling.
   Future<void> markLoanAsPaid(String loanId, {String? reason}) async {
-    final loanRow = await _client
-        .from('farmer_loans')
-        .select('total_value, notes')
-        .eq('id', loanId)
-        .single();
+    await ServerOnly.ensureOnline();
+    await _client.rpc(
+      'mark_loan_as_paid',
+      params: {
+        'p_loan_id': loanId,
+        if (reason != null && reason.trim().isNotEmpty)
+          'p_reason': reason.trim(),
+      },
+    );
 
-    final totalValue = (loanRow['total_value'] as num).toDouble();
-    final existingNotes = loanRow['notes'] as String?;
-    final stamp =
-        '[Marked as paid manually on ${_dateOnly(DateTime.now())}'
-        '${reason != null && reason.isNotEmpty ? ": $reason" : ""}]';
-    final newNotes = (existingNotes == null || existingNotes.isEmpty)
-        ? stamp
-        : '$existingNotes\n$stamp';
-
-    await _client
-        .from('farmer_loans')
-        .update({
-          'amount_paid': totalValue,
-          'status': 'paid',
-          'notes': newNotes,
-          'notified_overdue_at': null,
-        })
-        .eq('id', loanId);
-
+    AppEventService.instance.notify();
     AdminActivityRepository().log(
       module: 'loans',
       actionType: 'marked_paid',

@@ -43,6 +43,7 @@ import '../../presentation/screens/farmer/listing_success_screen.dart';
 import '../../presentation/screens/farmer/manage_inventory_screen.dart';
 import '../../presentation/screens/farmer/benefits_tracking_screen.dart';
 import '../../presentation/screens/admin/capital_share_settings_screen.dart';
+import '../../presentation/screens/admin/farmer_documents_screen.dart';
 import '../../presentation/screens/farmer/my_expenses_screen.dart';
 import '../../presentation/screens/farmer/my_listings_screen.dart';
 import '../../data/models/marketplace_listing_model.dart';
@@ -55,7 +56,6 @@ import '../../presentation/screens/farmer/my_payment_history_screen.dart';
 import '../../presentation/screens/admin/loan_requests_screen.dart';
 import '../../presentation/screens/farmer/my_programs_screen.dart';
 import '../../presentation/screens/farmer/received_items_screen.dart';
-import '../../presentation/screens/farmer/request_assistance_screen.dart';
 import '../../presentation/screens/farmer/browse_programs_screen.dart';
 import '../../presentation/screens/farmer/program_details_screen.dart';
 import '../../data/models/farmer_profile_model.dart';
@@ -102,6 +102,7 @@ import '../../presentation/screens/admin/harvest_report_screen.dart';
 import '../../presentation/screens/admin/sales_report_screen.dart';
 import '../../presentation/screens/admin/member_contribution_report_screen.dart';
 import '../../presentation/screens/admin/export_center_screen.dart';
+import '../../presentation/screens/admin/report_history_screen.dart';
 import '../../presentation/screens/admin/admin_notifications_screen.dart';
 import '../../presentation/screens/admin/cooperative_stock_report_screen.dart';
 import '../../presentation/screens/admin/expense_report_screen.dart';
@@ -218,7 +219,6 @@ class AppRouter {
     AppRoutes.login,
     AppRoutes.register,
     AppRoutes.resetPasswordCallback,
-    AppRoutes.forcePasswordChange,
     AppRoutes.aboutSagana,
     AppRoutes.aboutCooperative,
     AppRoutes.privacyPolicy,
@@ -340,7 +340,25 @@ class AppRouter {
         // screens listed above. Redirects to the
         // dashboard rather than splash — the person is legitimately logged in,
         // just hit a wall on one screen.
-        if (HiveService.getUserRole() == 'officer') {
+        final cachedRole = HiveService.getUserRole();
+        // Cross-role isolation: prevent signed-in accounts from opening another
+        // role's route prefix directly.
+        if (cachedRole == AppConstants.roleBuyer) {
+          if (path.startsWith('/admin/') || path.startsWith('/farmer/')) {
+            return AppRoutes.marketplaceBrowse;
+          }
+        } else if (cachedRole == AppConstants.roleFarmer) {
+          if (path.startsWith('/admin/') || path.startsWith('/buyer/')) {
+            return AppRoutes.farmerDashboard;
+          }
+        } else if (cachedRole == AppConstants.roleAdmin ||
+            cachedRole == 'officer') {
+          if (path.startsWith('/farmer/') || path.startsWith('/buyer/')) {
+            return AppRoutes.adminDashboard;
+          }
+        }
+
+        if (cachedRole == 'officer') {
           if (_managerOnlyPaths.contains(path)) {
             return AppRoutes.adminDashboard;
           }
@@ -363,7 +381,6 @@ class AppRouter {
         // (Issue 5): draft (not yet submitted), pending (under review),
         // rejected (can resubmit), and approved-but-not-yet-acknowledged
         // (Decision D7). Inactive is derived and never gates.
-        final cachedRole = HiveService.getUserRole();
         final cachedStatus = HiveService.getMemberStatus();
 
         if (cachedRole == AppConstants.roleFarmer) {
@@ -610,6 +627,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.farmerOrderDetail,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is String ? null : AppRoutes.farmerMyOrders,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: OrderDetailScreen(
@@ -640,6 +659,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.cropDetails,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is FarmerCropModel ? null : AppRoutes.cropListing,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: CropDetailsScreen(crop: s.extra as FarmerCropModel),
@@ -701,6 +722,10 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.myListingDetail,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is MarketplaceListingModel
+                  ? null
+                  : AppRoutes.myListings,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: FarmerListingDetailScreen(
@@ -711,6 +736,10 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.farmerListingHistory,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is Map && (state.extra as Map)['listingId'] is String
+                  ? null
+                  : AppRoutes.myListings,
           pageBuilder: (c, s) {
             final extra = s.extra as Map;
             return AppPageTransitions.slideForward(
@@ -726,6 +755,10 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.editListing,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is MarketplaceListingModel
+                  ? null
+                  : AppRoutes.myListings,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: EditListingScreen(
@@ -849,33 +882,6 @@ class AppRouter {
           },
         ),
         GoRoute(
-          path: AppRoutes.requestAssistance,
-          parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (c, s) {
-            final extra = s.extra as Map<String, dynamic>?;
-            final memberId = extra?['programMemberId'] as String?;
-            return AppPageTransitions.slideForward(
-              key: s.pageKey,
-              child: memberId == null
-                  ? const MyProgramsScreen()
-                  : RequestAssistanceScreen(
-                      programMemberId: memberId,
-                      programName: extra?['programName'] as String? ?? '',
-                    ),
-            );
-          },
-        ),
-        GoRoute(
-          path: AppRoutes.assistanceRequests,
-          parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (c, s) => AppPageTransitions.slideForward(
-            key: s.pageKey,
-            // Assistance is reviewed inside Loan Requests now; an old link
-            // to this address opens that screen.
-            child: const LoanRequestsScreen(),
-          ),
-        ),
-        GoRoute(
           path: AppRoutes.programEnrollmentRequests,
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
@@ -965,6 +971,14 @@ class AppRouter {
           ),
         ),
         GoRoute(
+          path: AppRoutes.reportHistory,
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (c, s) => AppPageTransitions.slideForward(
+            key: s.pageKey,
+            child: const ReportHistoryScreen(),
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.harvestReport,
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
@@ -1014,8 +1028,22 @@ class AppRouter {
           ),
         ),
         GoRoute(
+          path: AppRoutes.farmerDocuments,
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (c, s) => AppPageTransitions.slideForward(
+            key: s.pageKey,
+            child: FarmerDocumentsScreen(
+              farmerId:
+                  s.uri.queryParameters['id'] ??
+                  (s.extra is String ? s.extra as String : ''),
+            ),
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.listingEditRequest,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is String ? null : AppRoutes.pendingApprovals,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: ListingEditRequestScreen(requestId: s.extra as String),
@@ -1255,20 +1283,34 @@ class AppRouter {
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
-            child: const IssueNewLoanScreen(),
+            child: IssueNewLoanScreen(
+              initialFarmerId: s.extra is String ? s.extra as String : null,
+            ),
           ),
         ),
         GoRoute(
           path: AppRoutes.recordPayment,
           parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (c, s) => AppPageTransitions.slideForward(
-            key: s.pageKey,
-            child: RecordPaymentScreen(loanId: s.extra as String?),
-          ),
+          pageBuilder: (c, s) {
+            final extra = s.extra;
+            final String? loanId = extra is String ? extra : null;
+            final String? farmerId = extra is Map
+                ? extra['farmerId'] as String?
+                : null;
+            return AppPageTransitions.slideForward(
+              key: s.pageKey,
+              child: RecordPaymentScreen(
+                loanId: loanId,
+                initialFarmerId: farmerId,
+              ),
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.loanDetails,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is String ? null : AppRoutes.loanDashboard,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: LoanDetailsScreen(loanId: s.extra as String),
@@ -1327,7 +1369,9 @@ class AppRouter {
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
-            child: const ManageAccountsScreen(initialTab: 'farmer'),
+            child: ManageAccountsScreen(
+              initialTab: s.uri.queryParameters['tab'] ?? 'farmer',
+            ),
           ),
         ),
         GoRoute(
@@ -1490,6 +1534,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.listingDetails,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is String ? null : AppRoutes.marketplaceBrowse,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: ListingDetailsScreen(listingId: s.extra as String),
@@ -1541,6 +1587,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.orderSuccess,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is List<String> ? null : AppRoutes.myOrders,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: OrderSuccessScreen(orderIds: s.extra as List<String>),
@@ -1549,6 +1597,15 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.checkout,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) {
+            final extra = state.extra;
+            if (extra is! Map<String, dynamic> ||
+                extra['items'] is! List<CartItemModel> ||
+                extra['isCartCheckout'] is! bool) {
+              return AppRoutes.buyerCart;
+            }
+            return null;
+          },
           pageBuilder: (c, s) {
             final extra = s.extra as Map<String, dynamic>;
             return AppPageTransitions.slideForward(
@@ -1568,6 +1625,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.farmerMarketplaceListingDetail,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is String ? null : AppRoutes.myListings,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: ListingDetailsScreen(
@@ -1639,6 +1698,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.farmerMarketplaceOrderSuccess,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is List<String> ? null : AppRoutes.farmerMyOrders,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: OrderSuccessScreen(
@@ -1650,6 +1711,15 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.farmerMarketplaceCheckout,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) {
+            final extra = state.extra;
+            if (extra is! Map<String, dynamic> ||
+                extra['items'] is! List<CartItemModel> ||
+                extra['isCartCheckout'] is! bool) {
+              return AppRoutes.farmerMarketplaceCart;
+            }
+            return null;
+          },
           pageBuilder: (c, s) {
             final extra = s.extra as Map<String, dynamic>;
             return AppPageTransitions.slideForward(
@@ -1666,6 +1736,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.orderDetail,
           parentNavigatorKey: rootNavigatorKey,
+          redirect: (context, state) =>
+              state.extra is String ? null : AppRoutes.myOrders,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
             child: OrderDetailScreen(orderId: s.extra as String),
@@ -1831,8 +1903,9 @@ class AppRouter {
                   pageBuilder: (c, s) => NoTransitionPage(
                     key: s.pageKey,
                     child: GuestAware(
-                      signedIn: () =>
-                          MyOrdersScreen(initialTabIndex: s.extra as int? ?? 0),
+                      signedIn: () => MyOrdersScreen(
+                        initialTabIndex: s.extra is int ? s.extra as int : null,
+                      ),
                       guest: (_) => const GuestOrdersScreen(),
                     ),
                   ),

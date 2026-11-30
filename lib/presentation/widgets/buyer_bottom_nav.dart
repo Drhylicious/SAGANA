@@ -124,10 +124,12 @@ class BuyerBottomNav extends StatelessWidget {
                                 ? AppConstants.onPrimaryContainer
                                 : Theme.of(context).colorScheme.outline,
                           ),
-                          child: Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                            ),
                           ),
                         ),
                       ],

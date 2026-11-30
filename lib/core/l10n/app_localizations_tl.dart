@@ -24,7 +24,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get couldNotLoadProfile => 'Hindi ma-load ang iyong detalye';
 
   @override
-  String get youAreOffline => 'Walang internet ka';
+  String get youAreOffline => 'Wala kang internet';
 
   @override
   String get profileWillLoadWhenOnline =>
@@ -384,6 +384,9 @@ class AppLocalizationsTl extends AppLocalizations {
   String get adminProfileAdminSince => 'Tagapamahala Mula';
 
   @override
+  String get adminProfileOfficerSince => 'Opisyal Mula';
+
+  @override
   String get adminProfileFarmerAccounts => 'Mga Account ng Magsasaka';
 
   @override
@@ -391,14 +394,14 @@ class AppLocalizationsTl extends AppLocalizations {
       'Pamahalaan ang mga Miyembrong Magsasaka';
 
   @override
-  String get adminProfileOfficerAccounts => 'Mga Opisyal Account';
+  String get adminProfileOfficerAccounts => 'Mga Account ng Kawani';
 
   @override
   String get adminProfileOfficerAccountsSubtitle =>
-      'Pamahalaan ang mga opisyal ng kooperatiba';
+      'Pamahalaan ang mga kawani ng kooperatiba';
 
   @override
-  String get adminProfileSystemOverview => 'Pangkalahatang-tanaw ng Sistema';
+  String get adminProfileSystemOverview => 'Buod ng Sistema';
 
   @override
   String get adminProfileSystemOverviewSubtitle =>
@@ -419,6 +422,10 @@ class AppLocalizationsTl extends AppLocalizations {
       'Buksan ang karaniwang mga workflow ng Tagapamahala nang direkta.';
 
   @override
+  String get adminProfileQuickAccessOfficerCaption =>
+      'Buksan ang karaniwang mga workflow ng Opisyal nang direkta.';
+
+  @override
   String get adminProfileEmail => 'Email';
 
   @override
@@ -427,6 +434,10 @@ class AppLocalizationsTl extends AppLocalizations {
   @override
   String get adminProfileRecentActivitySubtitle =>
       'Suriin ang kamakailang mga aksyon ng Tagapamahala';
+
+  @override
+  String get adminProfileRecentActivityOfficerSubtitle =>
+      'Suriin ang kamakailang mga aksyon ng Opisyal';
 
   @override
   String get adminProfilePricesUpdated => 'Na-update ang Presyo';
@@ -925,7 +936,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get reportsExpenseOverview => 'Buod ng Gastos';
 
   @override
-  String get reportsAnalyticsOverview => 'Buod ng Analytics';
+  String get reportsAnalyticsOverview => 'Buod ng Pagsusuri';
 
   @override
   String get reportsActivityTrendsTab => 'Aktibidad at Trend';
@@ -1690,7 +1701,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get adminDashNoRecentActivity => 'Walang kamakailang aktibidad';
 
   @override
-  String get adminDashCoopPerformanceHeader => 'PERPORMANSYA NG KOOPERATIBA';
+  String get adminDashCoopPerformanceHeader => 'TAKBO NG KOOPERATIBA';
 
   @override
   String get adminDashViewReportsArrow => 'Tingnan ang mga Ulat →';
@@ -1860,7 +1871,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get offlineBuyerBody =>
-      'Walang internet ka. Hindi muna magagamit ang mga aksyong kailangan ng internet.';
+      'Wala kang internet. Hindi muna magagamit ang mga aksyong kailangan ng internet.';
 
   @override
   String get offlineFarmerBody =>
@@ -1882,39 +1893,39 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get offlineListingSubmit =>
-      'Walang internet ka — hindi ka makakapagpasa ng bagong alok hangga\'t walang internet.';
+      'Wala kang internet — hindi ka makakapagpasa ng bagong alok hangga\'t walang internet.';
 
   @override
   String get offlineFeaturesUnavailable =>
-      'Walang internet ka — may ilang feature na hindi muna gumagana hangga\'t walang internet.';
+      'Wala kang internet — may ilang feature na hindi muna gumagana hangga\'t walang internet.';
 
   @override
   String get offlineCropsNeedInternet =>
-      'Walang internet ka — kailangan ng internet para magdagdag o magtanggal ng pananim.';
+      'Wala kang internet — kailangan ng internet para magdagdag o magtanggal ng pananim.';
 
   @override
   String get offlinePriceData =>
-      'Walang internet ka — baka luma na ang presyo at datos ng performance.';
+      'Wala kang internet — baka luma na ang presyo at datos ng performance.';
 
   @override
   String get offlineNotifications =>
-      'Walang internet ka — baka hindi mo makita ang pinakabagong notification.';
+      'Wala kang internet — baka hindi mo makita ang pinakabagong notification.';
 
   @override
   String get offlineOrders =>
-      'Walang internet ka — baka luma na ang mga order mo.';
+      'Wala kang internet — baka luma na ang mga order mo.';
 
   @override
   String get offlineActivity =>
-      'Walang internet ka — baka luma na ang kasaysayan ng aktibidad mo.';
+      'Wala kang internet — baka luma na ang kasaysayan ng aktibidad mo.';
 
   @override
   String get offlinePasswordNeedsInternet =>
-      'Walang internet ka — kailangan ng internet para mapalitan ang password mo.';
+      'Wala kang internet — kailangan ng internet para mapalitan ang password mo.';
 
   @override
   String get offlineTransactions =>
-      'Walang internet ka — baka luma na ang kasaysayan ng transaksyon mo.';
+      'Wala kang internet — baka luma na ang kasaysayan ng transaksyon mo.';
 
   @override
   String get offlineHarvestEntriesSave =>
@@ -1922,7 +1933,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get offlineHarvestHistory =>
-      'Walang internet ka — baka luma na ang buong kasaysayan ng ani mo.';
+      'Wala kang internet — baka luma na ang buong kasaysayan ng ani mo.';
 
   @override
   String get offlineHarvestHub =>
@@ -1930,19 +1941,19 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get offlineWithdrawListing =>
-      'Walang internet ka — kailangan ng internet para i-withdraw ang alok na ito.';
+      'Wala kang internet — kailangan ng internet para i-withdraw ang alok na ito.';
 
   @override
   String get offlineListingActions =>
-      'Walang internet ka — kailangan ng internet para mag-withdraw o gumawa ng ibang aksyon sa alok.';
+      'Wala kang internet — kailangan ng internet para mag-withdraw o gumawa ng ibang aksyon sa alok.';
 
   @override
   String get offlineInventoryActions =>
-      'Walang internet ka — may mga aksyon sa imbentaryo na kailangan ng internet.';
+      'Wala kang internet — may mga aksyon sa imbentaryo na kailangan ng internet.';
 
   @override
   String get offlineContribution =>
-      'Walang internet ka — baka luma na ang datos ng kontribusyon mo.';
+      'Wala kang internet — baka luma na ang datos ng kontribusyon mo.';
 
   @override
   String get offlineExpensesSave =>
@@ -1954,27 +1965,27 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get offlineListingActionsSome =>
-      'Walang internet ka — may aksyon sa alok na kailangan ng internet.';
+      'Wala kang internet — may aksyon sa alok na kailangan ng internet.';
 
   @override
   String get offlineLoans =>
-      'Walang internet ka — baka luma na ang impormasyon ng utang mo.';
+      'Wala kang internet — baka luma na ang impormasyon ng utang mo.';
 
   @override
   String get offlineEnrollment =>
-      'Walang internet ka — maaaring hindi napapanahon ang iyong katayuan sa pagsali.';
+      'Wala kang internet — maaaring hindi napapanahon ang iyong katayuan sa pagsali.';
 
   @override
   String get offlinePrograms =>
-      'Walang internet ka — maaaring hindi napapanahon ang mga detalye ng iyong programa.';
+      'Wala kang internet — maaaring hindi napapanahon ang mga detalye ng iyong programa.';
 
   @override
   String get offlinePurchaseRequests =>
-      'Walang internet ka — hindi muna maipapasa ang purchase request.';
+      'Wala kang internet — hindi muna maipapasa ang purchase request.';
 
   @override
   String get offlineCropList =>
-      'Walang internet ka — baka luma na ang listahan ng pananim mo.';
+      'Wala kang internet — baka luma na ang listahan ng pananim mo.';
 
   @override
   String get farmerDetailsExpPeriodTotal => 'Kabuuan ng Panahon';
@@ -2575,6 +2586,10 @@ class AppLocalizationsTl extends AppLocalizations {
   String get buyerAddressesTitle => 'Aking mga Address';
 
   @override
+  String get farmerSettingsAddressesSubtitle =>
+      'Pamahalaan ang mga naka-save na delivery address';
+
+  @override
   String get buyerAddressesAddNew => 'Magdagdag ng Bagong Address';
 
   @override
@@ -2995,8 +3010,10 @@ class AppLocalizationsTl extends AppLocalizations {
   String get registerInvalidEmail => 'Maglagay ng wastong email address.';
 
   @override
-  String get registerEmailTaken =>
-      'Ginagamit na ng ibang account ang email address na ito.';
+  String get registerEmailTaken => 'Nagamit na ang email address na ito.';
+
+  @override
+  String get registerPhoneTaken => 'Nagamit na ang phone number na ito.';
 
   @override
   String get registerDob => 'Petsa ng Kapanganakan *';
@@ -3051,13 +3068,16 @@ class AppLocalizationsTl extends AppLocalizations {
   String get registerAccountCreatedTitle => 'Nagawa ang Account';
 
   @override
+  String get accountCreatedConfirmation => 'Matagumpay na nagawa ang account.';
+
+  @override
   String registerFarmerCreatedMessage(String username) {
-    return 'Matagumpay na nagawa ang account.\n\nAng iyong username ay:\n$username\n\nNakabinbin ang iyong rehistro para sa pag-apruba ng SP3 Tagapamahala. Aabisuhan ka kapag ito ay naaprubahan o hindi inaprubahan.';
+    return 'Nakabinbin ang iyong rehistro para sa pag-apruba ng SP3 Tagapamahala. Aabisuhan ka kapag ito ay naaprubahan o hindi inaprubahan.';
   }
 
   @override
   String registerBuyerCreatedMessage(String username) {
-    return 'Matagumpay na nagawa ang account.\n\nMaaari ka nang mag-log in gamit ang iyong username:\n$username';
+    return 'Maaari ka nang mag-log in gamit ang iyong username at password.';
   }
 
   @override
@@ -3346,14 +3366,28 @@ class AppLocalizationsTl extends AppLocalizations {
       'Suriin at i-update ang iyong mga detalye, pagkatapos ay magsumite muli.';
 
   @override
-  String get pendingApprovalDialogTitle => 'Naaprubahan ka na';
+  String get pendingApprovalDialogTitle => 'Binabati ka namin!';
 
   @override
   String get pendingApprovalDialogBody =>
-      'Maligayang pagdating sa SP3 Cooperative. Pindutin ang Continue para i-unlock ang mga feature bilang magsasaka.';
+      'Aprubado na ang iyong pagiging miyembro sa SP3 Agriculture Cooperative. Maaari mo nang ma-access at gamitin ang lahat ng feature ng Magsasaka.';
 
   @override
   String get pendingLater => 'Mamaya';
+
+  @override
+  String get congratsBuyerBadge => 'Rehistradong Mamimili';
+
+  @override
+  String get congratsBuyerBody =>
+      'Maligayang pagdating sa SAGANA! Handa na ang iyong account bilang Mamimili. Maaari ka nang mamili ng sariwang ani mula sa mga magsasaka ng SP3 Agriculture Cooperative at mag-order.';
+
+  @override
+  String get congratsOfficerBadge => 'Opisyal ng SP3';
+
+  @override
+  String get congratsOfficerBody =>
+      'Maligayang pagdating sa koponan ng SP3 Agriculture Cooperative! Handa na ang iyong account bilang Opisyal. Maaari mo nang gamitin ang mga kasangkapan sa pamamahala na ibinigay sa iyo ng Tagapamahala.';
 
   @override
   String get pendingPersonalInfoTitle => 'Personal na Impormasyon';
@@ -3982,7 +4016,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String adminLogContributionReversed(String amount) {
-    return 'Kinansela ang kontribusyon sa puhunan (₱$amount).';
+    return 'Ni-reverse ang buwanang bayad sa kontribusyon ng kasapi.';
   }
 
   @override
@@ -4053,6 +4087,19 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get commonDelete => 'Burahin';
+
+  @override
+  String get commonEdit => 'I-edit';
+
+  @override
+  String get expnEditTitle => 'I-edit ang Gastos';
+
+  @override
+  String get expnDeleteTitle => 'Burahin ang Gastos';
+
+  @override
+  String get expnDeleteMessage =>
+      'Burahin ang tala ng gastos na ito? Hindi na ito maibabalik.';
 
   @override
   String get commonRestore => 'Ibalik';
@@ -4622,8 +4669,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get cropMgmtCropImageLabel => 'Larawan ng Pananim';
 
   @override
-  String get cropMgmtTapToAddPhoto =>
-      'I-tap para magdagdag ng larawan (opsyonal)';
+  String get cropMgmtTapToAddPhoto => 'I-tap para magdagdag ng larawan';
 
   @override
   String get cropMgmtSaveChanges => 'I-save ang mga Pagbabago';
@@ -4752,29 +4798,30 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String cropRequestPendingTab(int count) {
-    return 'Hinihintay ($count)';
+    return 'Mga Kahilingan ($count)';
   }
 
   @override
-  String get cropRequestReviewedTab => 'Nasuri Na';
+  String cropRequestReviewedTab(int count) {
+    return 'Naaprubahan ($count)';
+  }
 
   @override
   String get cropRequestNoPending =>
       'Walang hinihintay na kahilingan sa pananim';
 
   @override
-  String get cropRequestNoReviewed => 'Wala pang nasuring kahilingan';
+  String get cropRequestNoReviewed => 'Wala pang naaprubahang kahilingan';
 
   @override
   String get cropRequestApprovingNote =>
-      'Ang pag-apruba ay agad na magdadagdag ng pananim na ito sa opisyal na catalog — makakapili nito ang bawat magsasaka mula ngayon.';
+      'Ang pag-apruba ay agad na magdadagdag ng pananim na ito sa opisyal na catalog. Maaari mong itakda ang Storage Life nito pagkatapos sa Pamamahala ng Pananim.';
 
   @override
-  String get cropRequestCropTypeLabel => 'Uri ng Pananim *';
+  String get cropRequestCropTypeLabel => 'Uri ng Merkado';
 
   @override
-  String get cropRequestCropTypeHelper =>
-      'Iminungkahi ng magsasaka — kumpirmahin o baguhin bago aprubahan';
+  String get cropRequestCropTypeHelper => 'Pinili ng magsasaka';
 
   @override
   String get loanItemFailedTryAgain => 'Nabigo. Subukan ulit.';
@@ -5235,10 +5282,10 @@ class AppLocalizationsTl extends AppLocalizations {
   String get listingReviewTitle => 'Pagsusuri ng Listahan';
 
   @override
-  String get listingReviewFarmersAsking => 'Presyong Hiniling ng Magsasaka';
+  String get listingReviewFarmersAsking => 'Iminungkahing Presyo';
 
   @override
-  String get listingReviewMarketRefDA => 'Presyong tingi (DA)';
+  String get listingReviewMarketRefDA => 'Presyong Sanggunian';
 
   @override
   String get listingReviewNoMarketRef => 'Walang Reference Price';
@@ -5622,7 +5669,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get programMgmtUpdated => 'Na-update ang program';
 
   @override
-  String get programMgmtNewTitle => 'Bagong Program';
+  String get programMgmtNewTitle => 'Magdagdag ng Bagong Program';
 
   @override
   String get programMgmtEditTitle => 'I-edit ang Program';
@@ -6350,7 +6397,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get cdMovePin => 'Ilipat ang pin';
 
   @override
-  String get cdContactTitle => 'Kontak';
+  String get cdContactTitle => 'Numero ng Telepono';
 
   @override
   String get cdContactLabel => 'Numero ng telepono';
@@ -8613,6 +8660,11 @@ class AppLocalizationsTl extends AppLocalizations {
   }
 
   @override
+  String progTabRottenLost(int count) {
+    return 'Sira/Nawala ($count)';
+  }
+
+  @override
   String memTabSuccessful(int count) {
     return 'Matagumpay ($count)';
   }
@@ -9690,6 +9742,22 @@ class AppLocalizationsTl extends AppLocalizations {
   String get farmerDashLoanOverdueTitle => 'Overdue na bayad sa pautang';
 
   @override
+  String get farmerDashListingChangesTitle => 'Kailangang baguhin ang listing';
+
+  @override
+  String get farmerDashListingPriceUpdateTitle =>
+      'Kailangang i-update ang presyo';
+
+  @override
+  String farmerDashListingChangesSubtitle(String crop) {
+    return '$crop • I-update ang iyong listing';
+  }
+
+  @override
+  String get farmerDashLoadError =>
+      'Hindi ma-load ang dashboard. Hilahin pababa o pindutin ang Subukan Muli.';
+
+  @override
   String farmerDashLoanOverdueSubtitle(String ref, String amount) {
     return '$ref • ₱$amount na dapat bayaran';
   }
@@ -9710,7 +9778,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String farmerDashLoanDueSoonSubtitle(String ref, String amount, String date) {
-    return '$ref • ₱$amount sa $date (1st Saturday)';
+    return '$ref • ₱$amount sa $date (Unang Sabado)';
   }
 
   @override
@@ -9755,7 +9823,7 @@ class AppLocalizationsTl extends AppLocalizations {
   }
 
   @override
-  String get syncAllSynced => 'naipadala na ang lahat ng tala.';
+  String get syncAllSynced => 'Naipadala na ang lahat ng tala.';
 
   @override
   String syncLastSyncedAt(String time) {
@@ -9769,7 +9837,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get syncNowButton => 'Ipadala ngayon';
 
   @override
-  String get syncInProgress => 'Ipinapadala?';
+  String get syncInProgress => 'Ipinapadala...';
 
   @override
   String syncFailedHeading(int count) {
@@ -9801,7 +9869,7 @@ class AppLocalizationsTl extends AppLocalizations {
       'Walang internet. Naka-save dito ang mga tala at ipapadala kapag nakakonekta ka na.';
 
   @override
-  String get syncRetrySucceeded => 'naipadala ang tala.';
+  String get syncRetrySucceeded => 'Naipadala ang tala.';
 
   @override
   String get syncRetryStillFailing =>
@@ -9831,7 +9899,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get offlineSaveNotice =>
-      'Walang internet ka. Nakasave sa device na ito ang mga pagbabago at magpadala kapag nakakonekta ka muli.';
+      'Walang internet. Naka-save sa device na ito ang mga pagbabago at ipapadala kapag nakakonekta ka muli.';
 
   @override
   String offlineCachedNotice(String time) {
@@ -9843,7 +9911,7 @@ class AppLocalizationsTl extends AppLocalizations {
       'Kailangan ng koneksyon sa internet. Hindi ito maisasave sa device na ito.';
 
   @override
-  String get offlineStatusTitle => 'Walang internet ka';
+  String get offlineStatusTitle => 'Walang internet';
 
   @override
   String get notifGroupToday => 'Ngayon';
@@ -10274,6 +10342,18 @@ class AppLocalizationsTl extends AppLocalizations {
   @override
   String get adminLogListingRejected =>
       'Tinanggihan ang isang alok sa pamilihan.';
+
+  @override
+  String get adminLogProgramShareRecorded =>
+      'Naitala ang bayad sa revenue-share ng programa.';
+
+  @override
+  String get adminLogOfficerPermissionsUpdated =>
+      'Na-update ang mga pahintulot ng isang opisyal.';
+
+  @override
+  String get adminLogCapitalShareRatesSaved =>
+      'Na-update ang mga setting ng rate ng capital share.';
 
   @override
   String adminLogLoanItemUpdated(String price) {
@@ -11735,6 +11815,13 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get memberProfileFarmDetailsTitle => 'Detalye ng Sakahan';
+
+  @override
+  String get memberProfileAddressLabel => 'Label ng Address';
+
+  @override
+  String get farmLocationRequiredNote =>
+      'I-pin ang lokasyon ng iyong sakahan sa mapa';
 
   @override
   String get memberProfileCompleteAddress => 'Kumpletong Address';
@@ -14414,6 +14501,9 @@ class AppLocalizationsTl extends AppLocalizations {
   String get staffThingProgramProductPurchases => 'pagbili sa programa';
 
   @override
+  String get staffThingProgramSaleShares => 'bahagi ng kita sa programa';
+
+  @override
   String get staffThingProgramEnrollmentRequests =>
       'kahilingang sumali sa programa';
 
@@ -14906,10 +14996,10 @@ class AppLocalizationsTl extends AppLocalizations {
   String get lhFilterAll => 'Lahat';
 
   @override
-  String get lhFilterDecisions => 'Mga Desisyon';
+  String get lhFilterDecisions => 'Mga Pag-apruba';
 
   @override
-  String get lhFilterEdits => 'Mga Pag-edit';
+  String get lhFilterEdits => 'Mga Kahilingan sa Pag-edit';
 
   @override
   String get lhEmptyFilter => 'Walang tugma sa filter na ito.';
@@ -15489,7 +15579,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get enhRequestSentAnSPManagerWillAssistYou =>
-      'Naipadala ang kahilingan. Tutulungan ka ng tagapamahala ng SP3.';
+      'Naipadala ang kahilingan. Susuriin ng isang staff ng SP3 ang iyong kahilingan at tutulungan ka.';
 
   @override
   String get enhPleaseEnterYourUsernameOnTheLoginScreen =>
@@ -15903,7 +15993,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String enhCapitalShares(String p0) {
-    return 'Capital Share: ₱$p0';
+    return 'Sapi sa Puhunan: ₱$p0';
   }
 
   @override
@@ -16498,7 +16588,16 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get enhYouCanUseThisCropRightAwaySP =>
-      'Maaari mo nang gamitin ang pananim na ito. Susuriin ito ng SP3 at idaragdag sa opisyal na talaan.';
+      'Susuriin muna ng kooperatiba ang hiling bago ka makapagtala ng ani para sa pananim na ito.';
+
+  @override
+  String get enhPleaseEnterCropName => 'Ilagay ang pangalan ng pananim.';
+
+  @override
+  String get enhQuantityFieldLabel => 'Dami*';
+
+  @override
+  String get enhUnitFieldLabel => 'Yunit*';
 
   @override
   String get enhAddACropToGrow => 'Magdagdag ng itatanim';
@@ -16528,8 +16627,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get enhCropName => 'Pangalan ng pananim';
 
   @override
-  String get enhMarketTypeSPWillConfirm =>
-      'Uri ng merkado (kukumpirmahin ng SP3)';
+  String get enhMarketTypeSPWillConfirm => 'Uri ng Merkado';
 
   @override
   String get enhNoPhotoNeededForARequestOnceThe =>
@@ -17635,6 +17733,14 @@ class AppLocalizationsTl extends AppLocalizations {
       'Naibalik na ang iyong koneksyon sa internet. Maaari ka nang magpatuloy sa paggamit ng SAGANA.';
 
   @override
+  String get connectivityOfflinePending =>
+      'Offline ka. Kumonekta sa internet para tingnan ang status ng iyong aplikasyon, mga notification, o i-edit ang iyong mga detalye.';
+
+  @override
+  String get connectivityOnlinePending =>
+      'Naibalik ang iyong koneksyon sa internet. Updated na ang status ng iyong aplikasyon at mga detalye.';
+
+  @override
   String get connectivityScreenUnknown =>
       'Magbukas ng bahagi ng SAGANA para makita ang impormasyon nito.';
 
@@ -18158,10 +18264,10 @@ class AppLocalizationsTl extends AppLocalizations {
   String get pricePricingTypeLabel => 'Uri ng Presyo';
 
   @override
-  String get priceModeFixed => 'Fixed Price';
+  String get priceModeFixed => 'Takdang Presyo';
 
   @override
-  String get priceModeRange => 'Reference Price Range';
+  String get priceModeRange => 'Saklaw ng Gabay na Presyo';
 
   @override
   String get priceMinReferenceLabel => 'Pinakamababang Reference Price';
@@ -18181,7 +18287,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get priceMaxAboveMin => 'Dapat mas mataas kaysa sa pinakamababa';
 
   @override
-  String get cropMgmtShelfLifeLabel => 'Shelf Life *';
+  String get cropMgmtShelfLifeLabel => 'Itatagal (Shelf Life) *';
 
   @override
   String get cropMgmtShelfLifeHint => 'hal. 5';
@@ -18209,7 +18315,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get shelfDaysUnit => 'araw';
 
   @override
-  String get shelfLifeLabel => 'Shelf Life';
+  String get shelfLifeLabel => 'Itatagal (Shelf Life)';
 
   @override
   String shelfDaysCount(int days) {
@@ -18364,7 +18470,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get shelfRottenScope =>
-      'Sakop nito ang natitira mong ani, mga listing sa Pamilihan (kasama ang mga order na hindi pa naibibigay), mga bukas na alok sa kooperatiba, at hindi pa nabebentang DA-AMAD Market Linking. Mananatili ang mga order o delivery na naibigay na. Hindi apektado ang iba mong ani.';
+      'Sakop nito ang natitira mong ani, mga listing sa Pamilihan (kasama ang mga order na hindi pa naihahatid), at mga bukas na alok sa kooperatiba bago ihatid. Mananatili ang mga Naihatid (Delivered) o Nakumpleto (Completed) nang order at alok. Para sa DA-AMAD Market Linking, magsumite muna ng kahilingan sa pagkansela at hintayin ang pag-apruba ng staff bago ito itala bilang Bulok o Nawala. Hindi apektado ang iba mong ani.';
 
   @override
   String get shelfRottenNoteLabel => 'Tala (opsyonal)';
@@ -18554,13 +18660,13 @@ class AppLocalizationsTl extends AppLocalizations {
   String get farmerMgmtSortNewest => 'Pinakabagong Miyembro';
 
   @override
-  String get farmerMgmtSortCapital => 'Capital Contribution';
+  String get farmerMgmtSortCapital => 'Ambag sa Puhunan';
 
   @override
   String get priceTrendCropSearchHint => 'Pumili o mag-type ng pananim';
 
   @override
-  String get cropMgmtStorageLifeLabel => 'Storage Life';
+  String get cropMgmtStorageLifeLabel => 'Tagal sa Imbakan';
 
   @override
   String get cropMgmtStorageLifeHint => 'hal. 365';
@@ -18695,16 +18801,16 @@ class AppLocalizationsTl extends AppLocalizations {
   String get detailsSectionInfo => 'Mga Detalye';
 
   @override
-  String get detailsSectionStock => 'Stock';
+  String get detailsSectionStock => 'Imbak (Stock)';
 
   @override
   String get detailsItemType => 'Uri ng Item';
 
   @override
-  String get detailsUnit => 'Unit';
+  String get detailsUnit => 'Yunit';
 
   @override
-  String get detailsStatus => 'Status';
+  String get detailsStatus => 'Katayuan';
 
   @override
   String get detailsOnHand => 'Nasa Imbentaryo';
@@ -18713,7 +18819,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get detailsReserved => 'Nakareserba';
 
   @override
-  String get detailsAvailable => 'Available';
+  String get detailsAvailable => 'Mayroon';
 
   @override
   String get detailsReorder => 'Antas ng Muling Pag-order';
@@ -18754,7 +18860,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get detailsMarketType => 'Uri ng Pamilihan';
 
   @override
-  String get detailsReferencePrice => 'Reference Price';
+  String get detailsReferencePrice => 'Gabay na Presyo';
 
   @override
   String get detailsDescription => 'Paglalarawan';
@@ -18769,7 +18875,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get detailsBenefitFree => 'Libreng Pamamahagi';
 
   @override
-  String get detailsBenefitReturn => 'Harvest Return';
+  String get detailsBenefitReturn => 'Balik-Ani';
 
   @override
   String get detailsSeason => 'Taon ng Season';
@@ -18811,10 +18917,10 @@ class AppLocalizationsTl extends AppLocalizations {
   String get detailsPriceType => 'Uri ng Presyo';
 
   @override
-  String get detailsPriceFixed => 'Fixed Price';
+  String get detailsPriceFixed => 'Takdang Presyo';
 
   @override
-  String get detailsPriceRange => 'Reference Price Range';
+  String get detailsPriceRange => 'Saklaw ng Gabay na Presyo';
 
   @override
   String get detailsPreviousPrice => 'Nakaraang Presyo';
@@ -19065,13 +19171,13 @@ class AppLocalizationsTl extends AppLocalizations {
   String get harvDetSectionHarvest => 'Ani';
 
   @override
-  String get harvDetSectionRoster => 'Crop Roster';
+  String get harvDetSectionRoster => 'Listahan ng Pananim';
 
   @override
   String get harvDetSectionStock => 'Stock (Imbentaryo)';
 
   @override
-  String get harvDetSectionShelf => 'Shelf Life';
+  String get harvDetSectionShelf => 'Itatagal (Shelf Life)';
 
   @override
   String get harvDetSource => 'Pinagmulan';
@@ -19117,7 +19223,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get harvDetStockHistoryButton => 'Tingnan ang Kasaysayan ng Stock';
 
   @override
-  String get harvDetShelfDuration => 'Shelf life';
+  String get harvDetShelfDuration => 'Itatagal';
 
   @override
   String get harvDetShelfNotSet => 'Hindi pa naitakda';
@@ -19508,7 +19614,7 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String loanCapFarmerShare(String amount) {
-    return 'Capital Share: ₱$amount';
+    return 'Sapi sa Puhunan: ₱$amount';
   }
 
   @override
@@ -19602,7 +19708,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get supportLblYou => 'Ikaw';
 
   @override
-  String get supportLblManager => 'Manager';
+  String get supportLblManager => 'Tagapamahala';
 
   @override
   String get supportLblOfficers => 'Mga Officer';
@@ -19620,7 +19726,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get supportLblFarmer => 'Magsasaka';
 
   @override
-  String get supportLblOfficer => 'Officer';
+  String get supportLblOfficer => 'Opisyal';
 
   @override
   String get aboutSaganaTagline =>
@@ -19745,7 +19851,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get coopFactTypeLabel => 'Uri';
 
   @override
-  String get coopFactTypeValue => 'Micro cooperative';
+  String get coopFactTypeValue => 'Maliit na kooperatiba';
 
   @override
   String get coopPurposeTitle => 'Ang aming layunin';
@@ -19762,13 +19868,13 @@ class AppLocalizationsTl extends AppLocalizations {
       'May tatlong negosyo ang kooperatiba. Ang mga miyembro ay pangunahing nagtatanim ng mani, luya, saging, palay, at copra, at may mga programa rin ang kooperatiba para sa mga miyembro, tulad ng pamamahagi ng binhing mani para sa susunod na taniman.';
 
   @override
-  String get coopWorkBiz1 => 'Copra Buy and Sell';
+  String get coopWorkBiz1 => 'Pagbili at Pagbenta ng Kopra';
 
   @override
-  String get coopWorkBiz2 => 'Peanut Cookies Production';
+  String get coopWorkBiz2 => 'Paggawa ng Peanut Cookies';
 
   @override
-  String get coopWorkBiz3 => 'Rice and Feeds Retailing';
+  String get coopWorkBiz3 => 'Pagbebenta ng Bigas at Pakain';
 
   @override
   String get coopMembershipTitle => 'Pagiging miyembro';
@@ -21040,4 +21146,281 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get snReferencePriceUpdated => 'Na-update ang Reference Price';
+
+  @override
+  String get authErrSurname => 'Maglagay ng wastong apelyido.';
+
+  @override
+  String get authErrFirstName => 'Maglagay ng wastong pangalan.';
+
+  @override
+  String get authErrMiddleInitial => 'Isang letra lang ang middle initial.';
+
+  @override
+  String get authErrSuffix => 'Pumili ng wastong suffix.';
+
+  @override
+  String get authErrUsernameFormat =>
+      'Ang username ay dapat 3 hanggang 30 karakter: mga letra, numero, tuldok, underscore, o gitling.';
+
+  @override
+  String get authErrNotAuthenticated => 'Hindi ka naka-sign in.';
+
+  @override
+  String authReasonPrefix(String reason) {
+    return ' Dahilan: $reason';
+  }
+
+  @override
+  String authErrSuspended(String reason) {
+    return 'Sinuspinde ng SP3 Manager ang account mo.$reason Makipag-ugnayan sa kooperatiba para sa tulong.';
+  }
+
+  @override
+  String authErrRejected(String reason) {
+    return 'Hindi naaprubahan ang aplikasyon mo sa pagiging miyembro.$reason Buksan ang app para suriin at ipasa muli.';
+  }
+
+  @override
+  String get authErrDraft =>
+      'Tapusin at ipasa muna ang aplikasyon mo. Buksan ang app at pindutin ang \"Ipasa ang Aplikasyon\".';
+
+  @override
+  String get authErrPendingAck =>
+      'Buksan ang app at pindutin ang \"Magpatuloy\" para ma-activate ang iyong farmer access.';
+
+  @override
+  String get authErrPending =>
+      'Naghihintay pa ng pag-apruba ang pagiging miyembro mo. Magagamit ito kapag naaprubahan na ng SP3 Manager.';
+
+  @override
+  String get appStepFarmInfo => 'Impormasyon sa Bukid';
+
+  @override
+  String get appStepDocuments => 'Mag-upload ng Dokumento';
+
+  @override
+  String get appStepAgreement => 'Kasunduan sa Pagsapi';
+
+  @override
+  String get appFarmNameLabel => 'Pangalan ng Bukid *';
+
+  @override
+  String get appFarmNameHint => 'hal. Bukid ni Dela Cruz';
+
+  @override
+  String get appFarmAddressTitle => 'Address ng Bukid';
+
+  @override
+  String get appFarmLandAreaLabel => 'Laki ng Lupa (hektarya) *';
+
+  @override
+  String get appFarmYearsLabel => 'Bilang ng Taon sa Pagsasaka *';
+
+  @override
+  String get appFarmOwnershipLabel => 'Pagmamay-ari ng Lupa *';
+
+  @override
+  String get appFarmOwnershipHint => 'Pumili ng pagmamay-ari';
+
+  @override
+  String get appPrimaryCropsLabel => 'Pangunahing Pananim';
+
+  @override
+  String get appPrimaryCropsSelectHint => 'Pumili ng pangunahing pananim';
+
+  @override
+  String get appFarmBasicInfoTitle => 'Pangunahing Impormasyon';
+
+  @override
+  String get appFarmStreetLabel => 'Kalye / Sitio / Purok *';
+
+  @override
+  String get appFarmHouseNoLabel => 'Numero ng Bahay / Lote *';
+
+  @override
+  String get appPrimaryCropsHint =>
+      'Lalabas sa itaas na may tsek ang napiling pananim.';
+
+  @override
+  String get appPrimaryCropsEmpty => 'Wala pang pananim sa Crop Management.';
+
+  @override
+  String get appFarmInvalidNumber => 'Maglagay ng wastong numero';
+
+  @override
+  String get appDocResidencyTitle =>
+      'Patunay ng Paninirahan sa Barangay Payanas *';
+
+  @override
+  String get appDocResidencySub =>
+      'Barangay certificate, bill, o dokumento ng paninirahan (PDF, Word, o Larawan)';
+
+  @override
+  String get appDocFarmingTitle => 'Patunay ng Pagsasaka *';
+
+  @override
+  String get appDocFarmingSub =>
+      'Dokumentong nagpapatunay ng pagsasaka (PDF, Word, o Larawan)';
+
+  @override
+  String get appDocValidIdTitle => 'Larawan ng Valid ID *';
+
+  @override
+  String get appDocValidIdSub =>
+      'Malinaw na larawan o scan ng valid ID (PDF, Word, o Larawan)';
+
+  @override
+  String get appDocUploadBtn => 'Mag-upload';
+
+  @override
+  String get appDocReplaceBtn => 'Palitan';
+
+  @override
+  String get appDocPreviewBtn => 'Tingnan';
+
+  @override
+  String get appDocMissingError =>
+      'Mag-upload ng lahat ng tatlong kailangang dokumento.';
+
+  @override
+  String get docUploadReadFailed => 'Hindi mabasa ang napiling file.';
+
+  @override
+  String get docUploadTooLarge => 'Ang file ay dapat 10 MB o mas maliit.';
+
+  @override
+  String get docUploadUnsupportedType =>
+      'Pumili ng PDF, Word (.doc/.docx), o larawan.';
+
+  @override
+  String get appAgreeBylaws =>
+      'Sumasang-ayon akong sundin ang mga By-Laws ng kooperatiba at mga patakaran ng SP3 Agriculture Cooperative.';
+
+  @override
+  String get appAgreeOrientation =>
+      'Kinukumpirma kong nakadalo na ako o dadalo sa kinakailangang pre-membership orientation.';
+
+  @override
+  String get appAgreementRequiredError =>
+      'Lagyan ng tsek ang tatlong kasunduan para magpatuloy.';
+
+  @override
+  String get appCapitalFeeTitle => 'Paunang Capital Share at Bayad sa Pagsapi';
+
+  @override
+  String get appCapitalFeeBody =>
+      'Nauunawaan kong kinakailangan ang ₱100 na buwanang kontribusyon bilang bahagi ng aking Initial Capital Share at Membership Fee, at sumasang-ayon akong personal itong bayaran sa opisina ng SP3 Cooperative. Nauunawaan kong hindi tinatanggap ang online na pagbabayad.';
+
+  @override
+  String get appSummaryDocuments => 'Mga Na-upload na Dokumento';
+
+  @override
+  String get appSummaryAgreement => 'Kasunduan sa Pagsapi';
+
+  @override
+  String get appSummaryAgreed => 'Nakumpirma';
+
+  @override
+  String get appSummaryCropsNone => 'Walang napili';
+
+  @override
+  String get appEditApplicationTitle => 'I-update ang Aplikasyon';
+
+  @override
+  String get appOfficerPendingNote =>
+      'Ipinasa ng Opisyal — naghihintay ng pag-apruba ng Manager.';
+
+  @override
+  String get appManagerAutoApproveNote =>
+      'Ginawa ng Manager — awtomatikong aprubado.';
+
+  @override
+  String get pendingOfflineHomeBody =>
+      'Kumonekta sa internet upang makita ang status at detalye ng iyong aplikasyon.';
+
+  @override
+  String get pendingOfflineNotificationsBody =>
+      'Kumonekta sa internet upang ma-load ang iyong mga abiso.';
+
+  @override
+  String get pendingOfflineProfileBody =>
+      'Kumonekta sa internet upang makita ang iyong profile at impormasyon ng sakahan.';
+
+  @override
+  String get farmerDocumentsTitle => 'Mga Dokumento ng Magsasaka';
+
+  @override
+  String get farmerDocumentsEmpty =>
+      'Walang na-upload na sumusuportang dokumento para sa magsasakang ito.';
+
+  @override
+  String get farmerDocumentsSubtitle =>
+      'Mga sumusuportang dokumento na isinumite sa pagpaparehistro ng kasapi.';
+
+  @override
+  String get farmerDocumentsMissing => 'Hindi na-upload';
+
+  @override
+  String get monthlyReversePayment => 'I-reverse ang Bayad';
+
+  @override
+  String get monthlyReversePaymentConfirm => 'Kumpirmahin ang Reversal';
+
+  @override
+  String get monthlyReversePaymentReasonLabel => 'Dahilan ng pag-reverse';
+
+  @override
+  String get monthlyReversePaymentReasonHint =>
+      'Ipaliwanag kung bakit ire-reverse ang bayad na ito (hindi bababa sa 3 letra).';
+
+  @override
+  String get monthlyReversePaymentAmountLabel => 'Halagang ire-reverse';
+
+  @override
+  String get monthlyPaymentReversed => 'Na-reverse ang bayad.';
+
+  @override
+  String get monthlyReversedTag => 'Na-reverse';
+
+  @override
+  String get monthlyReversalRecordTag => 'Reversal';
+
+  @override
+  String monthlyReversedBy(String name) {
+    return 'Ni-reverse ni $name';
+  }
+
+  @override
+  String get priceDuplicateEntryTitle => 'Mayroon Nang Entry';
+
+  @override
+  String priceDuplicateEntryBody(String crop, String unit) {
+    return 'Mayroon nang price entry para sa $crop ($unit). I-edit na lang ang kasalukuyang entry para baguhin ang uri ng presyo, halaga, o yunit.';
+  }
+
+  @override
+  String buyerCartPriceUpdated(String items) {
+    return 'Na-update ang presyo ng $items ayon sa pinakabagong presyo ng listing.';
+  }
+
+  @override
+  String priceSignificantIncreaseWarning(
+    String percent,
+    String current,
+    String proposed,
+    String unit,
+  ) {
+    return 'Malaking pagtaas (+$percent%): Kasalukuyan ₱$current/$unit → Bago ₱$proposed/$unit. Pakisuri bago i-update.';
+  }
+
+  @override
+  String priceSignificantDecreaseWarning(
+    String percent,
+    String current,
+    String proposed,
+    String unit,
+  ) {
+    return 'Malaking pagbaba (-$percent%): Kasalukuyan ₱$current/$unit → Bago ₱$proposed/$unit. Pakisuri bago i-update.';
+  }
 }

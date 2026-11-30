@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
+import '../../../core/utils/app_error_message.dart';
 import '../../../data/models/buyer_address_model.dart';
 import '../../../data/repositories/buyer_address_repository.dart';
+import '../../../data/services/hive_service.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/shared_widgets.dart';
@@ -33,14 +36,32 @@ class _MyAddressesScreenState extends State<MyAddressesScreen> {
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
   List<BuyerAddressModel> _addresses = [];
+  StreamSubscription<bool>? _connectivitySub;
+
+  String _offlineMessage(AppLocalizations l10n) {
+    try {
+      return HiveService.getUserRole() == 'farmer'
+          ? l10n.offlineFarmerBody
+          : l10n.offlineBuyerBody;
+    } catch (_) {
+      return l10n.offlineBuyerBody;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
     _load();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -62,31 +83,40 @@ class _MyAddressesScreenState extends State<MyAddressesScreen> {
   }
 
   Future<void> _setDefault(BuyerAddressModel address) async {
+    final l10n = AppLocalizations.of(context);
     if (!_isOnline) {
-      AppToast.show(context, AppLocalizations.of(context).offlineBuyerBody);
+      AppToast.show(context, _offlineMessage(l10n));
       return;
     }
-    await _repo.setDefaultAddress(address.id);
-    _load();
+    try {
+      await _repo.setDefaultAddress(address.id);
+      if (mounted) _load();
+    } catch (e) {
+      if (mounted) AppToast.show(context, friendlyError(l10n, e), isError: true);
+    }
   }
 
   Future<void> _delete(BuyerAddressModel address) async {
     final l10n = AppLocalizations.of(context);
+    if (!_isOnline) {
+      AppToast.show(context, _offlineMessage(l10n));
+      return;
+    }
     final confirmed = await AppDialog.show<bool>(
       context: context,
       child: _DeleteAddressConfirmDialog(label: address.label),
     );
     if (confirmed != true || !mounted) return;
-    if (!_isOnline) {
-      AppToast.show(context, AppLocalizations.of(context).offlineBuyerBody);
-      return;
+    try {
+      await _repo.deleteAddress(address.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.buyerAddressDeleted)));
+      _load();
+    } catch (e) {
+      if (mounted) AppToast.show(context, friendlyError(l10n, e), isError: true);
     }
-    await _repo.deleteAddress(address.id);
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.buyerAddressDeleted)));
-    _load();
   }
 
   @override
@@ -118,7 +148,7 @@ class _MyAddressesScreenState extends State<MyAddressesScreen> {
           CachedDataNotice(
             screen: 'buyer_addresses',
             isOnline: _isOnline,
-            offlineMessage: l10n.offlineBuyerBody,
+            offlineMessage: _offlineMessage(l10n),
           ),
           Expanded(
             child: _isLoading

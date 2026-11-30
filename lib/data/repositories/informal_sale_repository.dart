@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/inventory_batch_model.dart';
+import '../services/app_event_service.dart';
 
 class InformalSaleRepository {
   final SupabaseClient _client = Supabase.instance.client;
@@ -19,5 +20,6 @@ class InformalSaleRepository {
       'p_amount': amount,
       'p_notes': notes,
     });
+    AppEventService.instance.notify();
   }
 }

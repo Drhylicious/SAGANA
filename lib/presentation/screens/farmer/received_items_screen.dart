@@ -263,6 +263,12 @@ class _ReceivedItemsScreenState extends State<ReceivedItemsScreen> {
                   decoration: InputDecoration(
                     hintText: l10n.receivedItemsSearchHint,
                     prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: _searchController.clear,
+                          ),
                   ),
                 ),
               ),
@@ -315,10 +321,12 @@ class _ReceivedItemsScreenState extends State<ReceivedItemsScreen> {
 // Shared pieces
 // ─────────────────────────────────────────────────────────────────────────────
 
-BoxDecoration _cardDecoration() => BoxDecoration(
-  color: Colors.white,
+BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
+  color: Theme.of(context).colorScheme.surface,
   borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-  border: Border.all(color: AppConstants.outline.withValues(alpha: 0.10)),
+  border: Border.all(
+    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.14),
+  ),
   boxShadow: [
     BoxShadow(
       color: const Color(0xFF455A64).withValues(alpha: 0.06),
@@ -418,7 +426,7 @@ class _ItemCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: _cardDecoration(),
+        decoration: _cardDecoration(context),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -449,7 +457,9 @@ class _ItemCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${entry.programName} • ${formatDate(entry.distributedAt!)}',
+                    entry.distributedAt != null
+                        ? '${entry.programName} • ${formatDate(entry.distributedAt!)}'
+                        : entry.programName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
@@ -518,7 +528,8 @@ class _ItemDetailsSheet extends StatelessWidget {
         l10n.receivedItemsDetailArrangement,
         l10n.receivedItemsBenefitFree,
       ),
-      (l10n.receivedItemsReceived, formatDate(entry.distributedAt!)),
+      if (entry.distributedAt != null)
+        (l10n.receivedItemsReceived, formatDate(entry.distributedAt!)),
     ];
 
     return ManagementModalShell(

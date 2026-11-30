@@ -1,5 +1,7 @@
+import 'dart:async';
 import '../../../core/l10n/localized_labels.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -42,6 +44,7 @@ class _FarmerTransactionHistoryScreenState
   String _searchQuery = '';
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   static const _sellingTypes = [
     'offer_to_cooperative',
@@ -53,22 +56,19 @@ class _FarmerTransactionHistoryScreenState
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _searchController.addListener(_onSearchChanged);
     _loadData();
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -120,7 +120,7 @@ class _FarmerTransactionHistoryScreenState
               children: [
                 Column(
                   children: [
-                    const TopBarSpacer(height: 72),
+                    const TopBarSpacer(height: 64),
                     // The crop image lookup runs first on every load, so it
                     // stands in for the whole history's cache state.
                     CachedDataNotice(
@@ -218,35 +218,46 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      style: GoogleFonts.inter(
-        fontSize: 14,
-        color: Theme.of(context).colorScheme.onSurface,
-      ),
-      decoration: InputDecoration(
-        hintText: AppLocalizations.of(context).txnSearchHint,
-        hintStyle: GoogleFonts.inter(
-          fontSize: 14,
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.60),
-        ),
-        prefixIcon: Icon(
-          Icons.search_rounded,
-          color: Theme.of(context).colorScheme.outline,
-        ),
-        filled: true,
-        fillColor: context.saganaColors.cardBackground,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-          borderSide: BorderSide(
-            color: Theme.of(
-              context,
-            ).colorScheme.outline.withValues(alpha: 0.20),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        return TextField(
+          controller: controller,
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-          borderSide: BorderSide(
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).txnSearchHint,
+            hintStyle: GoogleFonts.inter(
+              fontSize: 14,
+              color: Theme.of(
+                context,
+              ).colorScheme.outline.withValues(alpha: 0.60),
+            ),
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+            suffixIcon: value.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: controller.clear,
+                  ),
+            filled: true,
+            fillColor: context.saganaColors.cardBackground,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              borderSide: BorderSide(
+                color: Theme.of(
+                  context,
+                ).colorScheme.outline.withValues(alpha: 0.20),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              borderSide: BorderSide(
             color: Theme.of(
               context,
             ).colorScheme.outline.withValues(alpha: 0.20),
@@ -261,6 +272,8 @@ class _SearchBar extends StatelessWidget {
           vertical: 14,
         ),
       ),
+        );
+      },
     );
   }
 }

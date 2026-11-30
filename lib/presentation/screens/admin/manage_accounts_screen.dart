@@ -9,6 +9,7 @@ import '../../../data/repositories/account_management_repository.dart';
 import '../../widgets/account_card.dart';
 import '../../widgets/cooperative_id_card.dart';
 import '../../../data/services/staff_permission_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 import '../../widgets/view_only_banner.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/temp_password_dialog.dart';
@@ -38,18 +39,36 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen>
   void initState() {
     super.initState();
     AppTheme.applySystemOverlay(context);
-    // 'officer' opens the Management tab (the route name is unchanged).
-    final initialIndex = widget.initialTab == 'officer' ? 1 : 0;
+    // 'officer' and 'admin' both open the Management tab.
+    final initialIndex = widget.initialTab == 'requests'
+        ? 2
+        : (widget.initialTab == 'officer' || widget.initialTab == 'admin')
+        ? 1
+        : 0;
     _tabController = TabController(
       length: 3,
       vsync: this,
       initialIndex: initialIndex,
     );
     _loadAccounts();
+    _watcher = TableChangeWatcher(
+      tables: const ['password_reset_requests'],
+      onChange: _refreshRequests,
+    )..start();
+  }
+
+  TableChangeWatcher? _watcher;
+
+  Future<void> _refreshRequests() async {
+    try {
+      final requests = await _repo.fetchPendingPasswordRequests();
+      if (mounted) setState(() => _requests = requests);
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    _watcher?.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -134,9 +153,35 @@ class _ManageAccountsScreenState extends State<ManageAccountsScreen>
                 Tab(text: l10n.manageAccountsFarmersTab),
                 Tab(text: l10n.manageAccountsManagementTab),
                 Tab(
-                  text: _requests.isEmpty
-                      ? l10n.manageAccountsRequestsTab
-                      : l10n.manageAccountsRequestsTabCount(_requests.length),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Text(
+                          _requests.isEmpty
+                              ? l10n.manageAccountsRequestsTab
+                              : l10n.manageAccountsRequestsTabCount(
+                                  _requests.length,
+                                ),
+                        ),
+                      ),
+                      if (_requests.isNotEmpty)
+                        Positioned(
+                          top: -2,
+                          right: -2,
+                          child: Container(
+                            key: const ValueKey('requests-tab-dot'),
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppConstants.errorRed,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -246,26 +291,36 @@ class _PasswordRequestsList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final header = Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            l10n.manageAccountsRequestsHeader,
-            style: GoogleFonts.poppins(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: cs.onSurface,
+          Icon(Icons.lock_reset_rounded, size: 18, color: cs.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.manageAccountsRequestsHeader,
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: cs.onSurface,
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.manageAccountsRequestsHint,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              height: 1.45,
-              color: cs.onSurfaceVariant,
+          if (requests.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: cs.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+              ),
+              child: Text(
+                '${requests.length}',
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: cs.primary,
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -361,18 +416,9 @@ class _PasswordRequestsList extends StatelessWidget {
                             ],
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 2),
                         Text(
-                          request.username,
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            height: 1.35,
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          l10n.manageAccountsRequestedOn(requested),
+                          '@${request.username}',
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             height: 1.35,
@@ -384,19 +430,41 @@ class _PasswordRequestsList extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton(
-                  onPressed: () => onResolve(request),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppConstants.primaryGreen,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+              const SizedBox(height: 10),
+              Divider(
+                height: 1,
+                color: cs.outline.withValues(alpha: 0.10),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 14,
+                    color: cs.onSurfaceVariant,
                   ),
-                  child: Text(l10n.manageAccountsResolveAction),
-                ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.manageAccountsRequestedOn(requested),
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: () => onResolve(request),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppConstants.primaryGreen,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    child: Text(l10n.manageAccountsResolveAction),
+                  ),
+                ],
               ),
             ],
           ),

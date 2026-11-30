@@ -1,10 +1,10 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../core/l10n/localized_labels.dart';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/sagana_colors.dart';
+import '../../core/utils/quantity_utils.dart';
 import '../../data/models/analytics_model.dart';
 
 /// Shared bar chart, extracted from farmer_analytics_screen.dart's private
@@ -26,24 +26,14 @@ class TopHarvestedCropsChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final sagana = context.saganaColors;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: sagana.glassBackground,
-            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-            border: Border.all(color: sagana.glassBorder),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF455A64).withValues(alpha: 0.05),
-                blurRadius: 10,
-              ),
-            ],
-          ),
-          child: Column(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: sagana.cardBackground,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: cs.outline.withValues(alpha: 0.24)),
+      ),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -69,7 +59,7 @@ class TopHarvestedCropsChart extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             Text(
-                              c.volumeKg.toStringAsFixed(0),
+                              formatQuantityGrouped(c.volumeKg),
                               style: GoogleFonts.inter(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w600,
@@ -129,8 +119,6 @@ class TopHarvestedCropsChart extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }

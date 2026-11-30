@@ -96,7 +96,7 @@ class AppTheme {
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppConstants.primaryGreen;
+            return colorScheme.primary;
           }
           return colorScheme.outline.withValues(alpha: 0.3);
         }),
@@ -150,7 +150,7 @@ class AppTheme {
   static const ColorScheme _darkColorScheme = ColorScheme(
     brightness: Brightness.dark,
     primary: AppConstants.lightGreen,
-    onPrimary: AppConstants.primaryGreen,
+    onPrimary: AppConstants.white,
     primaryContainer: Color(0xFF1B5E20),
     onPrimaryContainer: AppConstants.onPrimaryContainer,
     secondary: AppConstants.amber,

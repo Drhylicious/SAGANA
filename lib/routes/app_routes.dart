@@ -82,6 +82,7 @@ class AppRoutes {
   static const String supplyChain = '/admin/supply-chain';
   static const String farmerManagement = '/admin/farmers';
   static const String farmerDetails = '/admin/farmers/details';
+  static const String farmerDocuments = '/admin/farmers/documents';
   static const String farmerHarvestHistory = '/admin/farmers/harvest-history';
   // A Farmer's full Loan History / Payment History as the Manager / Officer sees it
   // (the Farmer's own screens, read-only; the Farmer's id travels as the extra).
@@ -113,6 +114,7 @@ class AppRoutes {
   static const String operationalReports = '/admin/reports';
   static const String adminAnalytics = '/admin/analytics';
   static const String exportCenter = '/admin/export';
+  static const String reportHistory = '/admin/reports/history';
   static const String capitalShareSettings = '/admin/reports/contributions/settings';
   static const String adminProfile = '/admin/profile';
   static const String adminSettings = '/admin/profile/settings';
@@ -156,8 +158,6 @@ class AppRoutes {
       '/admin/programs/enrollment-requests';
   static const String programMembers = '/admin/programs/members';
   static const String programProducts = '/admin/programs/products';
-  static const String requestAssistance = '/farmer/profile/programs/request-assistance';
-  static const String assistanceRequests = '/admin/loans/assistance';
   static const String loanItemManagement = '/admin/loan-items';
   static const String adminCalendar = '/admin/calendar';
   static const String broadcastHistory = '/admin/broadcast-history';

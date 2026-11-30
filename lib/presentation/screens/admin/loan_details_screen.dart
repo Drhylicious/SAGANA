@@ -1,6 +1,5 @@
 import '../../widgets/view_only_banner.dart';
 import '../../../data/services/staff_permission_service.dart';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -850,30 +849,25 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
 
   Widget _buildBottomBar(BuildContext context, AppLocalizations l10n) {
     final sagana = context.saganaColors;
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.of(context).padding.bottom + 12,
-          ),
-          decoration: BoxDecoration(
-            color: sagana.glassBackground,
-            border: Border(top: BorderSide(color: sagana.glassBorder)),
-          ),
-          child: PrimaryButton(
-            label: l10n.loanDashActionRecordPayment,
-            onPressed: () {
-              if (!requireManage(context, StaffModule.loans)) return;
-              context
-                  .push(AppRoutes.recordPayment, extra: widget.loanId)
-                  .then((_) => _load());
-            },
-          ),
-        ),
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        MediaQuery.of(context).padding.bottom + 12,
+      ),
+      decoration: BoxDecoration(
+        color: sagana.cardBackground.withValues(alpha: 0.96),
+        border: Border(top: BorderSide(color: sagana.glassBorder)),
+      ),
+      child: PrimaryButton(
+        label: l10n.loanDashActionRecordPayment,
+        onPressed: () {
+          if (!requireManage(context, StaffModule.loans)) return;
+          context
+              .push(AppRoutes.recordPayment, extra: widget.loanId)
+              .then((_) => _load());
+        },
       ),
     );
   }

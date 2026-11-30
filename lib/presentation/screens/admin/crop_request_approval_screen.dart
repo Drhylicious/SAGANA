@@ -1,23 +1,23 @@
-import '../../widgets/view_only_banner.dart';
-import '../../../data/services/staff_permission_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../core/utils/app_error_message.dart';
-import '../../widgets/app_dropdown_field.dart';
-import '../../widgets/app_toast.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/localized_labels.dart';
 import '../../../core/theme/sagana_colors.dart';
+import '../../../core/utils/app_error_message.dart';
+import '../../../data/models/admin_log_message.dart';
 import '../../../data/repositories/admin_activity_repository.dart';
+import '../../../data/services/market_types_service.dart';
+import '../../../data/services/staff_permission_service.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/management_modal.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sub_page_top_bar.dart';
-import '../../../data/models/admin_log_message.dart';
-import '../../../data/services/market_types_service.dart';
-import '../../../core/l10n/localized_labels.dart';
+import '../../widgets/view_only_banner.dart';
 
 // ─── Model ─────────────────────────────────────────────────────────────────
 
@@ -33,7 +33,6 @@ class CropRequestItem {
   /// shelf life on approval. Null for a request made before this was asked.
   final int? shelfLifeDays;
   final String status;
-  final String? adminNotes;
   final DateTime createdAt;
   final DateTime? reviewedAt;
 
@@ -46,7 +45,6 @@ class CropRequestItem {
     required this.cropType,
     this.shelfLifeDays,
     required this.status,
-    this.adminNotes,
     required this.createdAt,
     this.reviewedAt,
   });
@@ -60,14 +58,12 @@ class _CropRequestRepository {
   Future<List<CropRequestItem>> fetchByStatus(String status) async {
     try {
       const columns =
-          'id, farmer_id, requested_name, category, crop_type, status, admin_notes, created_at, reviewed_at';
+          'id, farmer_id, requested_name, category, crop_type, status, created_at, reviewed_at';
       Future<List<Map<String, dynamic>>> read(String cols) => _client
           .from('crop_requests')
           .select(cols)
           .eq('status', status)
           .order('created_at', ascending: status == 'pending');
-      // With the Farmer's shelf-life figure; without it on a database that
-      // does not have the column yet.
       List<Map<String, dynamic>> rows;
       try {
         rows = await read('$columns, shelf_life_days');
@@ -103,7 +99,6 @@ class _CropRequestRepository {
           cropType: r['crop_type'] as String? ?? '',
           shelfLifeDays: (r['shelf_life_days'] as num?)?.toInt(),
           status: r['status'] as String,
-          adminNotes: r['admin_notes'] as String?,
           createdAt: DateTime.parse(r['created_at'] as String),
           reviewedAt: r['reviewed_at'] != null
               ? DateTime.tryParse(r['reviewed_at'] as String)
@@ -115,29 +110,21 @@ class _CropRequestRepository {
     }
   }
 
-  Future<bool> approve(
-    String requestId, {
-    String? notes,
-    required String cropType,
-  }) async {
+  Future<Object?> approve(String requestId, {required String cropType}) async {
     try {
       await _client.rpc(
         'approve_crop_request',
         params: {
           'p_request_id': requestId,
-          if (notes != null && notes.isNotEmpty) 'p_admin_notes': notes,
           'p_crop_type': cropType,
         },
       );
-      return true;
-    } catch (_) {
-      return false;
+      return null;
+    } catch (e) {
+      return e;
     }
   }
 
-  /// Saves the shelf life the Manager confirmed for a pending request; it
-  /// becomes the crop's shelf life on approval. Returns the error on failure,
-  /// null on success.
   Future<Object?> setShelfLife(String requestId, int days) async {
     try {
       await _client.rpc(
@@ -147,36 +134,6 @@ class _CropRequestRepository {
       return null;
     } catch (e) {
       return e;
-    }
-  }
-
-  /// Saves the Storage Life the Manager set for a pending request; it becomes
-  /// the crop's Storage Life on approval. Returns the error on failure, null on
-  /// success. A database that does not have the function yet is not treated
-  /// as a failure: the approval then goes ahead as it did before.
-  Future<Object?> setStorageLife(String requestId, int days) async {
-    try {
-      await _client.rpc(
-        'set_crop_request_storage_life',
-        params: {'p_request_id': requestId, 'p_days': days},
-      );
-      return null;
-    } on PostgrestException catch (e) {
-      return e.code == 'PGRST202' ? null : e;
-    } catch (e) {
-      return e;
-    }
-  }
-
-  Future<bool> reject(String requestId, String notes) async {
-    try {
-      await _client.rpc(
-        'reject_crop_request',
-        params: {'p_request_id': requestId, 'p_admin_notes': notes},
-      );
-      return true;
-    } catch (_) {
-      return false;
     }
   }
 }
@@ -200,7 +157,7 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
 
   bool _isLoading = true;
   List<CropRequestItem> _pending = [];
-  List<CropRequestItem> _reviewed = [];
+  List<CropRequestItem> _approved = [];
 
   @override
   void initState() {
@@ -221,11 +178,10 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
       _repo.fetchByStatus('pending'),
       _repo.fetchByStatus('approved'),
     ]);
-    final rejected = await _repo.fetchByStatus('rejected');
     if (!mounted) return;
     setState(() {
       _pending = results[0];
-      _reviewed = [...results[1], ...rejected]
+      _approved = results[1]
         ..sort(
           (a, b) => (b.reviewedAt ?? b.createdAt).compareTo(
             a.reviewedAt ?? a.createdAt,
@@ -238,25 +194,17 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
   void _showReviewModal(CropRequestItem item) {
     if (!requireManage(context, StaffModule.dashboard)) return;
     final l10n = AppLocalizations.of(context);
-    final notesCtrl = TextEditingController();
-    // The Farmer's shelf-life figure, for the Manager to confirm or correct.
-    // Required: a crop is not approved without a shelf life.
-    final shelfCtrl = TextEditingController(
-      text: item.shelfLifeDays?.toString() ?? '',
-    );
-    String? shelfError;
-    // Storage Life of the crop's planting materials: set by the Manager here,
-    // never asked from the Farmer. Required as well.
-    final storageCtrl = TextEditingController();
-    String? storageError;
-    // The farmer's suggested market type if it is still a valid option,
-    // otherwise the default one; the Manager confirms or changes it.
     final validCodes = MarketTypes.instance.activeTypes
         .map((t) => t.code)
         .toList();
-    String selectedCropType = validCodes.contains(item.cropType)
+    final effectiveCropType = validCodes.contains(item.cropType)
         ? item.cropType
         : (MarketTypes.instance.defaultCode ?? item.cropType);
+
+    // Only needed for legacy requests that did not carry a shelf life.
+    final needsShelfInput = item.shelfLifeDays == null;
+    final shelfCtrl = TextEditingController();
+    String? shelfError;
     bool isSaving = false;
 
     showManagementModal(
@@ -264,18 +212,11 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setSheet) {
-            Future<void> respond(bool approve) async {
-              if (!approve && notesCtrl.text.trim().isEmpty) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(
-                    content: Text(l10n.cropRequestProvideReason),
-                    backgroundColor: AppConstants.errorRed,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-                return;
-              }
-              if (approve) {
+            final cs = Theme.of(ctx).colorScheme;
+            final marketColor = MarketTypeDisplay.color(ctx, effectiveCropType);
+
+            Future<void> handleApprove() async {
+              if (needsShelfInput) {
                 final days = int.tryParse(shelfCtrl.text.trim());
                 if (days == null || days < 1 || days > 3650) {
                   setSheet(
@@ -285,85 +226,45 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
                   );
                   return;
                 }
-                final storageDays = int.tryParse(storageCtrl.text.trim());
-                if (storageDays == null ||
-                    storageDays < 1 ||
-                    storageDays > 36500) {
-                  setSheet(
-                    () => storageError = storageCtrl.text.trim().isEmpty
-                        ? l10n.cropMgmtStorageLifeRequired
-                        : l10n.cropMgmtStorageLifeInvalid,
-                  );
-                  return;
-                }
                 setSheet(() => isSaving = true);
-                final storageFailure = await _repo.setStorageLife(
-                  item.id,
-                  storageDays,
-                );
-                if (storageFailure != null) {
+                final failure = await _repo.setShelfLife(item.id, days);
+                if (failure != null) {
                   if (!ctx.mounted) return;
                   setSheet(() => isSaving = false);
-                  PostActionFeedback.error(
-                    ctx,
-                    friendlyError(l10n, storageFailure),
-                  );
+                  PostActionFeedback.error(ctx, friendlyError(l10n, failure));
                   return;
                 }
-                // Saved only when it differs from what the request carries.
-                if (days != item.shelfLifeDays) {
-                  setSheet(() => isSaving = true);
-                  final failure = await _repo.setShelfLife(item.id, days);
-                  if (failure != null) {
-                    if (!ctx.mounted) return;
-                    setSheet(() => isSaving = false);
-                    PostActionFeedback.error(ctx, friendlyError(l10n, failure));
-                    return;
-                  }
-                }
               }
+
               setSheet(() => isSaving = true);
-              final ok = approve
-                  ? await _repo.approve(
-                      item.id,
-                      notes: notesCtrl.text.trim().isEmpty
-                          ? null
-                          : notesCtrl.text.trim(),
-                      cropType: selectedCropType,
-                    )
-                  : await _repo.reject(item.id, notesCtrl.text.trim());
-              if (ok) {
+              final failure = await _repo.approve(
+                item.id,
+                cropType: effectiveCropType,
+              );
+              if (failure == null) {
                 AdminActivityRepository().log(
                   module: 'crops',
-                  actionType: approve ? 'approved' : 'rejected',
-                  message: approve
-                      ? AdminLogMessage('adminLogCropRequestApproved', {
-                          'farmer': item.farmerName,
-                          'crop': item.requestedName,
-                        })
-                      : AdminLogMessage('adminLogCropRequestRejected', {
-                          'farmer': item.farmerName,
-                          'crop': item.requestedName,
-                        }),
+                  actionType: 'approved',
+                  message: AdminLogMessage('adminLogCropRequestApproved', {
+                    'farmer': item.farmerName,
+                    'crop': item.requestedName,
+                  }),
                   referenceId: item.id,
                 );
+              } else {
+                if (!ctx.mounted) return;
+                setSheet(() => isSaving = false);
+                PostActionFeedback.error(ctx, friendlyError(l10n, failure));
+                return;
               }
               if (!ctx.mounted) return;
               Navigator.pop(ctx);
               if (!mounted) return;
-              if (ok) _load();
+              _load();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(
-                    ok
-                        ? (approve
-                              ? l10n.cropRequestApprovedToast
-                              : l10n.cropRequestDeclinedToast)
-                        : l10n.cropRequestFailedTryAgain,
-                  ),
-                  backgroundColor: ok
-                      ? AppConstants.midGreen
-                      : AppConstants.errorRed,
+                  content: Text(l10n.cropRequestApprovedToast),
+                  backgroundColor: AppConstants.midGreen,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -371,138 +272,159 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
 
             return ManagementModalShell(
               title: item.requestedName,
+              subtitle:
+                  '${item.farmerName.isEmpty ? l10n.enhUnknown : item.farmerName} · ${localizeBuiltinLabel(l10n, item.category)}',
               body: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '${item.farmerName.isEmpty ? l10n.enhUnknown : item.farmerName} · ${localizeBuiltinLabel(l10n, item.category)}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(ctx).colorScheme.onSurface,
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                      border: Border.all(
+                        color: cs.outlineVariant.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              l10n.cropRequestCropTypeLabel,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: marketColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(
+                                  AppConstants.radiusFull,
+                                ),
+                              ),
+                              child: Text(
+                                MarketTypes.instance.label(effectiveCropType),
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: marketColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (item.shelfLifeDays != null) ...[
+                          const SizedBox(height: 10),
+                          Divider(
+                            height: 1,
+                            color: cs.outlineVariant.withValues(alpha: 0.35),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                l10n.shelfLifeLabel,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                '${item.shelfLifeDays} ${l10n.shelfDaysUnit}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    l10n.cropRequestApprovingNote,
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  if (needsShelfInput) ...[
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: shelfCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(4),
+                      ],
+                      onChanged: (_) {
+                        if (shelfError != null) {
+                          setSheet(() => shelfError = null);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        labelText: '${l10n.shelfLifeLabel} *',
+                        hintText: l10n.cropMgmtShelfLifeHint,
+                        suffixText: l10n.shelfDaysUnit,
+                        errorText: shelfError,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  AppDropdownField<String>(
-                    value: selectedCropType,
-                    labelText: l10n.cropRequestCropTypeLabel,
-                    hintText: l10n.cropRequestCropTypeLabel,
-                    helperText: l10n.cropRequestCropTypeHelper,
-                    items: [
-                      for (final t in MarketTypes.instance.activeTypes) t.code,
-                    ],
-                    itemLabel: MarketTypes.instance.label,
-                    onChanged: (v) {
-                      if (v != null) setSheet(() => selectedCropType = v);
-                    },
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.cropMgmtShelfLifeHelp,
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
-                  TextFormField(
-                    controller: shelfCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: cs.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.cropRequestApprovingNote,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            height: 1.45,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     ],
-                    onChanged: (_) {
-                      if (shelfError != null) {
-                        setSheet(() => shelfError = null);
-                      }
-                    },
-                    decoration: InputDecoration(
-                      labelText: '${l10n.shelfLifeLabel} *',
-                      hintText: l10n.cropMgmtShelfLifeHint,
-                      suffixText: l10n.shelfDaysUnit,
-                      errorText: shelfError,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.cropMgmtShelfLifeHelp,
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: storageCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(5),
-                    ],
-                    onChanged: (_) {
-                      if (storageError != null) {
-                        setSheet(() => storageError = null);
-                      }
-                    },
-                    decoration: InputDecoration(
-                      labelText: '${l10n.cropMgmtStorageLifeLabel} *',
-                      hintText: l10n.cropMgmtStorageLifeHint,
-                      suffixText: l10n.shelfDaysUnit,
-                      errorText: storageError,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.cropMgmtStorageLifeHelp,
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: notesCtrl,
-                    decoration: InputDecoration(
-                      labelText: l10n.cropRequestNotesLabel,
-                      hintText: l10n.cropRequestNotesHint,
-                    ),
-                    maxLines: 3,
                   ),
                 ],
               ),
-              footer: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: isSaving ? null : () => respond(false),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppConstants.errorRed,
-                        side: const BorderSide(color: AppConstants.errorRed),
-                      ),
-                      child: Text(l10n.commonReject),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: isSaving ? null : () => respond(true),
-                      child: isSaving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(l10n.farmerMgmtApproveAction),
-                    ),
-                  ),
-                ],
+              footer: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: isSaving ? null : handleApprove,
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(l10n.farmerMgmtApproveAction),
+                ),
               ),
             );
           },
@@ -528,12 +450,20 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
             ),
             TabBar(
               controller: _tabController,
-              labelColor: Theme.of(context).colorScheme.primary,
+              labelColor: cs.primary,
               unselectedLabelColor: cs.onSurfaceVariant,
-              indicatorColor: Theme.of(context).colorScheme.primary,
+              indicatorColor: cs.primary,
+              labelStyle: GoogleFonts.poppins(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+              unselectedLabelStyle: GoogleFonts.poppins(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+              ),
               tabs: [
                 Tab(text: l10n.cropRequestPendingTab(_pending.length)),
-                Tab(text: l10n.cropRequestReviewedTab),
+                Tab(text: l10n.cropRequestReviewedTab(_approved.length)),
               ],
             ),
             Expanded(
@@ -546,7 +476,7 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
                       controller: _tabController,
                       children: [
                         _buildList(_pending, cs, sagana, isPending: true),
-                        _buildList(_reviewed, cs, sagana, isPending: false),
+                        _buildList(_approved, cs, sagana, isPending: false),
                       ],
                     ),
             ),
@@ -565,27 +495,49 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
     final l10n = AppLocalizations.of(context);
     if (items.isEmpty) {
       return Center(
-        child: Text(
-          isPending ? l10n.cropRequestNoPending : l10n.cropRequestNoReviewed,
-          style: GoogleFonts.inter(fontSize: 13, color: cs.onSurfaceVariant),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isPending
+                    ? Icons.inbox_outlined
+                    : Icons.check_circle_outline_rounded,
+                size: 40,
+                color: cs.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isPending ? l10n.cropRequestNoPending : l10n.cropRequestNoReviewed,
+                style: GoogleFonts.inter(
+                  fontSize: 13.5,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
           final item = items[i];
-          final statusColor = item.status == 'approved'
-              ? AppConstants.successGreen
-              : item.status == 'rejected'
-              ? AppConstants.errorRed
-              : AppConstants.amber;
-          return GestureDetector(
+          final statusColor =
+              isPending ? AppConstants.amber : AppConstants.successGreen;
+          final marketColor = MarketTypeDisplay.color(context, item.cropType);
+          final marketLabel = item.cropType.isNotEmpty
+              ? MarketTypes.instance.label(item.cropType)
+              : null;
+
+          return InkWell(
             onTap: isPending ? () => _showReviewModal(item) : null,
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
             child: Container(
               padding: const EdgeInsets.all(AppConstants.spacingMd),
               decoration: BoxDecoration(
@@ -596,10 +548,12 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.03),
                     blurRadius: 6,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Column(
@@ -609,42 +563,63 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
                           item.requestedName,
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w700,
-                            fontSize: 14,
+                            fontSize: 14.5,
                             color: cs.onSurface,
                           ),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           '${item.farmerName.isEmpty ? l10n.enhUnknown : item.farmerName} · ${localizeBuiltinLabel(l10n, item.category)}',
                           style: GoogleFonts.inter(
-                            fontSize: 12,
+                            fontSize: 12.5,
                             color: cs.onSurfaceVariant,
                           ),
                         ),
-                        if (item.shelfLifeDays != null)
-                          Text(
-                            l10n.cropRequestShelfLifeLine(item.shelfLifeDays!),
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: cs.onSurfaceVariant,
-                            ),
+                        if (marketLabel != null || item.shelfLifeDays != null) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (marketLabel != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: marketColor.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(
+                                      AppConstants.radiusFull,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    marketLabel,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: marketColor,
+                                    ),
+                                  ),
+                                ),
+                              if (item.shelfLifeDays != null)
+                                Text(
+                                  l10n.cropRequestShelfLifeLine(
+                                    item.shelfLifeDays!,
+                                  ),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11.5,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
                           ),
-                        if (!isPending &&
-                            item.adminNotes != null &&
-                            item.adminNotes!.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              '"${item.adminNotes}"',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontStyle: FontStyle.italic,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
+                        ],
                       ],
                     ),
                   ),
+                  const SizedBox(width: 12),
                   if (isPending)
                     Icon(
                       Icons.chevron_right_rounded,
@@ -653,11 +628,11 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
                   else
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        horizontal: 9,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
+                        color: AppConstants.successGreen.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(
                           AppConstants.radiusFull,
                         ),
@@ -665,9 +640,9 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
                       child: Text(
                         item.status.toUpperCase(),
                         style: GoogleFonts.inter(
-                          fontSize: 9,
+                          fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: statusColor,
+                          color: AppConstants.successGreen,
                         ),
                       ),
                     ),

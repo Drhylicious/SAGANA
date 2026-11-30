@@ -271,6 +271,12 @@ String renderAdminLogMessage(AppLocalizations l, AdminLogMessage m) {
       return l.adminLogCropRequestRejected(v('farmer'), v('crop'));
     case 'adminLogExportGenerated':
       return l.adminLogExportGenerated(v('format'), int.tryParse(v('count')) ?? 0);
+    case 'adminLogProgramShareRecorded':
+      return l.adminLogProgramShareRecorded;
+    case 'adminLogOfficerPermissionsUpdated':
+      return l.adminLogOfficerPermissionsUpdated;
+    case 'adminLogCapitalShareRatesSaved':
+      return l.adminLogCapitalShareRatesSaved;
     default:
       return m.key;
   }

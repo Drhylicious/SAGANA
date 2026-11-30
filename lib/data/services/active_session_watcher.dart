@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'hive_service.dart';
 
 /// Notice emitted when the currently signed-in account is opened on a newer
 /// device, so Device A can explain why it was signed out.
@@ -159,6 +160,10 @@ class ActiveSessionWatcher {
 
   void _emit({required String deviceName, DateTime? replacedAt}) {
     if (_reported) return;
+    // A password-reset (recovery) session is temporary and never claims the
+    // account's active device, so a "replaced" verdict is expected and not a
+    // real sign-out. Showing it would hide the reset screen behind a 403 notice.
+    if (HiveService.isPasswordResetPending) return;
     _reported = true;
     handlingReplacement = true;
     _controller.add(

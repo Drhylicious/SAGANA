@@ -57,6 +57,14 @@ class FarmerProfileModel {
   final String? rejectionReason;
   final String? suspensionReason;
   final List<String> primaryCrops;
+  final String? proofOfResidencyUrl;
+  final String? proofOfResidencyName;
+  final String? proofOfFarmingUrl;
+  final String? proofOfFarmingName;
+  final String? validIdUrl;
+  final String? validIdName;
+  final DateTime? bylawsAgreedAt;
+  final DateTime? orientationAgreedAt;
 
   const FarmerProfileModel({
     required this.userId,
@@ -92,6 +100,14 @@ class FarmerProfileModel {
     this.rejectionReason,
     this.suspensionReason,
     required this.primaryCrops,
+    this.proofOfResidencyUrl,
+    this.proofOfResidencyName,
+    this.proofOfFarmingUrl,
+    this.proofOfFarmingName,
+    this.validIdUrl,
+    this.validIdName,
+    this.bylawsAgreedAt,
+    this.orientationAgreedAt,
   });
 
   bool get isActive => accountStatus == 'active';
@@ -205,6 +221,18 @@ class FarmerProfileModel {
       primaryCrops:
           (map['primary_crops'] as List?)?.map((e) => e.toString()).toList() ??
           [],
+      proofOfResidencyUrl:  map['proof_of_residency_url'] as String?,
+      proofOfResidencyName: map['proof_of_residency_name'] as String?,
+      proofOfFarmingUrl:    map['proof_of_farming_url'] as String?,
+      proofOfFarmingName:   map['proof_of_farming_name'] as String?,
+      validIdUrl:           map['valid_id_url'] as String?,
+      validIdName:          map['valid_id_name'] as String?,
+      bylawsAgreedAt:       map['bylaws_agreed_at'] != null
+          ? DateTime.tryParse(map['bylaws_agreed_at'] as String)
+          : null,
+      orientationAgreedAt:  map['orientation_agreed_at'] != null
+          ? DateTime.tryParse(map['orientation_agreed_at'] as String)
+          : null,
     );
   }
 }

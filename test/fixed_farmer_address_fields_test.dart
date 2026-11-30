@@ -42,22 +42,22 @@ void main() {
       expect(find.text(value), findsOneWidget, reason: '$value is prefilled');
     }
 
-    // The five are read-only; the three below them are not.
+    // The five fixed area values are locked summary chips (not editable inputs);
+    // only the three street/building/house-no fields below them accept text.
+    for (final key in ['region', 'province', 'city', 'barangay', 'postal']) {
+      expect(
+        find.byKey(ValueKey('fixed-address-$key')),
+        findsOneWidget,
+        reason: 'locked summary chip for $key',
+      );
+    }
     final fields = tester.widgetList<EditableText>(find.byType(EditableText));
-    expect(fields.length, 8);
-    final readOnly = fields.map((f) => f.readOnly).toList();
-    expect(readOnly.sublist(0, 5), everyElement(isTrue));
-    expect(readOnly.sublist(5), everyElement(isFalse));
-
-    // Typing into a locked field changes nothing.
-    await tester.enterText(find.text('Payanas'), 'Elsewhere');
-    await tester.pump();
-    expect(find.text('Payanas'), findsOneWidget);
-    expect(find.text('Elsewhere'), findsNothing);
+    expect(fields.length, 3);
+    expect(fields.map((f) => f.readOnly), everyElement(isFalse));
 
     // The editable ones take input.
-    await tester.enterText(find.byType(TextFormField).at(5), 'Rizal Street');
-    await tester.enterText(find.byType(TextFormField).at(7), '12');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Rizal Street');
+    await tester.enterText(find.byType(TextFormField).at(2), '12');
     expect(street.text, 'Rizal Street');
     expect(houseNo.text, '12');
   });

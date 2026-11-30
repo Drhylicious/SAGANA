@@ -188,7 +188,8 @@ void main() {
         expect(tester.getRect(back).right, lessThan(tester.getRect(action).left));
         final style = tester.widget<ElevatedButton>(action).style!;
         expect(style.backgroundColor!.resolve({}), AppConstants.errorRed);
-        expect(find.text('Reason: test again'), findsOneWidget);
+        expect(find.text('Reason'), findsOneWidget);
+        expect(find.text('test again'), findsOneWidget);
 
         await tester.tap(back);
         await tester.pumpAndSettle();

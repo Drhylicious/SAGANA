@@ -27,10 +27,12 @@ const kAddressMapPinZoom = 16.5;
 class AddressSectionCard extends StatelessWidget {
   final String title;
   final Widget child;
+  final Widget? trailing;
   const AddressSectionCard({
     super.key,
     required this.title,
     required this.child,
+    this.trailing,
   });
 
   @override
@@ -47,13 +49,20 @@ class AddressSectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
           ),
           const SizedBox(height: 12),
           child,

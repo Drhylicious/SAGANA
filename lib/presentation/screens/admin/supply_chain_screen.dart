@@ -585,6 +585,8 @@ String supplyStageFilterLabel(AppLocalizations l10n, SupplyStageFilter s) {
       return l10n.scmStageFilterBuyers;
     case SupplyStageFilter.loans:
       return l10n.scmStageFilterLoans;
+    case SupplyStageFilter.rottenLost:
+      return 'Rotten/Lost';
   }
 }
 
@@ -657,8 +659,14 @@ String supplyTypeLabel(AppLocalizations l10n, SupplyRecordType t) {
       return l10n.scmTypeCoopSale;
     case SupplyRecordType.marketplaceSale:
       return l10n.scmTypeMarketSale;
+    case SupplyRecordType.marketLinkingSale:
+      return 'DA-AMAD Market Linking';
+    case SupplyRecordType.informalSale:
+      return 'Informal Sale';
     case SupplyRecordType.loanIssue:
       return l10n.scmTypeLoan;
+    case SupplyRecordType.rottenLost:
+      return 'Rotten/Lost';
     case SupplyRecordType.unknown:
       return '—';
   }
@@ -674,6 +682,8 @@ String supplyRoleLabel(AppLocalizations l10n, String? role) {
       return l10n.scmPartyBuyer;
     case 'cooperative':
       return l10n.scmPartyCooperative;
+    case 'rotten_lost':
+      return 'Rotten/Lost';
     default:
       return l10n.scmPartyNotRecorded;
   }
@@ -1200,7 +1210,11 @@ class _SupplyDetailSheet extends StatelessWidget {
       // (a Farmer Marketplace sale) the Farmer's own harvest batch.
       if (r.inventoryId != null)
         (l10n.scmLabelInventory, '${l10n.scmPartyCooperative} · ${r.itemName}')
-      else if (r.type == SupplyRecordType.marketplaceSale)
+      else if (r.inventoryId == null &&
+          (r.type == SupplyRecordType.marketplaceSale ||
+              r.type == SupplyRecordType.marketLinkingSale ||
+              r.type == SupplyRecordType.informalSale ||
+              r.type == SupplyRecordType.rottenLost))
         (l10n.scmLabelInventory, l10n.scmInventoryFarmerStock),
       if (r.itemSource != null) (l10n.scmLabelItemSource, r.itemSource!),
       if (r.farmerName != null) (l10n.scmLabelFarmer, r.farmerName!),

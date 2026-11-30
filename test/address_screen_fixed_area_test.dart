@@ -71,18 +71,22 @@ void main() {
 
   Finder fixedField(String name) => find.byKey(ValueKey('fixed-address-$name'));
 
-  testWidgets('Add Address shows the five fixed values, locked', (tester) async {
+  testWidgets('Add Address shows the five fixed values in the summarized locked area', (tester) async {
     await runIgnoringFontErrors(() async {
       await _pump(tester, const AddEditAddressScreen());
 
       for (final e in fixedValues.entries) {
         expect(fixedField(e.key), findsOneWidget, reason: e.key);
-        final field = tester.widget<TextFormField>(fixedField(e.key));
-        expect(field.initialValue, e.value, reason: e.key);
-        final editable = tester.widget<EditableText>(
-          find.descendant(of: fixedField(e.key), matching: find.byType(EditableText)),
+        expect(
+          find.descendant(of: fixedField(e.key), matching: find.text(e.value)),
+          findsOneWidget,
+          reason: e.key,
         );
-        expect(editable.readOnly, isTrue, reason: '${e.key} must be read-only');
+        expect(
+          find.descendant(of: fixedField(e.key), matching: find.byType(TextFormField)),
+          findsNothing,
+          reason: '${e.key} should be summarized, not an editable field',
+        );
       }
     });
   });
@@ -110,8 +114,8 @@ void main() {
 
       for (final e in fixedValues.entries) {
         expect(
-          tester.widget<TextFormField>(fixedField(e.key)).initialValue,
-          e.value,
+          find.descendant(of: fixedField(e.key), matching: find.text(e.value)),
+          findsOneWidget,
           reason: e.key,
         );
       }

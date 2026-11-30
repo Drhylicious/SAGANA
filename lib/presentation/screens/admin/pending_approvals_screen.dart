@@ -206,6 +206,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen>
         ListingApproval.pending => 'pending',
         ListingApproval.approved => 'approved',
         ListingApproval.disapproved => 'disapproved',
+        ListingApproval.withdrawn => 'withdrawn',
         null => null,
       };
 
@@ -235,10 +236,11 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen>
     ColorScheme cs,
     SaganaColors sagana,
   ) {
-    // Pending (0) -> Approved (1) -> Disapproved (2), newest first inside each group.
+    // Pending (0) -> Approved (1) -> Disapproved (2) -> Withdrawn (3), newest first inside each group.
     int groupOfDecision(String? d) {
       if (d == 'pending') return 0;
       if (d == 'disapproved') return 2;
+      if (d == 'withdrawn') return 3;
       return 1;
     }
 
@@ -308,6 +310,12 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen>
               label: l10n.listingStateDisapproved,
               count: _allCount('disapproved'),
               color: AppConstants.errorRed,
+            ),
+            MarketplaceFilterOption(
+              value: 'withdrawn',
+              label: l10n.listingStateWithdrawn,
+              count: _allCount('withdrawn'),
+              color: AppConstants.mutedSlate,
             ),
           ],
         ),
@@ -520,6 +528,7 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen>
                                 ListingApproval.pending,
                                 ListingApproval.approved,
                                 ListingApproval.disapproved,
+                                ListingApproval.withdrawn,
                               ])
                                 MarketplaceFilterOption(
                                   value: a,
@@ -530,6 +539,8 @@ class _PendingApprovalsScreenState extends State<PendingApprovalsScreen>
                                       l10n.listingStateApproved,
                                     ListingApproval.disapproved =>
                                       l10n.listingStateDisapproved,
+                                    ListingApproval.withdrawn =>
+                                      l10n.listingStateWithdrawn,
                                   },
                                   count: _approvalCounts[a] ?? 0,
                                   color: listingApprovalColor(context, a),

@@ -1,5 +1,7 @@
+import 'dart:async';
 import '../../../core/l10n/localized_labels.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +18,7 @@ import '../../widgets/expenses_view.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/cached_data_notice.dart';
 import '../../widgets/app_dropdown_field.dart';
+import '../../widgets/app_dialog.dart';
 import '../../widgets/app_toast.dart';
 import '../../../core/l10n/app_localizations.dart';
 
@@ -41,22 +44,25 @@ class _MyExpensesScreenState extends State<MyExpensesScreen> {
   ExpensePeriod _period = ExpensePeriod.thisMonth;
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadData();
     _loadCategories();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadCategories() async {
@@ -97,6 +103,45 @@ class _MyExpensesScreenState extends State<MyExpensesScreen> {
     );
   }
 
+  void _showEditExpense(ExpenseModel expense) {
+    showDialog(
+      context: context,
+      builder: (_) => _AddExpenseDialog(
+        initialExpense: expense,
+        repo: _repo,
+        categoryRepo: _categoryRepo,
+        categories: _categories,
+        onCategoriesChanged: (updated) => setState(() => _categories = updated),
+        onSaved: () {
+          Navigator.pop(context);
+          _loadData();
+        },
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteExpense(ExpenseModel expense) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await AppDialog.show<bool>(
+      context: context,
+      child: ConfirmDialog(
+        title: l10n.expnDeleteTitle,
+        message: l10n.expnDeleteMessage,
+        confirmLabel: l10n.commonDelete,
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _repo.deleteExpense(expense.id);
+      AppEventService.instance.notify();
+      if (mounted) _loadData();
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, l10n.adminProfileSaveError, isError: true);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -125,6 +170,8 @@ class _MyExpensesScreenState extends State<MyExpensesScreen> {
                       expenses: _expenses,
                       breakdown: _breakdown,
                       isLoading: _isLoading,
+                      onEdit: _showEditExpense,
+                      onDelete: _confirmDeleteExpense,
                     ),
                   ),
                 ),
@@ -164,6 +211,7 @@ class _MyExpensesScreenState extends State<MyExpensesScreen> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _AddExpenseDialog extends StatefulWidget {
+  final ExpenseModel? initialExpense;
   final VoidCallback onSaved;
   final ExpenseRepository repo;
   final CategoryRepository categoryRepo;
@@ -171,6 +219,7 @@ class _AddExpenseDialog extends StatefulWidget {
   final ValueChanged<List<String>> onCategoriesChanged;
 
   const _AddExpenseDialog({
+    this.initialExpense,
     required this.onSaved,
     required this.repo,
     required this.categoryRepo,
@@ -199,8 +248,21 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
   @override
   void initState() {
     super.initState();
+    final e = widget.initialExpense;
     _categories = widget.categories;
-    _category = _categories.isNotEmpty ? _categories.first : null;
+    if (e != null) {
+      if (!_categories.contains(e.category)) {
+        _categories = [e.category, ..._categories];
+      }
+      _category = e.category;
+      _nameController.text = e.displayName;
+      _descController.text = e.description;
+      _amountController.text = e.amount.toStringAsFixed(2);
+      _date = e.expenseDate;
+      _isSubsidy = e.isSubsidy;
+    } else {
+      _category = _categories.isNotEmpty ? _categories.first : null;
+    }
   }
 
   @override
@@ -217,15 +279,20 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
       initialDate: _date,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: AppConstants.primaryGreen,
-            onPrimary: Colors.white,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        return Theme(
+          data: theme.copyWith(
+            colorScheme: theme.colorScheme.copyWith(
+              primary: theme.brightness == Brightness.dark
+                  ? AppConstants.lightGreen
+                  : AppConstants.primaryGreen,
+              onPrimary: Colors.white,
+            ),
           ),
-        ),
-        child: child!,
-      ),
+          child: child!,
+        );
+      },
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -289,33 +356,34 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
     }
     setState(() => _isSaving = true);
     try {
-      final result = await widget.repo.addExpense(
-        name: _nameController.text.trim(),
-        category: _category!,
-        description: _descController.text.trim(),
-        amount: amount,
-        expenseDate: _date,
-        isSubsidy: _isSubsidy,
-      );
-      if (mounted) {
-        // Shown on the dialog's own context before it's popped by
-        // widget.onSaved() below — so the farmer knows this was queued,
-        // not lost (Phase 2 / U2, closes the gap where an offline
-        // expense used to just fail with no queuing). AppToast (not a
-        // ScaffoldMessenger SnackBar) since a SnackBar fired from inside
-        // a dialog's own context renders behind the dialog, not in front
-        // of it — see app_toast.dart's doc comment.
-        if (!result.isSynced) {
+      final existing = widget.initialExpense;
+      if (existing != null) {
+        await widget.repo.updateExpense(
+          id: existing.id,
+          name: _nameController.text.trim(),
+          category: _category!,
+          description: _descController.text.trim(),
+          amount: amount,
+          expenseDate: _date,
+          isSubsidy: _isSubsidy,
+        );
+      } else {
+        final result = await widget.repo.addExpense(
+          name: _nameController.text.trim(),
+          category: _category!,
+          description: _descController.text.trim(),
+          amount: amount,
+          expenseDate: _date,
+          isSubsidy: _isSubsidy,
+        );
+        if (mounted && !result.isSynced) {
           AppToast.show(
             context,
             AppLocalizations.of(context).offlineSavedWillSync,
           );
         }
-        // Broadcasts to Profile (and any other listening screen) so the
-        // "This month's expenses" tile doesn't go stale after adding an
-        // expense here and navigating back — mirrors what
-        // harvest_entry_form_screen.dart already does after a harvest
-        // submission (Final Verification, item 1).
+      }
+      if (mounted) {
         AppEventService.instance.notify();
         widget.onSaved();
       }
@@ -342,7 +410,9 @@ class _AddExpenseDialogState extends State<_AddExpenseDialog> {
         borderRadius: BorderRadius.circular(AppConstants.radiusLg),
       ),
       title: Text(
-        AppLocalizations.of(context).enhAddNewExpense,
+        widget.initialExpense != null
+            ? AppLocalizations.of(context).expnEditTitle
+            : AppLocalizations.of(context).enhAddNewExpense,
         style: GoogleFonts.poppins(
           fontSize: 18,
           fontWeight: FontWeight.w700,

@@ -380,17 +380,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminProfileAdminSince => 'Manager Since';
 
   @override
+  String get adminProfileOfficerSince => 'Officer Since';
+
+  @override
   String get adminProfileFarmerAccounts => 'Farmer Accounts';
 
   @override
   String get adminProfileFarmerAccountsSubtitle => 'Manage Farmer Members';
 
   @override
-  String get adminProfileOfficerAccounts => 'Officer Accounts';
+  String get adminProfileOfficerAccounts => 'Staff Accounts';
 
   @override
-  String get adminProfileOfficerAccountsSubtitle =>
-      'Manage cooperative officers';
+  String get adminProfileOfficerAccountsSubtitle => 'Manage Cooperative Staff';
 
   @override
   String get adminProfileSystemOverview => 'System Overview';
@@ -414,6 +416,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open common Manager workflows without leaving the profile.';
 
   @override
+  String get adminProfileQuickAccessOfficerCaption =>
+      'Open common Officer workflows without leaving the profile.';
+
+  @override
   String get adminProfileEmail => 'Email';
 
   @override
@@ -422,6 +428,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adminProfileRecentActivitySubtitle =>
       'Review recent Manager actions';
+
+  @override
+  String get adminProfileRecentActivityOfficerSubtitle =>
+      'Review recent Officer actions';
 
   @override
   String get adminProfilePricesUpdated => 'Prices Updated';
@@ -2544,6 +2554,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buyerAddressesTitle => 'My Addresses';
 
   @override
+  String get farmerSettingsAddressesSubtitle =>
+      'Manage your saved delivery addresses';
+
+  @override
   String get buyerAddressesAddNew => 'Add New Address';
 
   @override
@@ -2961,8 +2975,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerInvalidEmail => 'Please enter a valid email address.';
 
   @override
-  String get registerEmailTaken =>
-      'This email address is already used by another account.';
+  String get registerEmailTaken => 'Email Address is already taken.';
+
+  @override
+  String get registerPhoneTaken => 'Phone number is already taken.';
 
   @override
   String get registerDob => 'Date of Birth *';
@@ -3017,13 +3033,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerAccountCreatedTitle => 'Account Created';
 
   @override
+  String get accountCreatedConfirmation => 'Account created successfully.';
+
+  @override
   String registerFarmerCreatedMessage(String username) {
-    return 'Account created successfully.\n\nYour username is:\n$username\n\nYour registration is pending approval by the SP3 Manager. You will be notified once it is approved or disapproved.';
+    return 'Your registration is pending approval by the SP3 Manager. You will be notified once it is approved or disapproved.';
   }
 
   @override
   String registerBuyerCreatedMessage(String username) {
-    return 'Account created successfully.\n\nYou can now log in with your username:\n$username';
+    return 'You can now sign in with your username and password.';
   }
 
   @override
@@ -3310,14 +3329,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Review and update your details, then resubmit.';
 
   @override
-  String get pendingApprovalDialogTitle => 'You have been approved';
+  String get pendingApprovalDialogTitle => 'Congratulations!';
 
   @override
   String get pendingApprovalDialogBody =>
-      'Welcome to the SP3 Cooperative. Tap Continue to unlock your farmer features.';
+      'Your SP3 Agriculture Cooperative membership is approved. You can now access and use all Farmer features.';
 
   @override
   String get pendingLater => 'Later';
+
+  @override
+  String get congratsBuyerBadge => 'Registered Buyer';
+
+  @override
+  String get congratsBuyerBody =>
+      'Welcome to SAGANA! Your Buyer account is ready. You can now browse fresh produce from SP3 Agriculture Cooperative farmers and place your orders.';
+
+  @override
+  String get congratsOfficerBadge => 'SP3 Officer';
+
+  @override
+  String get congratsOfficerBody =>
+      'Welcome to the SP3 Agriculture Cooperative team! Your Officer account is ready. You can now use the management tools the Manager has given you access to.';
 
   @override
   String get pendingPersonalInfoTitle => 'Personal Information';
@@ -3937,7 +3970,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String adminLogContributionReversed(String amount) {
-    return 'Cancelled a capital contribution (₱$amount).';
+    return 'Reversed a member\'s monthly contribution payment.';
   }
 
   @override
@@ -3983,7 +4016,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manageAccountsFarmersTab => 'Farmers';
 
   @override
-  String get manageAccountsManagementTab => 'Management';
+  String get manageAccountsManagementTab => 'Staffs';
 
   @override
   String get manageAccountsRequestsHeader => 'Password Assistance Requests';
@@ -4005,6 +4038,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonDelete => 'Delete';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get expnEditTitle => 'Edit Expense';
+
+  @override
+  String get expnDeleteTitle => 'Delete Expense';
+
+  @override
+  String get expnDeleteMessage =>
+      'Delete this expense record? This cannot be undone.';
 
   @override
   String get commonRestore => 'Restore';
@@ -4564,7 +4610,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cropMgmtCropImageLabel => 'Crop Image';
 
   @override
-  String get cropMgmtTapToAddPhoto => 'Tap to add a photo (optional)';
+  String get cropMgmtTapToAddPhoto => 'Tap to add a photo';
 
   @override
   String get cropMgmtSaveChanges => 'Save Changes';
@@ -4691,28 +4737,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cropRequestPendingTab(int count) {
-    return 'Pending ($count)';
+    return 'Requests ($count)';
   }
 
   @override
-  String get cropRequestReviewedTab => 'Reviewed';
+  String cropRequestReviewedTab(int count) {
+    return 'Approved ($count)';
+  }
 
   @override
   String get cropRequestNoPending => 'No pending crop requests';
 
   @override
-  String get cropRequestNoReviewed => 'No reviewed requests yet';
+  String get cropRequestNoReviewed => 'No approved requests yet';
 
   @override
   String get cropRequestApprovingNote =>
-      'Approving adds this crop to the official catalog immediately — every farmer will be able to select it going forward.';
+      'Approving adds this crop to the official catalog immediately. You can assign its Storage Life afterward in Crop Management.';
 
   @override
-  String get cropRequestCropTypeLabel => 'Crop Type *';
+  String get cropRequestCropTypeLabel => 'Market Type';
 
   @override
-  String get cropRequestCropTypeHelper =>
-      'Farmer-suggested — confirm or change before approving';
+  String get cropRequestCropTypeHelper => 'Selected by the farmer';
 
   @override
   String get loanItemFailedTryAgain => 'Failed. Try again.';
@@ -5163,10 +5210,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingReviewTitle => 'Listing Review';
 
   @override
-  String get listingReviewFarmersAsking => 'Farmer\'s Asking';
+  String get listingReviewFarmersAsking => 'Proposed Listing Price';
 
   @override
-  String get listingReviewMarketRefDA => 'Reference Price (DA)';
+  String get listingReviewMarketRefDA => 'Reference Price';
 
   @override
   String get listingReviewNoMarketRef => 'No Reference Price';
@@ -5546,7 +5593,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get programMgmtUpdated => 'Program updated';
 
   @override
-  String get programMgmtNewTitle => 'New Program';
+  String get programMgmtNewTitle => 'Add New Program';
 
   @override
   String get programMgmtEditTitle => 'Edit Program';
@@ -6265,7 +6312,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cdMovePin => 'Move pin';
 
   @override
-  String get cdContactTitle => 'Contact';
+  String get cdContactTitle => 'Contact Number';
 
   @override
   String get cdContactLabel => 'Contact Number';
@@ -8515,6 +8562,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String progTabRottenLost(int count) {
+    return 'Rotten/Lost ($count)';
+  }
+
+  @override
   String memTabSuccessful(int count) {
     return 'Successful ($count)';
   }
@@ -9585,6 +9637,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get farmerDashLoanOverdueTitle => 'Loan payment overdue';
 
   @override
+  String get farmerDashListingChangesTitle => 'Listing needs changes';
+
+  @override
+  String get farmerDashListingPriceUpdateTitle => 'Price update required';
+
+  @override
+  String farmerDashListingChangesSubtitle(String crop) {
+    return '$crop • Update your listing';
+  }
+
+  @override
+  String get farmerDashLoadError =>
+      'Could not load your dashboard. Pull down or tap Retry.';
+
+  @override
   String farmerDashLoanOverdueSubtitle(String ref, String amount) {
     return '$ref • ₱$amount due';
   }
@@ -10157,6 +10224,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminLogListingRejected => 'Rejected a marketplace listing.';
 
   @override
+  String get adminLogProgramShareRecorded =>
+      'Recorded a program revenue-share payment.';
+
+  @override
+  String get adminLogOfficerPermissionsUpdated =>
+      'Updated an officer\'s permissions.';
+
+  @override
+  String get adminLogCapitalShareRatesSaved =>
+      'Updated the capital share rate settings.';
+
+  @override
   String adminLogLoanItemUpdated(String price) {
     return 'Updated a loan catalog item (₱$price).';
   }
@@ -10722,7 +10801,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coopQuantityLabel => 'Quantity';
 
   @override
-  String get coopAskingPriceLabel => 'Farmer\'s asking price';
+  String get coopAskingPriceLabel => 'Proposed price';
 
   @override
   String get coopYourAskingLabel => 'Your asking price';
@@ -11592,6 +11671,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get memberProfileFarmDetailsTitle => 'Farm Details';
+
+  @override
+  String get memberProfileAddressLabel => 'Address Label';
+
+  @override
+  String get farmLocationRequiredNote => 'Pin your farm location on the map';
 
   @override
   String get memberProfileCompleteAddress => 'Complete Address';
@@ -13036,7 +13121,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get editListingFieldPrice => 'Asking Price';
+  String get editListingFieldPrice => 'Listing Price';
 
   @override
   String get editListingFieldDescription => 'Description';
@@ -14223,6 +14308,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get staffThingProgramProductPurchases => 'program purchase';
 
   @override
+  String get staffThingProgramSaleShares => 'program revenue share';
+
+  @override
   String get staffThingProgramEnrollmentRequests => 'program join request';
 
   @override
@@ -14710,10 +14798,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lhFilterAll => 'All';
 
   @override
-  String get lhFilterDecisions => 'Decisions';
+  String get lhFilterDecisions => 'Approvals';
 
   @override
-  String get lhFilterEdits => 'Edits';
+  String get lhFilterEdits => 'Edit Requests';
 
   @override
   String get lhEmptyFilter => 'Nothing here matches this filter.';
@@ -15293,7 +15381,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enhRequestSentAnSPManagerWillAssistYou =>
-      'Request sent. An SP3 Manager will assist you.';
+      'Request sent. An SP3 staff member will review your request and assist you.';
 
   @override
   String get enhPleaseEnterYourUsernameOnTheLoginScreen =>
@@ -15373,7 +15461,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enhPleaseSelectABatchToList => 'Please select a batch to list.';
 
   @override
-  String get enhAskingPrice => 'Asking price';
+  String get enhAskingPrice => 'Listing price';
 
   @override
   String get enhEnterAValidAskingPrice => 'Enter a valid asking price.';
@@ -16296,7 +16384,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enhYouCanUseThisCropRightAwaySP =>
-      'You can use this crop right away — SP3 will review and add it to the official list.';
+      'Your request will be reviewed by the cooperative before you can record harvests for this crop.';
+
+  @override
+  String get enhPleaseEnterCropName => 'Please enter a crop name.';
+
+  @override
+  String get enhQuantityFieldLabel => 'Quantity*';
+
+  @override
+  String get enhUnitFieldLabel => 'Unit*';
 
   @override
   String get enhAddACropToGrow => 'Add a Crop to Grow';
@@ -16326,7 +16423,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enhCropName => 'Crop name';
 
   @override
-  String get enhMarketTypeSPWillConfirm => 'Market Type (SP3 will confirm)';
+  String get enhMarketTypeSPWillConfirm => 'Market Type';
 
   @override
   String get enhNoPhotoNeededForARequestOnceThe =>
@@ -17418,6 +17515,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your internet connection is restored. You can now continue using SAGANA.';
 
   @override
+  String get connectivityOfflinePending =>
+      'You\'re offline. Connect to the internet to check your application status, view notifications, or edit your details.';
+
+  @override
+  String get connectivityOnlinePending =>
+      'Your internet connection is restored. Your application status and details are up to date.';
+
+  @override
   String get connectivityScreenUnknown =>
       'Open a SAGANA module to view its information.';
 
@@ -18171,7 +18276,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shelfRottenScope =>
-      'This covers your available harvest, Marketplace listings (including unfulfilled orders), open cooperative offers, and unsold DA-AMAD Market Linking stock. Orders or deliveries already handed over are kept. Your other harvests are not affected.';
+      'This covers your available harvest, Marketplace listings (including unfulfilled orders before delivery), and open cooperative offers before delivery. Delivered or Completed orders and offers are kept. For DA-AMAD Market Linking, submit a cancellation request first and wait for staff approval before recording that harvest as Rotten or Lost. Your other harvests are not affected.';
 
   @override
   String get shelfRottenNoteLabel => 'Note (optional)';
@@ -20885,4 +20990,281 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get snReferencePriceUpdated => 'Reference Price Updated';
+
+  @override
+  String get authErrSurname => 'Please enter a valid surname.';
+
+  @override
+  String get authErrFirstName => 'Please enter a valid first name.';
+
+  @override
+  String get authErrMiddleInitial => 'Middle initial must be a single letter.';
+
+  @override
+  String get authErrSuffix => 'Please choose a valid suffix.';
+
+  @override
+  String get authErrUsernameFormat =>
+      'Username must be 3 to 30 characters: letters, numbers, dots, underscores or hyphens.';
+
+  @override
+  String get authErrNotAuthenticated => 'Not authenticated.';
+
+  @override
+  String authReasonPrefix(String reason) {
+    return ' Reason: $reason';
+  }
+
+  @override
+  String authErrSuspended(String reason) {
+    return 'Your account has been suspended by the SP3 Manager.$reason Please contact the cooperative for assistance.';
+  }
+
+  @override
+  String authErrRejected(String reason) {
+    return 'Your membership application was disapproved.$reason Open the app to review your details and resubmit.';
+  }
+
+  @override
+  String get authErrDraft =>
+      'Please finish and submit your membership application first. Open the app and tap \"Submit Application\".';
+
+  @override
+  String get authErrPendingAck =>
+      'Please open the app and tap \"Continue\" to activate your SP3 farmer access.';
+
+  @override
+  String get authErrPending =>
+      'Your membership is pending approval. This feature will be available once the SP3 Manager approves your application.';
+
+  @override
+  String get appStepFarmInfo => 'Farm Information';
+
+  @override
+  String get appStepDocuments => 'Upload Documents';
+
+  @override
+  String get appStepAgreement => 'Membership Agreement';
+
+  @override
+  String get appFarmNameLabel => 'Farm Name *';
+
+  @override
+  String get appFarmNameHint => 'e.g. Dela Cruz Farm';
+
+  @override
+  String get appFarmAddressTitle => 'Farm Address';
+
+  @override
+  String get appFarmLandAreaLabel => 'Land Area (hectares) *';
+
+  @override
+  String get appFarmYearsLabel => 'Years of Farming *';
+
+  @override
+  String get appFarmOwnershipLabel => 'Land Ownership *';
+
+  @override
+  String get appFarmOwnershipHint => 'Select ownership type';
+
+  @override
+  String get appPrimaryCropsLabel => 'Primary Crops';
+
+  @override
+  String get appPrimaryCropsSelectHint => 'Select primary crops';
+
+  @override
+  String get appFarmBasicInfoTitle => 'Basic Information';
+
+  @override
+  String get appFarmStreetLabel => 'Street / Sitio / Purok *';
+
+  @override
+  String get appFarmHouseNoLabel => 'House / Lot Number *';
+
+  @override
+  String get appPrimaryCropsHint =>
+      'Selected crops appear at the top with a check mark.';
+
+  @override
+  String get appPrimaryCropsEmpty =>
+      'No crops available in Crop Management yet.';
+
+  @override
+  String get appFarmInvalidNumber => 'Enter a valid number';
+
+  @override
+  String get appDocResidencyTitle => 'Proof of Residency in Barangay Payanas *';
+
+  @override
+  String get appDocResidencySub =>
+      'Barangay certificate, utility bill, or residency document (PDF, Word, or Image)';
+
+  @override
+  String get appDocFarmingTitle => 'Proof of Farming *';
+
+  @override
+  String get appDocFarmingSub =>
+      'Supporting document showing engagement in farming (PDF, Word, or Image)';
+
+  @override
+  String get appDocValidIdTitle => 'Photo of Valid ID *';
+
+  @override
+  String get appDocValidIdSub =>
+      'Clear photo or scan of a valid ID (PDF, Word, or Image)';
+
+  @override
+  String get appDocUploadBtn => 'Upload File';
+
+  @override
+  String get appDocReplaceBtn => 'Replace';
+
+  @override
+  String get appDocPreviewBtn => 'Preview';
+
+  @override
+  String get appDocMissingError =>
+      'Please upload all three required documents.';
+
+  @override
+  String get docUploadReadFailed => 'Could not read the selected file.';
+
+  @override
+  String get docUploadTooLarge => 'File must be 10 MB or smaller.';
+
+  @override
+  String get docUploadUnsupportedType =>
+      'Please choose a PDF, Word (.doc/.docx), or image file.';
+
+  @override
+  String get appAgreeBylaws =>
+      'I agree to follow the cooperative\'s By-Laws and SP3 Agriculture Cooperative policies.';
+
+  @override
+  String get appAgreeOrientation =>
+      'I confirm that I have attended or will attend the required pre-membership orientation.';
+
+  @override
+  String get appAgreementRequiredError =>
+      'Please check all three agreement items to continue.';
+
+  @override
+  String get appCapitalFeeTitle => 'Initial Capital Share & Membership Fee';
+
+  @override
+  String get appCapitalFeeBody =>
+      'I understand that the ₱100 monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.';
+
+  @override
+  String get appSummaryDocuments => 'Uploaded Documents';
+
+  @override
+  String get appSummaryAgreement => 'Membership Agreement';
+
+  @override
+  String get appSummaryAgreed => 'Confirmed';
+
+  @override
+  String get appSummaryCropsNone => 'None selected';
+
+  @override
+  String get appEditApplicationTitle => 'Update Application';
+
+  @override
+  String get appOfficerPendingNote =>
+      'Submitted by an Officer — awaiting Manager approval.';
+
+  @override
+  String get appManagerAutoApproveNote =>
+      'Created by the Manager — automatically approved.';
+
+  @override
+  String get pendingOfflineHomeBody =>
+      'Connect to the internet to view your application status and details.';
+
+  @override
+  String get pendingOfflineNotificationsBody =>
+      'Connect to the internet to load your notifications.';
+
+  @override
+  String get pendingOfflineProfileBody =>
+      'Connect to the internet to view your profile and farm information.';
+
+  @override
+  String get farmerDocumentsTitle => 'Farmer Documents';
+
+  @override
+  String get farmerDocumentsEmpty =>
+      'No supporting documents were uploaded for this farmer.';
+
+  @override
+  String get farmerDocumentsSubtitle =>
+      'Supporting documents submitted during membership registration.';
+
+  @override
+  String get farmerDocumentsMissing => 'Not uploaded';
+
+  @override
+  String get monthlyReversePayment => 'Reverse Payment';
+
+  @override
+  String get monthlyReversePaymentConfirm => 'Confirm Reversal';
+
+  @override
+  String get monthlyReversePaymentReasonLabel => 'Reason for reversal';
+
+  @override
+  String get monthlyReversePaymentReasonHint =>
+      'Explain why this payment is being reversed (at least 3 characters).';
+
+  @override
+  String get monthlyReversePaymentAmountLabel => 'Amount to reverse';
+
+  @override
+  String get monthlyPaymentReversed => 'Payment reversed.';
+
+  @override
+  String get monthlyReversedTag => 'Reversed';
+
+  @override
+  String get monthlyReversalRecordTag => 'Reversal';
+
+  @override
+  String monthlyReversedBy(String name) {
+    return 'Reversed by $name';
+  }
+
+  @override
+  String get priceDuplicateEntryTitle => 'Entry Already Exists';
+
+  @override
+  String priceDuplicateEntryBody(String crop, String unit) {
+    return 'A price entry for $crop ($unit) already exists. Please edit the existing entry to change its pricing type, price, or unit instead.';
+  }
+
+  @override
+  String buyerCartPriceUpdated(String items) {
+    return 'Price updated for $items to match the latest listing price.';
+  }
+
+  @override
+  String priceSignificantIncreaseWarning(
+    String percent,
+    String current,
+    String proposed,
+    String unit,
+  ) {
+    return 'Significant increase (+$percent%): Current ₱$current/$unit → New ₱$proposed/$unit. Please verify before updating.';
+  }
+
+  @override
+  String priceSignificantDecreaseWarning(
+    String percent,
+    String current,
+    String proposed,
+    String unit,
+  ) {
+    return 'Significant decrease (-$percent%): Current ₱$current/$unit → New ₱$proposed/$unit. Please verify before updating.';
+  }
 }

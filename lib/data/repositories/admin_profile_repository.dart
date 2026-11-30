@@ -245,11 +245,16 @@ class AdminProfileRepository {
         })
         .eq('user_id', _userId);
 
+    final updatedName = (name?.fullName ?? fullName ?? '').trim();
+    if (updatedName.isNotEmpty) {
+      await HiveService.saveUserName(updatedName);
+    }
+
     AdminActivityRepository().log(
       module: 'profile',
       actionType: 'updated',
       message: AdminLogMessage('adminLogProfileUpdated', {
-        'fullName': name?.fullName ?? fullName ?? '',
+        'fullName': updatedName,
       }),
     );
 

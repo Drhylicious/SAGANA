@@ -1,8 +1,10 @@
+import 'dart:async';
 import '../../widgets/view_only_banner.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/management_modal.dart';
 import '../../../core/utils/db_error_utils.dart';
 import '../../../data/services/staff_permission_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:google_fonts/google_fonts.dart';
@@ -16,7 +18,6 @@ import '../../../core/theme/sagana_colors.dart';
 import '../../../data/models/buyer_address_model.dart';
 import '../../../data/models/farmer_member_model.dart';
 import '../../../data/models/farmer_profile_model.dart';
-import '../../../data/models/program_model.dart';
 import '../../../data/models/loan_model.dart';
 import '../../../data/models/contribution_model.dart';
 import '../../../data/models/expense_model.dart';
@@ -42,9 +43,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/sub_page_top_bar.dart';
 import '../../widgets/cached_data_notice.dart';
 import '../../../data/services/connectivity_service.dart';
-import '../../widgets/program_origin_chip.dart';
-import '../../../data/models/program_assistance_model.dart';
-import '../../../data/repositories/program_assistance_repository.dart';
+import '../../widgets/farmer_application_steps.dart';
 import '../farmer/my_programs_screen.dart' show MyProgramCard;
 
 class FarmerDetailsScreen extends StatefulWidget {
@@ -71,8 +70,6 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
   FarmPerformanceSummary _harvestSummary = FarmPerformanceSummary.empty;
   Map<String, dynamic> _harvestStats = {};
   List<LoanModel> _loans = [];
-  // This Farmer's approved assistance (not a loan), shown first in the Loans tab. Read-only.
-  List<AssistanceRequest> _assistance = [];
   // Carries the exact same figures shown for this farmer on Member
   // Contribution Report (Palay/Peanut/Other Crops/Cooperative Purchases/
   // Total/Share%) — sourced by reusing fetchMemberContributionReport()
@@ -97,14 +94,31 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
 
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
+  int _profileAddressSection = 0;
+  StreamSubscription<bool>? _connectivitySub;
+  TableChangeWatcher? _expenseWatcher;
 
   @override
   void initState() {
     super.initState();
     AppTheme.applySystemOverlay(context);
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
+    _expenseWatcher = TableChangeWatcher(
+      tables: const [
+        'farmer_expenses',
+        'farmer_profiles',
+        'buyer_addresses',
+        'farmer_crops',
+        'user_information',
+        'member_restrictions',
+      ],
+      onChange: () {
+        if (mounted) _loadAll();
+      },
+    )..start();
     // Without a Farmer there is nothing to show, and every query would be
     // rejected by the database: go back instead of loading.
     if (widget.farmerId.trim().isEmpty) {
@@ -119,6 +133,13 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
       return;
     }
     _loadAll();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    _expenseWatcher?.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAll() async {
@@ -143,8 +164,6 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
       }(),
     ]);
     if (!mounted) return;
-    final assistance = await ProgramAssistanceRepository().fetchApprovedFor(widget.farmerId);
-    if (!mounted) return;
     final patronageReport = results[10] as MemberContributionReportData;
     setState(() {
       _profile = results[0] as FarmerProfileModel?;
@@ -152,7 +171,6 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
       _harvestSummary = results[1] as FarmPerformanceSummary;
       _harvestStats = results[2] as Map<String, dynamic>;
       _loans = results[3] as List<LoanModel>;
-      _assistance = assistance;
       _capitalShares = results[4] as CapitalSharesModel?;
       _expenses = results[5] as List<Map<String, dynamic>>;
       _programCards = results[6] as FarmerProgramCards;
@@ -285,6 +303,33 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
     }
   }
 
+  Future<void> _reverseMonthlyPayment(
+    MonthlyContribution month,
+    CapitalContributionEvent payment,
+  ) async {
+    if (!requireManage(context, StaffModule.members)) return;
+    final l10n = AppLocalizations.of(context);
+    final reason = await showReverseMonthlyPaymentDialog(
+      context,
+      month,
+      payment,
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await _monthlyRepo.reversePayment(
+        farmerId: widget.farmerId,
+        eventId: payment.id,
+        reason: reason,
+      );
+      if (!mounted) return;
+      AppToast.show(context, l10n.monthlyPaymentReversed);
+      await _loadAll();
+    } catch (err) {
+      if (!mounted) return;
+      AppToast.show(context, friendlyErrorMessage(err), isError: true);
+    }
+  }
+
   Future<void> _recordContribution() async {
     if (!requireManage(context, StaffModule.members)) return;
     final l10n = AppLocalizations.of(context);
@@ -404,7 +449,40 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
                 child: RefreshIndicator(
                   color: cs.primary,
                   onRefresh: _loadAll,
-                  child: DefaultTabController(
+                  child: profile.memberStatus.isApplicant
+                    ? ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                        children: [
+                          MemberIdentityCard(profile: profile),
+                          const SizedBox(height: 16),
+                          MemberFarmSection(profile: profile),
+                          const SizedBox(height: 16),
+                          ApplicantDocumentsAndAgreementCard(
+                            residencyUrl: profile.proofOfResidencyUrl,
+                            residencyName: profile.proofOfResidencyName,
+                            farmingUrl: profile.proofOfFarmingUrl,
+                            farmingName: profile.proofOfFarmingName,
+                            validIdUrl: profile.validIdUrl,
+                            validIdName: profile.validIdName,
+                            bylawsAgreedAt: profile.bylawsAgreedAt,
+                            orientationAgreedAt: profile.orientationAgreedAt,
+                            showAgreement: false,
+                          ),
+                          if (_addresses.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            MemberResidentialAddressCard(addresses: _addresses),
+                          ],
+                          if (_statusHistory.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            _StatusHistoryCard(
+                              events: _statusHistory,
+                              cs: cs,
+                              sagana: sagana,
+                            ),
+                          ],
+                        ],
+                      )
+                    : DefaultTabController(
                     length: 6,
                     initialIndex: widget.initialTab.clamp(0, 5),
                     child: Column(
@@ -439,13 +517,6 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
                                 ),
                                 children: [
                                   if (profile.memberStatus ==
-                                      MemberStatus.rejected) ...[
-                                    _RejectedApplicationBanner(
-                                      profile: profile,
-                                      cs: cs,
-                                    ),
-                                    const SizedBox(height: 16),
-                                  ] else if (profile.memberStatus ==
                                       MemberStatus.suspended) ...[
                                     _SuspendedMemberBanner(
                                       profile: profile,
@@ -455,22 +526,58 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
                                   ],
                                   MemberIdentityCard(profile: profile),
                                   const SizedBox(height: 16),
-                                  MemberResidentialAddressCard(
-                                    addresses: _addresses,
+                                  SegmentedButton<int>(
+                                    segments: [
+                                      ButtonSegment<int>(
+                                        value: 0,
+                                        icon: const Icon(
+                                          Icons.home_outlined,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          l10n.memberProfileResidentialTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      ButtonSegment<int>(
+                                        value: 1,
+                                        icon: const Icon(
+                                          Icons.agriculture_outlined,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          l10n.appStepFarmInfo,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                    selected: {_profileAddressSection},
+                                    onSelectionChanged: (selection) {
+                                      setState(
+                                        () => _profileAddressSection =
+                                            selection.first,
+                                      );
+                                    },
                                   ),
                                   const SizedBox(height: 16),
-                                  MemberFarmSection(profile: profile),
-                                  // Restrictions and suspensions on record (read-only; staff
-                                  // act from the ⋯ menu on the Members list).
+                                  if (_profileAddressSection == 0)
+                                    MemberResidentialAddressCard(
+                                      addresses: _addresses,
+                                    )
+                                  else
+                                    MemberFarmSection(profile: profile),
+                                  // Restrictions and suspensions on record (hidden when empty).
                                   if (!profile.memberStatus.isApplicant) ...[
                                     const SizedBox(height: 16),
                                     MemberDisciplineCard(memberId: profile.userId),
                                   ],
-                                  // Status History: every approval, disapproval,
-                                  // suspension and reactivation, with the staff member
-                                  // who made it and when. Every staff member reads it
-                                  // (script 24); only the Manager sees Staff Accountability.
-                                  if (_statusHistory.isNotEmpty) ...[
+                                  // Status History: tracks pending applicant attempts only.
+                                  // Once approved, Status History is no longer shown
+                                  // (suspensions and restrictions live in MemberDisciplineCard).
+                                  if (profile.memberStatus.isApplicant &&
+                                      _statusHistory.isNotEmpty) ...[
                                     const SizedBox(height: 16),
                                     _StatusHistoryCard(
                                       events: _statusHistory,
@@ -511,7 +618,6 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
                                   ...loansViewChildren(
                                     context,
                                     loans: _loans,
-                                    assistance: _assistance,
                                     isLoading: false,
                                     // The latest 5 loans and payments, folded away on
                                     // request; the full lists open read-only below.
@@ -576,6 +682,14 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
                                       onWaiver: profile.memberStatus.isApplicant
                                           ? null
                                           : _setMonthWaiver,
+                                      onReversePayment:
+                                          (!profile.memberStatus.isApplicant &&
+                                              StaffPermissions.instance
+                                                  .canManage(
+                                                    StaffModule.members,
+                                                  ))
+                                          ? _reverseMonthlyPayment
+                                          : null,
                                     ),
                                   ),
                                   const SizedBox(height: 20),
@@ -628,77 +742,37 @@ class _FarmerDetailsScreenState extends State<FarmerDetailsScreen> {
             child: SubPageTopBar(
               title: l10n.farmerDetailsTitle,
               onBack: () => context.pop(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Rejected Application banner (verification-pass fix — Issue 5 workflow)
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _RejectedApplicationBanner extends StatelessWidget {
-  final FarmerProfileModel profile;
-  final ColorScheme cs;
-
-  const _RejectedApplicationBanner({required this.profile, required this.cs});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final reason = profile.rejectionReason?.trim();
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppConstants.errorRed.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-        border: Border.all(
-          color: AppConstants.errorRed.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.cancel_rounded,
-                size: 18,
-                color: AppConstants.errorRed,
-              ),
-              const SizedBox(width: 8),
-              Flexible(child: Text(
-                l10n.farmerDetailsApplicationRejected,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppConstants.errorRed,
-                ),
-              )),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            (reason != null && reason.isNotEmpty)
-                ? l10n.farmerMgmtReasonLine(reason)
-                : l10n.farmerDetailsNoReasonRecorded,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: cs.onSurface,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.farmerDetailsRejectedKeptNote,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              color: cs.onSurfaceVariant,
-              height: 1.5,
+              trailing: (profile.accountStatus != 'pending' &&
+                      profile.accountStatus != 'rejected' &&
+                      profile.accountStatus != 'disapproved')
+                  ? Tooltip(
+                      message: l10n.farmerDocumentsTitle,
+                      child: GestureDetector(
+                        onTap: () => context.push(
+                          '${AppRoutes.farmerDocuments}?id=${Uri.encodeComponent(widget.farmerId)}',
+                        ),
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: sagana.cardBackground,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: cs.primary.withValues(alpha: 0.15),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.description_outlined,
+                              color: cs.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : null,
             ),
           ),
         ],
@@ -859,21 +933,60 @@ class _HarvestActivityCard extends StatelessWidget {
               ),
             ],
           ),
-          // Produce received from a Cooperative Program: labeled, and kept out of the harvest figures above.
+          // Produce received from a Cooperative Program: clean full-width banner, kept out of harvest totals.
           if (receivedCount > 0) ...[
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ProgramOriginChip(label: l10n.cropFromProgram),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.farmerDetailsProgramReceived(receivedCount, formatQuantity(receivedKg)),
-                    style: GoogleFonts.inter(fontSize: 11, height: 1.4, color: cs.onSurfaceVariant),
-                  ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppConstants.buyerBlue.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                border: Border.all(
+                  color: AppConstants.buyerBlue.withValues(alpha: 0.22),
                 ),
-              ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.volunteer_activism_outlined,
+                      size: 16,
+                      color: AppConstants.buyerBlue,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.cropFromProgram,
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppConstants.buyerBlue,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.farmerDetailsProgramReceived(
+                            receivedCount,
+                            formatQuantity(receivedKg),
+                          ),
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            height: 1.35,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           if (summary.cropBreakdown.isNotEmpty) ...[
@@ -1740,7 +1853,6 @@ class _ProgramsTabState extends State<_ProgramsTab> {
               child: MyProgramCard(
                 readOnly: true,
                 entry: p,
-                assistRequest: widget.cards.assistByMember[p.id],
                 formatDate: (d) => DateFormat('MMM d, y').format(d),
                 statusLabel: (s) => switch (s) {
                   'withdrawn' => l10n.farmerProgStatusWithdrawn,

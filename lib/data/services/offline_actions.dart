@@ -42,6 +42,16 @@ class OfflineActionBlocked implements Exception {
 class OfflineActions {
   OfflineActions._();
 
+  static bool get _offlineQueueDisallowed {
+    final role = HiveService.getUserRole();
+    if (role == 'buyer') return true;
+    // Unapproved Pending Applicants have no offline sync/queueing.
+    if (role == 'farmer' && HiveService.getMemberStatus() != 'active') {
+      return true;
+    }
+    return false;
+  }
+
   static Future<SaveOutcome> run({
     required String kind,
     required Map<String, dynamic> payload,
@@ -60,7 +70,7 @@ class OfflineActions {
         // retry identity; a server validation failure must still reach the form.
         if (!connectionFailure ||
             !queueWhenOffline ||
-            HiveService.getUserRole() == 'buyer' ||
+            _offlineQueueDisallowed ||
             HiveService.getUserId() != owner) {
           rethrow;
         }
@@ -68,7 +78,7 @@ class OfflineActions {
         return SaveOutcome.queued;
       }
     }
-    if (!queueWhenOffline || HiveService.getUserRole() == 'buyer') {
+    if (!queueWhenOffline || _offlineQueueDisallowed) {
       throw const OfflineActionBlocked();
     }
     if (HiveService.getUserId() != owner) throw const OfflineActionBlocked();

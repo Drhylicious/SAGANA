@@ -73,7 +73,7 @@ class ViewOnlyStrip extends StatelessWidget {
                   const Icon(
                     Icons.visibility_outlined,
                     size: 15,
-                    color: AppConstants.snackbarWarning,
+                    color: AppConstants.warningAmber,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -127,7 +127,7 @@ class ViewOnlyBanner extends StatelessWidget {
               const Icon(
                 Icons.visibility_outlined,
                 size: 18,
-                color: AppConstants.snackbarWarning,
+                color: AppConstants.warningAmber,
               ),
               const SizedBox(width: 8),
               Expanded(

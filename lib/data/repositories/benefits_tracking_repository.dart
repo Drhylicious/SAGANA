@@ -8,6 +8,7 @@ import '../models/monthly_contribution_model.dart';
 import '../models/program_model.dart';
 import 'member_sales_aggregation.dart';
 import 'monthly_contribution_repository.dart';
+import '../services/offline_cache.dart';
 
 /// One Farmer's Member Contribution Report for one year: their Capital Share and
 /// what the three sources ADDED to it, worked out the same way as the Manager's
@@ -273,16 +274,20 @@ class BenefitsTrackingRepository {
     String? farmerId,
   ]) async {
     try {
-      final rows = await _client
-          .from('program_product_purchases')
-          .select(
-            '*, cooperative_programs!inner(program_name, program_purpose), '
-            'program_products(cooperative_inventory(item_name, unit))',
-          )
-          .eq('farmer_id', farmerId ?? _userId)
-          .eq('status', 'completed')
-          // Product Sales programs only, as in the Member Contribution Report.
-          .eq('cooperative_programs.program_purpose', 'sales');
+      final uid = farmerId ?? _userId;
+      final rows = await OfflineCache.load(
+        screen: 'member_capital_shares_purchases_${uid}_$year',
+        fetch: () => _client
+            .from('program_product_purchases')
+            .select(
+              '*, cooperative_programs!inner(program_name, program_purpose), '
+              'program_products(cooperative_inventory(item_name, unit))',
+            )
+            .eq('farmer_id', uid)
+            .eq('status', 'completed')
+            // Product Sales programs only, as in the Member Contribution Report.
+            .eq('cooperative_programs.program_purpose', 'sales'),
+      );
       final out = <ProgramPurchase>[];
       for (final r in rows) {
         final program = r['cooperative_programs'] as Map<String, dynamic>?;
@@ -316,13 +321,17 @@ class BenefitsTrackingRepository {
     String? farmerId,
   ]) async {
     try {
-      final rows = await _client
-          .from('member_sales_transactions')
-          .select()
-          .eq('farmer_id', farmerId ?? _userId)
-          .gte('sale_date', '$year-01-01')
-          .lt('sale_date', '${year + 1}-01-01')
-          .order('sale_date', ascending: false);
+      final uid = farmerId ?? _userId;
+      final rows = await OfflineCache.load(
+        screen: 'member_capital_shares_offers_${uid}_$year',
+        fetch: () => _client
+            .from('member_sales_transactions')
+            .select()
+            .eq('farmer_id', uid)
+            .gte('sale_date', '$year-01-01')
+            .lt('sale_date', '${year + 1}-01-01')
+            .order('sale_date', ascending: false),
+      );
       return rows.map((r) => MemberSalesTransaction.fromMap(r)).toList();
     } catch (_) {
       return [];

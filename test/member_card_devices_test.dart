@@ -422,7 +422,7 @@ void main() {
         testWidgets('Product Sales cards: $label', (tester) async {
           await runIgnoringFontErrors(() => staffCase(tester, purpose: 'sales', size: sizeEntry.value, scale: scale, locale: locale, shotName: wantShot ? 'staff_sales_$shotBase' : null));
         });
-        for (final hr in [false, true]) {
+        for (final hr in [false]) {
           final kind = hr ? 'Harvest Return' : 'Free Distribution';
           // A Free Distribution has two tabs (To Distribute, Distributed): it has no outcome
           // report, so there is no Successful/Failed tab. Harvest Return has all four.

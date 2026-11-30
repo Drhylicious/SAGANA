@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -22,6 +24,7 @@ import '../../widgets/listing_filter_modal.dart'
     show MarketplaceFilterBar, MarketplaceFilterOption;
 import '../../widgets/skeleton.dart';
 import '../../../data/services/market_types_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 
 class PriceMonitoringScreen extends StatefulWidget {
   const PriceMonitoringScreen({super.key});
@@ -43,24 +46,36 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
   int _unreadCount = 0;
 
   // ─── Exclusive inline expansion ─────────────────────────────────────────
-  String? _expandedCropId;
+  String? _expandedKey;
   // The crop category shown (null = All).
   String? _categoryFilter;
   List<PriceRecordModel> _trend = [];
   bool _isTrendLoading = false;
+  StreamSubscription<bool>? _connectivitySub;
+  TableChangeWatcher? _priceWatcher;
+
+  String _cardKey(PriceRecordModel p) => '${p.cropId}_${p.priceType}_${p.unit}';
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _searchController.addListener(() => setState(() {}));
     _load();
+    _priceWatcher = TableChangeWatcher(
+      tables: const ['price_records'],
+      onChange: () {
+        if (mounted) _load();
+      },
+    )..start();
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
+    _priceWatcher?.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -109,25 +124,28 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
     }).toList();
   }
 
-  Future<void> _toggleExpand(String cropId, String priceType) async {
-    if (_expandedCropId == cropId) {
-      setState(() => _expandedCropId = null);
+  Future<void> _toggleExpand(PriceRecordModel price) async {
+    final key = _cardKey(price);
+    if (_expandedKey == key) {
+      setState(() => _expandedKey = null);
       return;
     }
     setState(() {
-      _expandedCropId = cropId;
+      _expandedKey = key;
       _isTrendLoading = true;
       _trend = [];
     });
-    // The trend is that crop's history in the market of the card tapped. A
-    // Buyer's card is always a Public Market price; the filter below keeps a
-    // saved offline copy honest too.
+    // The trend is that crop's history in the market and unit of the card
+    // tapped. A Buyer's card is always a Public Market price; the filter below
+    // keeps a saved offline copy honest too.
+    final priceType = price.priceType;
     final trend = (await _priceRepo.fetchTrendForCrop(
-      cropId,
+      price.cropId,
       priceType: priceType,
+      unit: price.unit,
     )).where((p) => MarketTypes.instance.isBuyerVisible(p.priceType)).toList();
     // Another card may have been opened while this one was loading.
-    if (!mounted || _expandedCropId != cropId) return;
+    if (!mounted || _expandedKey != key) return;
     setState(() {
       _trend = trend;
       _isTrendLoading = false;
@@ -247,7 +265,8 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
     final title = markets.length == 1
         ? l10n.buyerPriceHeaderTitle(MarketTypes.instance.label(markets.first))
         : l10n.buyerPriceTitle;
-    final newest = filtered
+    final newestSource = shown.isNotEmpty ? shown : filtered;
+    final newest = newestSource
         .map((p) => p.recordedAt)
         .reduce((a, b) => a.isAfter(b) ? a : b);
 
@@ -264,7 +283,7 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
           PriceMarketHeader(
             title: title,
             subtitle: l10n.buyerPriceHeaderSubtitle,
-            cropCount: filtered.length,
+            cropCount: shown.length,
             updated: AppUtils.formatRelativeTime(newest, l10n),
           ),
           const SizedBox(height: 14),
@@ -287,7 +306,7 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
             selected: category,
             onSelected: (c) => setState(() {
               _categoryFilter = c;
-              _expandedCropId = null;
+              _expandedKey = null;
             }),
           ),
           const SizedBox(height: 14),
@@ -295,11 +314,11 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
             if (i > 0) const SizedBox(height: 10),
             _CropCard(
               price: shown[i],
-              isExpanded: shown[i].cropId == _expandedCropId,
+              isExpanded: _cardKey(shown[i]) == _expandedKey,
               isListed: _listedCrops.contains(shown[i].cropName.toLowerCase()),
               trend: _trend,
               isTrendLoading: _isTrendLoading,
-              onTap: () => _toggleExpand(shown[i].cropId, shown[i].priceType),
+              onTap: () => _toggleExpand(shown[i]),
             ),
           ],
         ],
@@ -308,78 +327,103 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
   }
 
   Widget _buildEmptyState(AppLocalizations l10n) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.trending_up_rounded,
-              size: 56,
-              color: Theme.of(
-                context,
-              ).colorScheme.outline.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.buyerPriceEmptyTitle,
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.trending_up_rounded,
+                      size: 56,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.outline.withValues(alpha: 0.5),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.buyerPriceEmptyTitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.buyerPriceEmptyBody,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.buyerPriceEmptyBody,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildNoResultsState(AppLocalizations l10n) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.search_off_rounded,
-              size: 48,
-              color: Theme.of(
-                context,
-              ).colorScheme.outline.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.buyerPriceNoResultsTitle,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () => setState(_searchController.clear),
-              child: Text(
-                l10n.buyerPriceClearFilters,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).colorScheme.primary,
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 48,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.outline.withValues(alpha: 0.5),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.buyerPriceNoResultsTitle,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _searchController.clear();
+                        _categoryFilter = null;
+                      }),
+                      child: Text(
+                        l10n.buyerPriceClearFilters,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -69,12 +69,12 @@ void main() {
       expect(listingStateOf(status: 'pending_review', remainingKg: 0), ListingState.pendingApproval);
     });
 
-    test('approval outcome: a sold listing was approved; withdrawn was never decided', () {
+    test('approval outcome: a sold listing was approved; withdrawn is withdrawn', () {
       expect(listingApprovalOf('pending_review'), ListingApproval.pending);
       expect(listingApprovalOf('approved'), ListingApproval.approved);
       expect(listingApprovalOf('sold'), ListingApproval.approved);
       expect(listingApprovalOf('rejected'), ListingApproval.disapproved);
-      expect(listingApprovalOf('withdrawn'), isNull);
+      expect(listingApprovalOf('withdrawn'), ListingApproval.withdrawn);
     });
   });
 

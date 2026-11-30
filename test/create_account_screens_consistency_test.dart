@@ -120,15 +120,13 @@ void main() {
   });
 
   testWidgets(
-    'the Farmer form: three steps like Register, DOB and gender required, no membership or crops',
+    'the Farmer form: five steps like Register, DOB and gender required, no membership or crops on step 1',
     (tester) async {
       await runIgnoringFontErrors(() async {
         await _pump(tester, const AddNewMemberScreen());
-        expect(find.text('Step 1 of 3'), findsOneWidget);
+        expect(find.text('Step 1 of 5'), findsOneWidget);
         expect(find.text('Date of Birth *'), findsOneWidget);
         expect(find.text('Gender *'), findsOneWidget);
-        // Not asked here any more (the database defaults apply; contributions
-        // are added later from Farmer Details).
         expect(find.text('Cooperative Membership'), findsNothing);
         expect(find.text('Initial Crops'), findsNothing);
         // The first step goes Next; the account is created on the last step.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../widgets/order_payment_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +20,7 @@ import '../../../core/utils/order_status.dart';
 import '../../widgets/management_modal.dart';
 import '../../widgets/order_status_style.dart';
 import '../../widgets/shared_widgets.dart';
+import '../../../data/services/app_event_service.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../widgets/cached_data_notice.dart';
 import '../../widgets/skeleton.dart';
@@ -44,14 +47,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
   BuyerOrderModel? _order;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -497,6 +507,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           width: 64,
                           height: 64,
                           fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                            width: 64,
+                            height: 64,
+                            color: AppConstants.limeGreen,
+                          ),
                         )
                       : Container(
                           width: 64,
@@ -948,6 +964,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final result = outcome;
     if (result == null || !mounted) return;
     final ok = result.isEmpty;
+    if (ok) AppEventService.instance.notify();
     AppToast.show(
       context,
       ok ? l10n.buyerOrderReceivedToast : result,
@@ -1033,6 +1050,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             isDestructive: true,
             isLoading: isSaving,
             onPrimary: () async {
+              if (isSaving) return;
               setSheet(() => isSaving = true);
               final reason = reasonCtrl.text.trim();
               try {
@@ -1059,7 +1077,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ok ? l10n.buyerOrderCancelDone : l10n.buyerOrderCancelFailed,
       isError: !ok,
     );
-    if (ok) _load();
+    if (ok) {
+      AppEventService.instance.notify();
+      _load();
+    }
   }
 
   String _formatDateTime(DateTime d, AppLocalizations l10n) {

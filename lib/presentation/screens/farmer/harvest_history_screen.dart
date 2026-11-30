@@ -1,5 +1,7 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
@@ -8,7 +10,9 @@ import '../../../data/models/farmer_crop_model.dart';
 import '../../../data/models/harvest_model.dart';
 import '../../../data/repositories/crop_repository.dart';
 import '../../../data/repositories/harvest_repository.dart';
+import '../../../data/services/app_event_service.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/top_bar_spacer.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/crop_category_chips.dart';
@@ -41,57 +45,66 @@ class _HarvestHistoryScreenState extends State<HarvestHistoryScreen> {
   String _searchQuery = '';
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
-    // The deep link from Crop Roster's "View Harvests" names one specific
-    // crop, not a category — pre-filling the search bar (rather than
-    // selecting a category chip) keeps that exact-crop result while still
-    // leaving every category chip available for browsing everything else.
+    AppTheme.applySystemOverlay(context);
+    AppEventService.instance.addListener(_onHarvestChanged);
     if (widget.initialCropFilter != null) {
       _searchController.text = widget.initialCropFilter!;
       _searchQuery = widget.initialCropFilter!;
     }
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadData();
     _searchController.addListener(_onSearchChanged);
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
+    AppEventService.instance.removeListener(_onHarvestChanged);
     _searchController.dispose();
     super.dispose();
   }
 
+  void _onHarvestChanged() {
+    if (mounted) _loadData();
+  }
+
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
-    final results = await Future.wait([
-      _repo.fetchAllHarvests(),
-      _repo.fetchStats(),
-      _cropRepo.fetchCrops(),
-    ]);
-    if (!mounted) return;
+    try {
+      final results = await Future.wait([
+        _repo.fetchAllHarvests(),
+        _repo.fetchStats(),
+        _cropRepo.fetchCrops(),
+      ]);
+      if (!mounted) return;
 
-    final harvests = results[0] as List<HarvestModel>;
-    final crops = results[2] as List<FarmerCropModel>;
+      final harvests = results[0] as List<HarvestModel>;
+      final crops = results[2] as List<FarmerCropModel>;
 
-    setState(() {
-      _allHarvests = harvests;
-      _seasonStats = results[1] as HarvestStats;
-      _cropsById = {for (final c in crops) c.id: c};
-      _applyFilters();
-      _isLoading = false;
-    });
+      setState(() {
+        _allHarvests = harvests;
+        _seasonStats = results[1] as HarvestStats;
+        _cropsById = {for (final c in crops) c.id: c};
+        _applyFilters();
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      PostActionFeedback.error(
+        context,
+        AppLocalizations.of(context).enhCouldNotSubmitRequestPleaseTryAgain,
+      );
+    }
   }
 
   // Calendar-year-to-date KG total (harvests measured in another unit are not
@@ -194,13 +207,7 @@ class _HarvestHistoryScreenState extends State<HarvestHistoryScreen> {
 
                             // Log entries
                             if (_isLoading)
-                              ...List.generate(
-                                4,
-                                (_) => const Padding(
-                                  padding: EdgeInsets.only(bottom: 10),
-                                  child: SkeletonList(count: 4, rowHeight: 72),
-                                ),
-                              )
+                              const SkeletonList(count: 4, rowHeight: 72)
                             else if (_filtered.isEmpty)
                               _EmptyState(
                                 hasFilter:

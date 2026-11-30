@@ -1,13 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/loan_sorting.dart';
 import '../../../data/models/loan_model.dart';
-import '../../../data/models/program_assistance_model.dart';
-import '../../../data/repositories/program_assistance_repository.dart';
-import '../../widgets/assistance_record_card.dart';
 import '../../../data/repositories/farmer_details_repository.dart';
 import '../../../data/repositories/loan_repository.dart';
 import '../../../data/services/connectivity_service.dart';
@@ -38,31 +37,27 @@ class _MyLoanHistoryScreenState extends State<MyLoanHistoryScreen> {
   final _searchCtrl = TextEditingController();
 
   List<LoanModel> _loans = [];
-  // The Farmer's approved assistance (not a loan), newest first. Listed before the loans.
-  List<AssistanceRequest> _assistance = [];
   String _search = '';
   String? _statusFilter; // null = All
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
     _load();
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -72,13 +67,9 @@ class _MyLoanHistoryScreenState extends State<MyLoanHistoryScreen> {
     final loans = widget.farmerId == null
         ? await _repo.fetchLoans()
         : await FarmerDetailsRepository().fetchFarmerLoans(widget.farmerId!);
-    final assistance = widget.farmerId == null
-        ? await ProgramAssistanceRepository().fetchMyApproved()
-        : await ProgramAssistanceRepository().fetchApprovedFor(widget.farmerId!);
     if (!mounted) return;
     setState(() {
       _loans = loansNewestFirst(loans);
-      _assistance = assistance;
       _isLoading = false;
     });
   }
@@ -91,42 +82,18 @@ class _MyLoanHistoryScreenState extends State<MyLoanHistoryScreen> {
   /// The number on a chip: how many of the searched loans it would show, so the
   /// counts always match the list.
   int _count(String? status) => status == null
-      ? _searched.length + _assistanceSearched.length
-      : status == 'assistance'
-      ? _assistanceSearched.length
+      ? _searched.length
       : _searched.where((l) => l.status == status).length;
 
-  /// The assistance that matches the search (request number, reference or an item).
-  List<AssistanceRequest> get _assistanceSearched {
-    final q = _search.trim().toLowerCase();
-    return [
-      for (final a in _assistance)
-        if (q.isEmpty ||
-            a.requestNumber.toLowerCase().contains(q) ||
-            (a.assistanceReference ?? '').toLowerCase().contains(q) ||
-            a.items.any((i) => i.itemName.toLowerCase().contains(q)))
-          a,
-    ];
-  }
-
-  List<LoanModel> get _visible => _statusFilter == 'assistance'
-      ? const <LoanModel>[]
-      : _statusFilter == null
+  List<LoanModel> get _visible => _statusFilter == null
       ? _searched
       : _searched.where((l) => l.status == _statusFilter).toList();
-
-  /// Assistance comes first, under All and under its own chip.
-  List<AssistanceRequest> get _visibleAssistance =>
-      _statusFilter == null || _statusFilter == 'assistance'
-      ? _assistanceSearched
-      : const <AssistanceRequest>[];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     final visible = _visible;
-    final visibleAssistance = _visibleAssistance;
 
     return Scaffold(
       backgroundColor: context.saganaColors.scaffoldBackground,
@@ -181,13 +148,11 @@ class _MyLoanHistoryScreenState extends State<MyLoanHistoryScreen> {
                 child: LoanStatusChips(
                   active: _statusFilter,
                   onChanged: (s) => setState(() => _statusFilter = s),
-                  showAssistance: true,
                   counts: {
                     null: _count(null),
                     'active': _count('active'),
                     'overdue': _count('overdue'),
                     'paid': _count('paid'),
-                    'assistance': _count('assistance'),
                   },
                 ),
               ),
@@ -200,16 +165,14 @@ class _MyLoanHistoryScreenState extends State<MyLoanHistoryScreen> {
                           padding: EdgeInsets.all(16),
                           child: SkeletonList(),
                         )
-                      : visible.isEmpty && visibleAssistance.isEmpty
+                      : visible.isEmpty
                       ? ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           children: [
                             const SizedBox(height: 40),
                             LoanEmptyNote(
                               icon: Icons.agriculture_outlined,
-                              text: _statusFilter == 'assistance'
-                                  ? l10n.loanHistoryNoAssistance
-                                  : _loans.isEmpty && _assistance.isEmpty
+                              text: _loans.isEmpty
                                   ? l10n.loanMyNoLoans
                                   : (_search.trim().isNotEmpty &&
                                             _searched.isEmpty
@@ -221,15 +184,11 @@ class _MyLoanHistoryScreenState extends State<MyLoanHistoryScreen> {
                       : ListView.separated(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                          itemCount: visibleAssistance.length + visible.length,
+                          itemCount: visible.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: 12),
-                          itemBuilder: (_, i) => i < visibleAssistance.length
-                              // Approved assistance first, laid out like a loan record.
-                              ? AssistanceRecordCard(request: visibleAssistance[i])
-                              : FarmerLoanCard(
-                                  loan: visible[i - visibleAssistance.length],
-                                ),
+                          itemBuilder: (_, i) =>
+                              FarmerLoanCard(loan: visible[i]),
                         ),
                 ),
               ),

@@ -10,6 +10,8 @@ import '../../../data/models/admin_profile_model.dart';
 import '../../../data/repositories/admin_profile_repository.dart';
 import '../../../data/services/admin_profile_state_service.dart';
 import '../../../data/services/hive_service.dart';
+import '../../../data/services/table_change_watcher.dart';
+import '../../../data/repositories/account_management_repository.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/skeleton.dart';
@@ -50,11 +52,40 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   int _cropRequestsReviewedCount = 0;
   int _listingsReviewedCount = 0;
   bool _isLoading = true;
+  int _pendingPasswordRequests = 0;
+  TableChangeWatcher? _requestsWatcher;
+
+  Future<void> _loadPendingRequests() async {
+    final n = await AccountManagementRepository().countPendingPasswordRequests();
+    if (mounted && n != _pendingPasswordRequests) {
+      setState(() => _pendingPasswordRequests = n);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    AdminProfileStateService.instance.addListener(_onProfileStateChanged);
     _load();
+    _loadPendingRequests();
+    _requestsWatcher = TableChangeWatcher(
+      tables: const ['password_reset_requests'],
+      onChange: _loadPendingRequests,
+    )..start();
+  }
+
+  @override
+  void dispose() {
+    _requestsWatcher?.dispose();
+    AdminProfileStateService.instance.removeListener(_onProfileStateChanged);
+    super.dispose();
+  }
+
+  void _onProfileStateChanged() {
+    final latest = AdminProfileStateService.instance.profile;
+    if (latest != null && mounted) {
+      setState(() => _profile = latest);
+    }
   }
 
   Future<void> _load() async {
@@ -132,7 +163,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                         const SizedBox(height: AppConstants.spacingSectionV),
                         _sectionHeader(
                           l10n.adminProfileQuickAccess,
-                          l10n.adminProfileQuickAccessCaption,
+                          HiveService.isOfficer
+                              ? l10n.adminProfileQuickAccessOfficerCaption
+                              : l10n.adminProfileQuickAccessCaption,
                           cs,
                         ),
                         _buildQuickAccessGrid(context, l10n, cs, sagana),
@@ -270,7 +303,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           ),
           const SizedBox(height: 12),
           _heroRow(
-            l10n.adminProfileAdminSince,
+            HiveService.isOfficer
+                ? l10n.adminProfileOfficerSince
+                : l10n.adminProfileAdminSince,
             profile.adminSince != null
                 ? DateFormat('MMMM yyyy').format(profile.adminSince!)
                 : '—',
@@ -431,7 +466,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         label: l10n.adminProfileListingsReviewed,
         value: _listingsReviewedCount,
         caption: l10n.adminProfileListingsReviewedCaption,
-        onTap: () => context.push(AppRoutes.listingReview),
+        onTap: () => context.push(AppRoutes.pendingApprovals),
       ),
     ];
 
@@ -570,7 +605,14 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         color: AppConstants.primaryGreen,
         title: l10n.adminProfileFarmerAccounts,
         subtitle: l10n.adminProfileFarmerAccountsSubtitle,
-        onTap: () => context.push(AppRoutes.manageFarmerAccounts),
+        onTap: () => context
+            .push(
+              _pendingPasswordRequests > 0
+                  ? '${AppRoutes.manageFarmerAccounts}?tab=requests'
+                  : AppRoutes.manageFarmerAccounts,
+            )
+            .then((_) => _loadPendingRequests()),
+        showDot: _pendingPasswordRequests > 0,
       ),
       (
         icon: Icons.badge_outlined,
@@ -578,6 +620,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         title: l10n.adminProfileOfficerAccounts,
         subtitle: l10n.adminProfileOfficerAccountsSubtitle,
         onTap: () => context.push(AppRoutes.manageOfficerAccounts),
+        showDot: false,
       ),
       // Manager-only: who did what.
       if (!HiveService.isOfficer) ...[
@@ -587,27 +630,25 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           title: l10n.staffAccountabilityTitle,
           subtitle: l10n.staffAccountabilitySubtitle,
           onTap: () => context.push(AppRoutes.staffAccountability),
+          showDot: false,
         ),
       ],
       (
         icon: Icons.history_rounded,
         color: AppConstants.amber,
         title: l10n.adminProfileRecentActivity,
-        subtitle: l10n.adminProfileRecentActivitySubtitle,
+        subtitle: HiveService.isOfficer
+            ? l10n.adminProfileRecentActivityOfficerSubtitle
+            : l10n.adminProfileRecentActivitySubtitle,
         onTap: () => context.push(AppRoutes.adminActivityLog),
-      ),
-      (
-        icon: Icons.dashboard_outlined,
-        color: cs.primary,
-        title: l10n.adminProfileSystemOverview,
-        subtitle: l10n.adminProfileSystemOverviewSubtitle,
-        onTap: () => context.go(AppRoutes.adminDashboard),
+        showDot: false,
       ),
     ];
 
+    final rowCount = (items.length / 2).ceil();
     return Column(
       children: [
-        for (int row = 0; row < 2; row++) ...[
+        for (int row = 0; row < rowCount; row++) ...[
           if (row > 0) const SizedBox(height: 12),
           IntrinsicHeight(
             child: Row(
@@ -615,7 +656,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                 Expanded(child: _quickAccessCard(items[row * 2], cs, sagana)),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _quickAccessCard(items[row * 2 + 1], cs, sagana),
+                  child: row * 2 + 1 < items.length
+                      ? _quickAccessCard(items[row * 2 + 1], cs, sagana)
+                      : const SizedBox.shrink(),
                 ),
               ],
             ),
@@ -632,6 +675,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       String title,
       String subtitle,
       VoidCallback onTap,
+      bool showDot,
     })
     item,
     ColorScheme cs,
@@ -661,7 +705,31 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                     color: item.color.withValues(alpha: 0.10),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(item.icon, color: item.color, size: 18),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(item.icon, color: item.color, size: 18),
+                      if (item.showDot)
+                        Positioned(
+                          top: 2,
+                          right: 2,
+                          child: Container(
+                            key: const ValueKey('password-requests-dot'),
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: AppConstants.errorRed,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: sagana.cardBackground,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 Icon(
                   Icons.arrow_forward_rounded,

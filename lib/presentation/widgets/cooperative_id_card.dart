@@ -157,7 +157,7 @@ class _IdCardDialogState extends State<_IdCardDialog> with SingleTickerProviderS
             ),
             const SizedBox(height: 14),
             Material(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               shape: const CircleBorder(),
               elevation: 2,
               child: IconButton(
@@ -178,7 +178,7 @@ class _IdCardDialogState extends State<_IdCardDialog> with SingleTickerProviderS
   // ── Shared pieces ─────────────────────────────────────────────────────────
 
   BoxDecoration get _cardDecoration => BoxDecoration(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(26),
     boxShadow: [
       BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12)),
@@ -315,16 +315,33 @@ class _IdCardDialogState extends State<_IdCardDialog> with SingleTickerProviderS
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _pill(accountStatusLabel(l10n, _a), color: statusColor, filled: false),
+                    if (_a.memberCode != null &&
+                        _a.memberCode!.isNotEmpty &&
+                        _a.status != 'pending' &&
+                        _a.status != 'rejected' &&
+                        _a.status != 'disapproved') ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _a.memberCode!,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurfaceVariant,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ],
                     if (line != null) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 6),
                       Text(
                         line,
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(fontSize: 13, color: cs.onSurfaceVariant),
                       ),
                     ],
+                    const SizedBox(height: 10),
+                    _pill(accountStatusLabel(l10n, _a), color: statusColor, filled: false),
                     const Spacer(),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,

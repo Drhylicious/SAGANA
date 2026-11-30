@@ -233,7 +233,10 @@ String? _fromText(AppLocalizations l10n, String raw, String? sqlState) {
   if (has('cannot be left empty') || has('needs every required field')) {
     return l10n.errFixFields;
   }
-  if (has('already used by another account')) return l10n.errPhoneUsed;
+  if (has('already used by another account')) {
+    if (has('email')) return l10n.registerEmailTaken;
+    return l10n.errPhoneUsed;
+  }
   // A quantity or price typed with more than 2 decimals (the database checks it
   // for harvest stock, listings, edits and orders alike).
   if (has('at most 2 decimal places') || has('two decimals at most')) {

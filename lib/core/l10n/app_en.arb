@@ -138,19 +138,22 @@
   "adminProfileChangePhoto": "Change Photo",
   "adminProfilePhotoError": "Could not update photo. Please try again.",
   "adminProfileAdminSince": "Manager Since",
+  "adminProfileOfficerSince": "Officer Since",
   "adminProfileFarmerAccounts": "Farmer Accounts",
   "adminProfileFarmerAccountsSubtitle": "Manage Farmer Members",
-  "adminProfileOfficerAccounts": "Officer Accounts",
-  "adminProfileOfficerAccountsSubtitle": "Manage cooperative officers",
+  "adminProfileOfficerAccounts": "Staff Accounts",
+  "adminProfileOfficerAccountsSubtitle": "Manage Cooperative Staff",
   "adminProfileSystemOverview": "System Overview",
   "adminProfileSystemOverviewSubtitle": "Open operational dashboards",
   "adminProfileActivitySummary": "Activity Summary",
   "adminProfileActivitySummaryCaption": "See your recent administrative work at a glance.",
   "adminProfileQuickAccess": "Quick Access",
   "adminProfileQuickAccessCaption": "Open common Manager workflows without leaving the profile.",
+  "adminProfileQuickAccessOfficerCaption": "Open common Officer workflows without leaving the profile.",
   "adminProfileEmail": "Email",
   "adminProfileRecentActivity": "Recent Activity",
   "adminProfileRecentActivitySubtitle": "Review recent Manager actions",
+  "adminProfileRecentActivityOfficerSubtitle": "Review recent Officer actions",
   "adminProfilePricesUpdated": "Prices Updated",
   "adminProfilePricesUpdatedCaption": "Count of price records you've entered",
   "adminProfileBroadcastsSent": "Broadcasts Sent",
@@ -445,7 +448,13 @@
   "assistRecordRepayment": "Repayment",
   "assistRecordNone": "None",
   "assistRecordApprovedOn": "Approved {date}",
-  "@assistRecordApprovedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@assistRecordApprovedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "loanHistoryFilterAssistance": "Assistance",
   "loanHistoryNoAssistance": "No approved assistance yet.",
   "loanHistoryFilterPaid": "Paid",
@@ -1185,6 +1194,7 @@
   "buyerListingMoreFromSp3": "More from SP3",
   "buyerListingBuyNow": "Buy Now",
   "buyerAddressesTitle": "My Addresses",
+  "farmerSettingsAddressesSubtitle": "Manage your saved delivery addresses",
   "buyerAddressesAddNew": "Add New Address",
   "buyerAddressesEmptyTitle": "No saved addresses yet",
   "buyerAddressesEmptyBody": "Add an address to use for delivery orders.",
@@ -1444,7 +1454,8 @@
     }
   },
   "registerInvalidEmail": "Please enter a valid email address.",
-  "registerEmailTaken": "This email address is already used by another account.",
+  "registerEmailTaken": "Email Address is already taken.",
+  "registerPhoneTaken": "Phone number is already taken.",
   "registerDob": "Date of Birth *",
   "registerDobSelect": "Select your date of birth",
   "registerDobHelp": "Select your date of birth.",
@@ -1462,7 +1473,8 @@
   "registerConfirmPasswordLabel": "Confirm Password *",
   "registerPasswordMismatch": "Passwords do not match",
   "registerAccountCreatedTitle": "Account Created",
-  "registerFarmerCreatedMessage": "Account created successfully.\n\nYour username is:\n{username}\n\nYour registration is pending approval by the SP3 Manager. You will be notified once it is approved or disapproved.",
+  "accountCreatedConfirmation": "Account created successfully.",
+  "registerFarmerCreatedMessage": "Your registration is pending approval by the SP3 Manager. You will be notified once it is approved or disapproved.",
   "@registerFarmerCreatedMessage": {
     "placeholders": {
       "username": {
@@ -1470,7 +1482,7 @@
       }
     }
   },
-  "registerBuyerCreatedMessage": "Account created successfully.\n\nYou can now log in with your username:\n{username}",
+  "registerBuyerCreatedMessage": "You can now sign in with your username and password.",
   "@registerBuyerCreatedMessage": {
     "placeholders": {
       "username": {
@@ -1623,9 +1635,13 @@
   "pendingContactMembers": "Registered cooperative members",
   "pendingSubmittedToast": "Application submitted.",
   "pendingResubmitHint": "Review and update your details, then resubmit.",
-  "pendingApprovalDialogTitle": "You have been approved",
-  "pendingApprovalDialogBody": "Welcome to the SP3 Cooperative. Tap Continue to unlock your farmer features.",
+  "pendingApprovalDialogTitle": "Congratulations!",
+  "pendingApprovalDialogBody": "Your SP3 Agriculture Cooperative membership is approved. You can now access and use all Farmer features.",
   "pendingLater": "Later",
+  "congratsBuyerBadge": "Registered Buyer",
+  "congratsBuyerBody": "Welcome to SAGANA! Your Buyer account is ready. You can now browse fresh produce from SP3 Agriculture Cooperative farmers and place your orders.",
+  "congratsOfficerBadge": "SP3 Officer",
+  "congratsOfficerBody": "Welcome to the SP3 Agriculture Cooperative team! Your Officer account is ready. You can now use the management tools the Manager has given you access to.",
   "pendingPersonalInfoTitle": "Personal Information",
   "pendingAddressInfoTitle": "Address Information",
   "pendingNoAddressYet": "No address saved yet.",
@@ -2028,7 +2044,7 @@
   "manageAccountsNoPendingRequests": "No pending requests.",
   "manageAccountsResolveAction": "Resolve",
   "manageAccountsFarmersTab": "Farmers",
-  "manageAccountsManagementTab": "Management",
+  "manageAccountsManagementTab": "Staffs",
   "manageAccountsRequestsHeader": "Password Assistance Requests",
   "manageAccountsRequestsHint": "People who could not sign in and asked the Manager for a temporary password. Resolving a request creates one.",
   "manageAccountsRequestedOn": "Requested {date}",
@@ -2042,6 +2058,10 @@
   "commonSelectCategory": "Select a category",
   "commonReject": "Reject",
   "commonDelete": "Delete",
+  "commonEdit": "Edit",
+  "expnEditTitle": "Edit Expense",
+  "expnDeleteTitle": "Delete Expense",
+  "expnDeleteMessage": "Delete this expense record? This cannot be undone.",
   "commonRestore": "Restore",
   "commonArchive": "Archive",
   "adminInvSearchHint": "Search items...",
@@ -2289,7 +2309,7 @@
   "cropMgmtCropNameRequired": "Crop name is required",
   "cropMgmtAddCategoryTitle": "Add Crop Category",
   "cropMgmtCropImageLabel": "Crop Image",
-  "cropMgmtTapToAddPhoto": "Tap to add a photo (optional)",
+  "cropMgmtTapToAddPhoto": "Tap to add a photo",
   "cropMgmtSaveChanges": "Save Changes",
   "cropMgmtAddCropAction": "Add Crop",
   "cropMgmtArchivedTitle": "Archived Crops",
@@ -2369,7 +2389,7 @@
   "cropRequestNotesLabel": "Notes (required if declining)",
   "cropRequestNotesHint": "Reason the farmer will see, or approval notes",
   "cropRequestTitle": "Crop Requests",
-  "cropRequestPendingTab": "Pending ({count})",
+  "cropRequestPendingTab": "Requests ({count})",
   "@cropRequestPendingTab": {
     "placeholders": {
       "count": {
@@ -2377,12 +2397,19 @@
       }
     }
   },
-  "cropRequestReviewedTab": "Reviewed",
+  "cropRequestReviewedTab": "Approved ({count})",
+  "@cropRequestReviewedTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cropRequestNoPending": "No pending crop requests",
-  "cropRequestNoReviewed": "No reviewed requests yet",
-  "cropRequestApprovingNote": "Approving adds this crop to the official catalog immediately — every farmer will be able to select it going forward.",
-  "cropRequestCropTypeLabel": "Crop Type *",
-  "cropRequestCropTypeHelper": "Farmer-suggested — confirm or change before approving",
+  "cropRequestNoReviewed": "No approved requests yet",
+  "cropRequestApprovingNote": "Approving adds this crop to the official catalog immediately. You can assign its Storage Life afterward in Crop Management.",
+  "cropRequestCropTypeLabel": "Market Type",
+  "cropRequestCropTypeHelper": "Selected by the farmer",
   "loanItemFailedTryAgain": "Failed. Try again.",
   "loanItemSettingsTitle": "Loan Settings",
   "loanItemNameLabel": "Item Name",
@@ -2641,8 +2668,8 @@
   "listingReviewFarmerContextTitle": "Farmer Context",
   "listingReviewAdminNotesTitle": "Manager Notes",
   "listingReviewTitle": "Listing Review",
-  "listingReviewFarmersAsking": "Farmer's Asking",
-  "listingReviewMarketRefDA": "Reference Price (DA)",
+  "listingReviewFarmersAsking": "Proposed Listing Price",
+  "listingReviewMarketRefDA": "Reference Price",
   "listingReviewNoMarketRef": "No Reference Price",
   "listingReviewWithinMarketRange": "Within market range",
   "listingReviewPriceDeviates": "Price deviates significantly from market",
@@ -2879,7 +2906,7 @@
   "programMgmtDeleteFailed": "Failed to delete program. Try again.",
   "programMgmtCreated": "Program created",
   "programMgmtUpdated": "Program updated",
-  "programMgmtNewTitle": "New Program",
+  "programMgmtNewTitle": "Add New Program",
   "programMgmtEditTitle": "Edit Program",
   "programMgmtNameLabel": "Program Name *",
   "programMgmtNameHint": "e.g. Palay Production Program 2025",
@@ -3313,7 +3340,7 @@
   },
   "cdSetPin": "Set location on map",
   "cdMovePin": "Move pin",
-  "cdContactTitle": "Contact",
+  "cdContactTitle": "Contact Number",
   "cdContactLabel": "Contact Number",
   "cdContactPlaceholder": "Not set yet. The cooperative's official contact number has not been entered.",
   "cdContactNotVerified": "Entered but not verified yet",
@@ -3964,7 +3991,16 @@
   "rptReceivedFromPrograms": "Received from programs",
   "rptSaleOrigin": "Origin",
   "farmerDetailsProgramReceived": "{count, plural, =1{1 record} other{{count} records}} · {kg} kg received from programs, not counted as harvest",
-  "@farmerDetailsProgramReceived": {"placeholders": {"count": {"type": "int"}, "kg": {"type": "String"}}},
+  "@farmerDetailsProgramReceived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
   "receivedItemsTitle": "Received Items",
   "receivedItemsRowSubtitle": "{count, plural, =0{No items received} =1{1 item received} other{{count} items received}}",
   "@receivedItemsRowSubtitle": {
@@ -4197,7 +4233,13 @@
   "assistNoMatch": "No items match your search.",
   "assistQtyLabel": "Quantity",
   "assistSelectedCount": "{count, plural, =0{No items selected} =1{1 item selected} other{{count} items selected}}",
-  "@assistSelectedCount": {"placeholders": {"count": {"type": "int"}}},
+  "@assistSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "assistChooseItems": "Choose items",
   "assistNoItems": "No items are available for assistance right now.",
   "assistInStock": "{qty} {unit} in stock",
@@ -4337,7 +4379,13 @@
   },
   "retManage": "Manage return",
   "farmerProgHistory": "History ({count})",
-  "@farmerProgHistory": {"placeholders": {"count": {"type": "int"}}},
+  "@farmerProgHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "farmerProgRoundSecond": "Second distribution",
   "farmerProgRound": "Distribution no. {n}",
   "@farmerProgRound": {
@@ -4365,7 +4413,13 @@
   "farmerRedistSent": "Request sent. The cooperative will respond.",
   "memRedistLoadFailed": "Could not load the Farmers' requests for another distribution. Pull down to try again.",
   "memRedistWaitingNotice": "{count, plural, =1{1 Farmer is waiting for approval to receive another distribution. Open the Failed tab.} other{{count} Farmers are waiting for approval to receive another distribution. Open the Failed tab.}}",
-  "@memRedistWaitingNotice": {"placeholders": {"count": {"type": "int"}}},
+  "@memRedistWaitingNotice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "memRedistRequestTitle": "{name} asked for another distribution",
   "@memRedistRequestTitle": {
     "placeholders": {
@@ -4375,7 +4429,13 @@
     }
   },
   "memRedistRequestedItem": "Item requested again: {what}",
-  "@memRedistRequestedItem": {"placeholders": {"what": {"type": "String"}}},
+  "@memRedistRequestedItem": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
   "memRedistApprove": "Approve",
   "staffActRedistApproved": "Approved the request for another distribution of {name}",
   "@staffActRedistApproved": {
@@ -4402,7 +4462,16 @@
   },
   "memWaitingToReceiveAgain": "Waiting to receive another item",
   "memEarlierRound": "Earlier distribution (failed): {what} · {date}",
-  "@memEarlierRound": {"placeholders": {"what": {"type": "String"}, "date": {"type": "String"}}},
+  "@memEarlierRound": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "memRoundNote": "Distribution no. {n}, after an earlier failed outcome",
   "@memRoundNote": {
     "placeholders": {
@@ -4447,19 +4516,52 @@
   "invReturnItemSame": "The same item",
   "invReturnItemHelp": "What the cooperative receives back when a Farmer returns this item in a Harvest Return program. Seeds usually come back as the harvested produce; livestock as the same animal.",
   "programMgmtBlockedReassess": "{count} Farmer(s) marked Eligible for Reassessment have not had a second distribution yet. Approve their request or give another item",
-  "@programMgmtBlockedReassess": {"placeholders": {"count": {"type": "int"}}},
+  "@programMgmtBlockedReassess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "programMgmtCompleteWaiting": "{count, plural, =1{1 member is still waiting for their item and will not receive it once the program is completed.} other{{count} members are still waiting for their items and will not receive them once the program is completed.}}",
-  "@programMgmtCompleteWaiting": {"placeholders": {"count": {"type": "int"}}},
+  "@programMgmtCompleteWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "programMgmtCompleteAreYouSure": "Are you sure you want to complete this program?",
   "adminLogProgramCompletedWarned": "Marked the program as Completed after confirming warnings: {referred} referred Farmer(s) without an approved assistance request, {waiting} member(s) still waiting for an item.",
-  "@adminLogProgramCompletedWarned": {"placeholders": {"referred": {"type": "String"}, "waiting": {"type": "String"}}},
+  "@adminLogProgramCompletedWarned": {
+    "placeholders": {
+      "referred": {
+        "type": "String"
+      },
+      "waiting": {
+        "type": "String"
+      }
+    }
+  },
   "programMgmtCompleteUnapproved": "{count, plural, =1{1 Farmer was referred for assistance but has no approved assistance request.} other{{count} Farmers were referred for assistance but have no approved assistance request.}}",
-  "@programMgmtCompleteUnapproved": {"placeholders": {"count": {"type": "int"}}},
+  "@programMgmtCompleteUnapproved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "errShelfLifeRequired": "This crop is not available yet. The cooperative still has to set its shelf life in Crop Management.",
   "errCoopShelfHold": "This item has reached its end date and must be inspected first. Use Check Produce in Inventory Management.",
   "errCompletionConfirm": "Some Farmers are still waiting for items or have no approved assistance request. Confirm to complete the program.",
   "programMgmtBlockedAssistance": "{count} assistance request(s) from referred Farmers still need a decision",
-  "@programMgmtBlockedAssistance": {"placeholders": {"count": {"type": "int"}}},
+  "@programMgmtBlockedAssistance": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "programMgmtBlockedDecisions": "{count} failed outcome(s) still have a pending cooperative decision",
   "@programMgmtBlockedDecisions": {
     "placeholders": {
@@ -4824,6 +4926,14 @@
   },
   "memTabDistributed": "Distributed ({count})",
   "@memTabDistributed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progTabRottenLost": "Rotten/Lost ({count})",
+  "@progTabRottenLost": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -5644,6 +5754,17 @@
   "adminActivityNewMemberFallback": "New Member",
   "farmerDashOfflineBanner": "You're offline — some information on this screen may not be up to date.",
   "farmerDashLoanOverdueTitle": "Loan payment overdue",
+  "farmerDashListingChangesTitle": "Listing needs changes",
+  "farmerDashListingPriceUpdateTitle": "Price update required",
+  "farmerDashListingChangesSubtitle": "{crop} • Update your listing",
+  "@farmerDashListingChangesSubtitle": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
+  "farmerDashLoadError": "Could not load your dashboard. Pull down or tap Retry.",
   "farmerDashLoanOverdueSubtitle": "{ref} • ₱{amount} due",
   "@farmerDashLoanOverdueSubtitle": {
     "placeholders": {
@@ -6004,6 +6125,9 @@
   "adminLogDeliveryEnabled": "Turned delivery on.",
   "adminLogDeliveryDisabled": "Turned delivery off.",
   "adminLogListingRejected": "Rejected a marketplace listing.",
+  "adminLogProgramShareRecorded": "Recorded a program revenue-share payment.",
+  "adminLogOfficerPermissionsUpdated": "Updated an officer's permissions.",
+  "adminLogCapitalShareRatesSaved": "Updated the capital share rate settings.",
   "adminLogLoanItemUpdated": "Updated a loan catalog item (₱{price}).",
   "@adminLogLoanItemUpdated": {
     "placeholders": {
@@ -6483,7 +6607,7 @@
   "coopStatusDeclined": "Declined",
   "coopStatusCancelled": "Cancelled",
   "coopQuantityLabel": "Quantity",
-  "coopAskingPriceLabel": "Farmer's asking price",
+  "coopAskingPriceLabel": "Proposed price",
   "coopYourAskingLabel": "Your asking price",
   "coopLatestProposalLabel": "Latest proposal",
   "coopAgreedPriceLabel": "Agreed price",
@@ -6793,7 +6917,13 @@
   "patFilterOverdue": "Overdue",
   "patFilterWithShares": "With shares",
   "patTitleContributions": "Capital Share in {year}",
-  "@patTitleContributions": { "placeholders": { "year": {"type": "int"} } },
+  "@patTitleContributions": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "patTotalContributions": "Total Capital Share",
   "patSourceMonthly": "Monthly Contribution",
   "patSourcePurchases": "Cooperative Purchase",
@@ -6802,11 +6932,26 @@
   "patShortPurchases": "Purchases",
   "patShortOffers": "Offers",
   "patMembersLine": "{count} of {total} members contributed",
-  "@patMembersLine": { "placeholders": { "count": {"type": "int"}, "total": {"type": "int"} } },
+  "@patMembersLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "patTotalCapital": "Total Capital",
   "patDiscountCredited": "Credited to Capital Share",
   "patDiscountLine": "Discount {amount}",
-  "@patDiscountLine": { "placeholders": { "amount": {"type": "String"} } },
+  "@patDiscountLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "patFilterContributed": "Contributed",
   "patFilterNone": "No contribution",
   "patNoContributionYear": "No contribution recorded this year.",
@@ -6996,6 +7141,9 @@
   "memberProfileResidentialTitle": "Residential Address",
   "memberProfileNoMapPin": "No map pin saved for this address.",
   "memberProfileFarmInfoTitle": "Farm Information",
+  "memberProfileFarmDetailsTitle": "Farm Details",
+  "memberProfileAddressLabel": "Address Label",
+  "farmLocationRequiredNote": "Pin your farm location on the map",
   "memberProfileFarmDetailsTitle": "Farm Details",
   "memberProfileCompleteAddress": "Complete Address",
   "memberProfileFarmName": "Farm Name",
@@ -7805,7 +7953,7 @@
       }
     }
   },
-  "editListingFieldPrice": "Asking Price",
+  "editListingFieldPrice": "Listing Price",
   "editListingFieldDescription": "Description",
   "editListingFieldPhoto": "Product Photo",
   "editListingDescriptionHint": "Describe your product — quality, sourcing, sun-dried, etc.",
@@ -8657,6 +8805,7 @@
   "staffThingProgramMembers": "program member",
   "staffThingProgramProducts": "program product",
   "staffThingProgramProductPurchases": "program purchase",
+  "staffThingProgramSaleShares": "program revenue share",
   "staffThingProgramEnrollmentRequests": "program join request",
   "staffThingPriceRecords": "price",
   "staffThingLoanItemsMaster": "loan item",
@@ -8716,7 +8865,13 @@
   "idCardFarmName": "Farm name",
   "idCardFarmSize": "Farm area",
   "idCardFarmSizeValue": "{size} hectares",
-  "@idCardFarmSizeValue": {"placeholders": {"size": {"type": "String"}}},
+  "@idCardFarmSizeValue": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "idCardCrops": "Primary crops",
   "idCardAccount": "Account",
   "idCardLastActive": "Last active",
@@ -8966,8 +9121,8 @@
   "lhToday": "Today",
   "lhYesterday": "Yesterday",
   "lhFilterAll": "All",
-  "lhFilterDecisions": "Decisions",
-  "lhFilterEdits": "Edits",
+  "lhFilterDecisions": "Approvals",
+  "lhFilterEdits": "Edit Requests",
   "lhEmptyFilter": "Nothing here matches this filter.",
   "lhCurrentStatus": "Current status",
   "lhListedSince": "Listed {date}",
@@ -9289,7 +9444,7 @@
   "enhSendResetLink": "Send Reset Link",
   "enhNeedHelpSigningIn": "Need Help Signing In?",
   "enhYouCanRequestATemporaryPasswordFromThe": "You can request a temporary password from the SAGANA Manager. The Manager will review your request and assist you.",
-  "enhRequestSentAnSPManagerWillAssistYou": "Request sent. An SP3 Manager will assist you.",
+  "enhRequestSentAnSPManagerWillAssistYou": "Request sent. An SP3 staff member will review your request and assist you.",
   "enhPleaseEnterYourUsernameOnTheLoginScreen": "Please enter your username on the login screen first.",
   "enhRequestSent": "Request Sent",
   "enhRequestTemporaryPassword": "Request Temporary Password",
@@ -9326,7 +9481,7 @@
   "enhNoActiveProgramsRightNow": "No active programs right now.",
   "enhNoProgramsMatchYourSearch": "No programs match your search.",
   "enhPleaseSelectABatchToList": "Please select a batch to list.",
-  "enhAskingPrice": "Asking price",
+  "enhAskingPrice": "Listing price",
   "enhEnterAValidAskingPrice": "Enter a valid asking price.",
   "enhListThisOnTheMarketplace": "list this on the Marketplace",
   "enhNotEnoughAvailableQuantity": "Not enough available quantity",
@@ -9398,7 +9553,13 @@
   "enhViewListing": "View Listing",
   "enhAddedOn": "Added on",
   "harvestEntriesCountLabel": "{count} Harvest Entries",
-  "@harvestEntriesCountLabel": {"placeholders": {"count": {"type": "int"}}},
+  "@harvestEntriesCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "harvestNoEntriesLabel": "No Harvest Entries",
   "enhHarvestEntries": "Harvest entries",
   "enhCatalogStatus": "Catalog status",
@@ -9890,7 +10051,10 @@
   "enhCouldNotAddCropPleaseTryAgain": "Could not add crop. Please try again.",
   "enhCouldNotSubmitRequestPleaseTryAgain": "Could not submit request. Please try again.",
   "enhRequestNewCrop": "Request New Crop",
-  "enhYouCanUseThisCropRightAwaySP": "You can use this crop right away — SP3 will review and add it to the official list.",
+  "enhYouCanUseThisCropRightAwaySP": "Your request will be reviewed by the cooperative before you can record harvests for this crop.",
+  "enhPleaseEnterCropName": "Please enter a crop name.",
+  "enhQuantityFieldLabel": "Quantity*",
+  "enhUnitFieldLabel": "Unit*",
   "enhAddACropToGrow": "Add a Crop to Grow",
   "enhChooseFromSPSOfficialCropList": "Choose from SP3's official crop list.",
   "enhSearchCrops": "Search crops",
@@ -9899,7 +10063,7 @@
   "enhCanTFindYourCrop": "Can't find your crop?",
   "enhBackToCropList": "Back to crop list",
   "enhCropName": "Crop name",
-  "enhMarketTypeSPWillConfirm": "Market Type (SP3 will confirm)",
+  "enhMarketTypeSPWillConfirm": "Market Type",
   "enhNoPhotoNeededForARequestOnceThe": "No photo needed for a request. Once the crop is added, take a photo of your actual crop from Crop Roster to sell it.",
   "enhTheCameraCouldNotBeOpenedAllowCamera": "The camera could not be opened. Allow camera access and try again.",
   "enhPhotoRequired": "Photo Required",
@@ -11028,6 +11192,8 @@
   "connectivityOnlineRecords": "Your connection is restored. Your offline records are now syncing.",
   "connectivityOfflineBuyer": "Please connect to the internet to use SAGANA.",
   "connectivityOnlineBuyer": "Your internet connection is restored. You can now continue using SAGANA.",
+  "connectivityOfflinePending": "You're offline. Connect to the internet to check your application status, view notifications, or edit your details.",
+  "connectivityOnlinePending": "Your internet connection is restored. Your application status and details are up to date.",
   "connectivityScreenUnknown": "Open a SAGANA module to view its information.",
   "connectivityScreenFarmMap": "Choose and review your farm's location.",
   "connectivityScreenAddressMap": "Choose the delivery address on the map.",
@@ -11172,18 +11338,42 @@
   "cropMgmtShelfLifeRequired": "Shelf life is required",
   "cropMgmtShelfLifeInvalid": "Enter a whole number of days, from 1 to 3650",
   "cropMgmtShelfLifeSuggested": "Reference figure: {days, plural, =1{1 day} other{{days} days}}",
-  "@cropMgmtShelfLifeSuggested": {"placeholders": {"days": {"type": "int"}}},
+  "@cropMgmtShelfLifeSuggested": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "cropMgmtShelfLifeUse": "Use",
   "shelfDaysUnit": "days",
   "shelfLifeLabel": "Shelf Life",
   "shelfDaysCount": "{days, plural, =1{1 Day} other{{days} Days}}",
-  "@shelfDaysCount": {"placeholders": {"days": {"type": "int"}}},
+  "@shelfDaysCount": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "shelfDaysShort": "{days, plural, =1{1 day} other{{days} days}}",
-  "@shelfDaysShort": {"placeholders": {"days": {"type": "int"}}},
+  "@shelfDaysShort": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "shelfNotSetShort": "Not set",
   "shelfNotSetByCoop": "Not set by the cooperative yet",
   "shelfHarvestOverdueWarning": "This harvest date is already beyond the crop's {days}-day shelf life. You can still record it, but you will not be able to sell it through any channel until you check the produce and confirm it is still good in Manage Inventory.",
-  "@shelfHarvestOverdueWarning": {"placeholders": {"days": {"type": "int"}}},
+  "@shelfHarvestOverdueWarning": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "shelfDiscountTitle": "Expiry-Day Marketplace Discount",
   "shelfDiscountBody": "On the day a harvest reaches its shelf life, its published Marketplace listing is automatically discounted by this percentage. It applies to the Marketplace only. Enter 0 to turn the discount off.",
   "shelfDiscountFieldLabel": "Discount",
@@ -11191,34 +11381,91 @@
   "shelfDiscountSaved": "Discount saved",
   "shelfDiscountTileSub": "Applied on the expiry day",
   "shelfCropsNotSet": "{count, plural, =1{1 crop has no shelf life set yet} other{{count} crops have no shelf life set yet}}",
-  "@shelfCropsNotSet": {"placeholders": {"count": {"type": "int"}}},
+  "@shelfCropsNotSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "shelfNotTracked": "Not tracked",
   "shelfDaysLeft": "{days} days left",
-  "@shelfDaysLeft": {"placeholders": {"days": {"type": "int"}}},
+  "@shelfDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "shelfOneDayLeft": "1 day left",
   "shelfEndsToday": "Ends today",
   "shelfPast": "Past its shelf life",
   "shelfOnHold": "Confirm before selling",
   "shelfUntil": "until {date}",
-  "@shelfUntil": {"placeholders": {"date": {"type": "String"}}},
+  "@shelfUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "shelfBack": "Back",
   "shelfCheckTitle": "Check Your {crop}",
-  "@shelfCheckTitle": {"placeholders": {"crop": {"type": "String"}}},
+  "@shelfCheckTitle": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
   "shelfCheckBody": "Your {crop} is nearing its shelf life or expiration. Please manually check your harvested {crop}, then choose what you found.",
-  "@shelfCheckBody": {"placeholders": {"crop": {"type": "String"}}},
+  "@shelfCheckBody": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
   "shelfCheckStock": "Available: {available} • Reserved: {reserved}",
-  "@shelfCheckStock": {"placeholders": {"available": {"type": "String"}, "reserved": {"type": "String"}}},
+  "@shelfCheckStock": {
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "reserved": {
+        "type": "String"
+      }
+    }
+  },
   "shelfActionStillOkay": "Confirm That My {crop} Is Still Okay",
-  "@shelfActionStillOkay": {"placeholders": {"crop": {"type": "String"}}},
+  "@shelfActionStillOkay": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
   "shelfActionRotten": "My {crop} Is Already Rotten",
-  "@shelfActionRotten": {"placeholders": {"crop": {"type": "String"}}},
+  "@shelfActionRotten": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
   "shelfStillGoodTitle": "Still in Good Condition",
   "shelfStillGoodBody": "Based on what you saw, how many more days will this produce stay good? The shelf life of this harvest restarts from today.",
   "shelfRemainingDaysLabel": "Remaining shelf life",
   "shelfRemainingDaysHelper": "Whole days from today, based on your own check of the produce.",
   "shelfRemainingDaysInvalid": "Enter a whole number of days, from 1 to 365",
   "shelfListingPriceLabel": "Marketplace price per {unit}",
-  "@shelfListingPriceLabel": {"placeholders": {"unit": {"type": "String"}}},
+  "@shelfListingPriceLabel": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "shelfNeedsApprovalUnavailable": "Your Marketplace listing is unavailable to buyers. This update goes to the cooperative for approval; the listing becomes available again once it is approved.",
   "shelfNeedsApprovalDiscounted": "Your Marketplace listing was already discounted. This update goes to the cooperative for approval and takes effect once it is approved.",
   "shelfSubmitForApproval": "Submit for Approval",
@@ -11227,13 +11474,25 @@
   "shelfConfirmSubmitted": "Submitted for approval. Your listing changes once the cooperative approves.",
   "shelfRottenTitle": "Report as Rotten",
   "shelfRottenBody": "Everything still unsold from this {crop} harvest will be recorded as a loss and can no longer be sold. This cannot be undone.",
-  "@shelfRottenBody": {"placeholders": {"crop": {"type": "String"}}},
-  "shelfRottenScope": "This covers your available harvest, Marketplace listings (including unfulfilled orders), open cooperative offers, and unsold DA-AMAD Market Linking stock. Orders or deliveries already handed over are kept. Your other harvests are not affected.",
+  "@shelfRottenBody": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRottenScope": "This covers your available harvest, Marketplace listings (including unfulfilled orders before delivery), and open cooperative offers before delivery. Delivered or Completed orders and offers are kept. For DA-AMAD Market Linking, submit a cancellation request first and wait for staff approval before recording that harvest as Rotten or Lost. Your other harvests are not affected.",
   "shelfRottenNoteLabel": "Note (optional)",
   "shelfRottenNoteHint": "e.g. Wilted after the rain",
   "shelfRottenAction": "Record as Loss",
   "shelfRottenRecorded": "{qty} recorded as a loss.",
-  "@shelfRottenRecorded": {"placeholders": {"qty": {"type": "String"}}},
+  "@shelfRottenRecorded": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "shelfFilterAllConditions": "All Conditions",
   "shelfFilterGood": "Good",
   "shelfFilterNeedsCheck": "Needs Check",
@@ -11245,53 +11504,161 @@
   "shelfCheckMenu": "Check Produce",
   "shelfCheckNow": "Check Now",
   "shelfLossLine": "Loss (rotten): {qty}",
-  "@shelfLossLine": {"placeholders": {"qty": {"type": "String"}}},
+  "@shelfLossLine": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "shelfHoldNote": "This harvest was recorded after its shelf life had passed. Confirm it is still good before selling it through any channel.",
   "shelfExpiredNote": "This harvest is past its shelf life. Check it and confirm it is still good, or report it as rotten.",
   "shelfNearNote": "Your {crop} is nearing its shelf life. Please check it.",
-  "@shelfNearNote": {"placeholders": {"crop": {"type": "String"}}},
+  "@shelfNearNote": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
   "shelfListingUnavailableHint": "Past its shelf life: buyers cannot see or buy this listing. Check the produce and confirm it is still good (needs approval), or report it as rotten.",
   "shelfListingDiscountedHint": "Discounted automatically today (was ₱{price}). Check the produce: you can adjust the price or its shelf life (needs approval).",
-  "@shelfListingDiscountedHint": {"placeholders": {"price": {"type": "String"}}},
+  "@shelfListingDiscountedHint": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "listingPriceFixedNote": "Fixed at ₱{price} per {unit} by the cooperative. It cannot be changed.",
-  "@listingPriceFixedNote": {"placeholders": {"price": {"type": "String"}, "unit": {"type": "String"}}},
+  "@listingPriceFixedNote": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "listingPriceRangeNote": "Allowed price: ₱{min} to ₱{max} per {unit}.",
-  "@listingPriceRangeNote": {"placeholders": {"min": {"type": "String"}, "max": {"type": "String"}, "unit": {"type": "String"}}},
+  "@listingPriceRangeNote": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "listingPriceInvalid": "Enter a valid price",
   "shelfReviewStaffNote": "Shelf-life review: the Farmer checked the produce and says it is still good for {days, plural, =1{1 more day} other{{days} more days}}. Approving restarts the shelf life from today, applies the price below and makes the listing available to buyers again.",
-  "@shelfReviewStaffNote": {"placeholders": {"days": {"type": "int"}}},
+  "@shelfReviewStaffNote": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "shelfStaffUnavailableNote": "Past its shelf life: this listing is unavailable to buyers until the Farmer confirms the produce and the change is approved.",
   "shelfStaffDiscountedNote": "Reached its shelf life: the price was discounted automatically (was ₱{price}).",
-  "@shelfStaffDiscountedNote": {"placeholders": {"price": {"type": "String"}}},
+  "@shelfStaffDiscountedNote": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "shelfReportTitle": "Shelf Life & Losses",
   "shelfReportLoss": "Reported Rotten",
   "shelfReportDiscounted": "Listings Discounted",
   "shelfReportUnavailable": "Made Unavailable",
   "shelfReportNoLoss": "No produce was reported as rotten in this period.",
   "shelfReportLossList": "{count, plural, =1{1 loss report} other{{count} loss reports}}",
-  "@shelfReportLossList": {"placeholders": {"count": {"type": "int"}}},
+  "@shelfReportLossList": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "shelfReportShowAll": "Show all {count}",
-  "@shelfReportShowAll": {"placeholders": {"count": {"type": "int"}}},
+  "@shelfReportShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "shelfReportShowLess": "Show less",
   "cropMgmtNoReferencePrice": "No Reference Price",
   "cropMgmtSetReferencePrice": "Set Price",
   "listingNoReferencePrice": "The cooperative has not set a Reference Price for {crop} per {unit} yet, so this harvest cannot be listed on the Marketplace. You can still sell it through your other selling channels.",
-  "@listingNoReferencePrice": {"placeholders": {"crop": {"type": "String"}, "unit": {"type": "String"}}},
+  "@listingNoReferencePrice": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "priceUpdateRequiredTag": "Price Update Required",
   "priceUpdateRequiredHint": "The Reference Price changed to ₱{min}–₱{max} per {unit}. Your listing stays available, but please edit its price to within this range and submit it for approval.",
-  "@priceUpdateRequiredHint": {"placeholders": {"min": {"type": "String"}, "max": {"type": "String"}, "unit": {"type": "String"}}},
+  "@priceUpdateRequiredHint": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "priceUpdateRequiredStaffNote": "Price Update Required: this price is outside the current Reference Price Range of ₱{min}–₱{max} per {unit}. The listing stays available; the Farmer has been asked to submit an updated price for approval.",
-  "@priceUpdateRequiredStaffNote": {"placeholders": {"min": {"type": "String"}, "max": {"type": "String"}, "unit": {"type": "String"}}},
+  "@priceUpdateRequiredStaffNote": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "cropRequestShelfLifeHelper": "How many days a harvest of this crop stays good. It becomes the crop's shelf life once the cooperative approves your request.",
   "cropRequestShelfLifeLine": "Shelf life given by the Farmer: {days, plural, =1{1 day} other{{days} days}}",
-  "@cropRequestShelfLifeLine": {"placeholders": {"days": {"type": "int"}}},
+  "@cropRequestShelfLifeLine": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "rptOutcomeNoLoss": "No Loss",
   "rptOutcomeRotten": "Rotten",
   "rptOutcomeLost": "Lost",
   "loanReqMineSearchHint": "Search request no. or item",
   "assistFromProgram": "From Program Management · failed program outcome",
   "assistFromProgramNamed": "From Program Management · failed outcome in {program}",
-  "@assistFromProgramNamed": {"placeholders": {"program": {"type": "String"}}},
+  "@assistFromProgramNamed": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
   "farmerMgmtSortNameZA": "Name (Z–A)",
   "farmerMgmtSortNewest": "Newest Member",
   "farmerMgmtSortCapital": "Capital Contribution",
@@ -11302,32 +11669,107 @@
   "cropMgmtShelfLifeHelp": "Days harvested produce stays good after harvest",
   "cropMgmtStorageLifeHelp": "Days planting materials stay usable in storage",
   "cropCatalogShelfLife": "Shelf Life: {days} days",
-  "@cropCatalogShelfLife": {"placeholders": {"days": {"type": "int"}}},
+  "@cropCatalogShelfLife": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "coopLifeDaysLeft": "{label}: {days} days left · until {date}",
-  "@coopLifeDaysLeft": {"placeholders": {"label": {"type": "String"}, "days": {"type": "int"}, "date": {"type": "String"}}},
+  "@coopLifeDaysLeft": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "coopLifeEndsTomorrow": "{label}: ends tomorrow · inspect now",
-  "@coopLifeEndsTomorrow": {"placeholders": {"label": {"type": "String"}}},
+  "@coopLifeEndsTomorrow": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "coopLifeHold": "{label} reached · needs inspection",
-  "@coopLifeHold": {"placeholders": {"label": {"type": "String"}}},
+  "@coopLifeHold": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "coopLifeRotten": "Rotten/Lost: {quantity}",
-  "@coopLifeRotten": {"placeholders": {"quantity": {"type": "String"}}},
+  "@coopLifeRotten": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "coopBadgeUnavailable": "UNAVAILABLE",
   "coopBadgeRotten": "ROTTEN/LOST",
   "coopCheckTitle": "Check {item}",
-  "@coopCheckTitle": {"placeholders": {"item": {"type": "String"}}},
+  "@coopCheckTitle": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "coopCheckBody": "This {item} is nearing or has reached its {life}. Please inspect it, then choose what you found.",
-  "@coopCheckBody": {"placeholders": {"item": {"type": "String"}, "life": {"type": "String"}}},
+  "@coopCheckBody": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "life": {
+        "type": "String"
+      }
+    }
+  },
   "coopCheckStock": "In this stock: {quantity}",
-  "@coopCheckStock": {"placeholders": {"quantity": {"type": "String"}}},
+  "@coopCheckStock": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "coopCheckGood": "Confirm That the {item} Is Still Okay",
-  "@coopCheckGood": {"placeholders": {"item": {"type": "String"}}},
+  "@coopCheckGood": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "coopCheckRotten": "The {item} Is Already Rotten",
-  "@coopCheckRotten": {"placeholders": {"item": {"type": "String"}}},
+  "@coopCheckRotten": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "coopCheckDaysLabel": "Remaining days",
   "coopCheckDaysInvalid": "Enter a whole number of days, at least 1",
   "coopCheckQtyLabel": "Rotten/Lost quantity",
   "coopCheckQtyInvalid": "Enter a quantity greater than 0, up to {max}",
-  "@coopCheckQtyInvalid": {"placeholders": {"max": {"type": "String"}}},
+  "@coopCheckQtyInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "coopCheckNoteLabel": "Note (optional)",
   "coopCheckSaveGood": "Confirm",
   "coopCheckSaveRotten": "Record as Rotten/Lost",
@@ -11357,7 +11799,13 @@
   "detailsSet": "Set",
   "detailsActive": "Active",
   "detailsLotUntil": "until {date}",
-  "@detailsLotUntil": {"placeholders": {"date": {"type": "String"}}},
+  "@detailsLotUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "detailsLoanPrice": "Loan Price",
   "detailsAvailableForLoan": "Available for loans",
   "detailsNotes": "Notes",
@@ -11376,29 +11824,86 @@
   "detailsMemberDiscount": "Member Discount",
   "detailsCreated": "Created",
   "detailsMembers": "Members ({count})",
-  "@detailsMembers": {"placeholders": {"count": {"type": "int"}}},
+  "@detailsMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "detailsNoMembers": "No members yet",
   "detailsMemberReceived": "Received {date}",
-  "@detailsMemberReceived": {"placeholders": {"date": {"type": "String"}}},
+  "@detailsMemberReceived": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "detailsMemberEnrolled": "Joined {date}",
-  "@detailsMemberEnrolled": {"placeholders": {"date": {"type": "String"}}},
+  "@detailsMemberEnrolled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "detailsPriceType": "Price Type",
   "detailsPriceFixed": "Fixed Price",
   "detailsPriceRange": "Reference Price Range",
   "detailsPreviousPrice": "Previous Price",
   "detailsLastUpdated": "Last Updated",
   "coopLifeConfigured": "{label}: {days} days",
-  "@coopLifeConfigured": {"placeholders": {"label": {"type": "String"}, "days": {"type": "int"}}},
+  "@coopLifeConfigured": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "coopLifeNotSet": "{label}: not set in Crop Management",
-  "@coopLifeNotSet": {"placeholders": {"label": {"type": "String"}}},
+  "@coopLifeNotSet": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "detailsFromCropManagement": "From Crop Management",
   "coopFilterSection": "Condition",
   "lifeYears": "{count, plural, =1{1 year} other{{count} years}}",
-  "@lifeYears": {"placeholders": {"count": {"type": "int"}}},
+  "@lifeYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lifeDaysCount": "{count, plural, =1{1 day} other{{count} days}}",
-  "@lifeDaysCount": {"placeholders": {"count": {"type": "int"}}},
+  "@lifeDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coopLifeLeft": "{label}: {duration} left · until {date}",
-  "@coopLifeLeft": {"placeholders": {"label": {"type": "String"}, "duration": {"type": "String"}, "date": {"type": "String"}}},
+  "@coopLifeLeft": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "restrictFeatureMarketplaceListing": "New Marketplace listing",
   "restrictFeatureCoopOffer": "Offer to Cooperative",
   "restrictFeatureInformalSale": "Informal Sale",
@@ -11418,7 +11923,9 @@
   "restrictFlowTitle": "Restrict {name}",
   "@restrictFlowTitle": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "restrictFlowFeaturesLabel": "Features to restrict",
@@ -11434,7 +11941,9 @@
   "restrictedToast": "{name} was restricted.",
   "@restrictedToast": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "restrictLiftedToast": "Restriction lifted.",
@@ -11446,7 +11955,9 @@
   "restrictLiftConfirmBody": "{feature} will be available to the member again.",
   "@restrictLiftConfirmBody": {
     "placeholders": {
-      "feature": {"type": "String"}
+      "feature": {
+        "type": "String"
+      }
     }
   },
   "restrictCurrentTitle": "Active restrictions",
@@ -11461,25 +11972,33 @@
   "restrictHistoryBy": "By {name}",
   "@restrictHistoryBy": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "restrictHistoryStarted": "Started {date}",
   "@restrictHistoryStarted": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "restrictHistoryEnds": "Ends {date}",
   "@restrictHistoryEnds": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "restrictHistoryEnded": "Ended {date}",
   "@restrictHistoryEnded": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "restrictChipRestricted": "Restricted",
@@ -11490,13 +12009,17 @@
   "restrictedNoticeTitle": "{feature} is restricted",
   "@restrictedNoticeTitle": {
     "placeholders": {
-      "feature": {"type": "String"}
+      "feature": {
+        "type": "String"
+      }
     }
   },
   "restrictedNoticeUntil": "Until {date}",
   "@restrictedNoticeUntil": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "restrictedNoticeView": "View details",
@@ -11531,9 +12054,21 @@
   "harvDetEventHeld": "Recorded past its shelf life: on hold",
   "harvDetEventReminder": "Check-produce reminder sent",
   "harvDetEventConfirmed": "Confirmed still good: {days} more days",
-  "@harvDetEventConfirmed": {"placeholders": {"days": {"type": "int"}}},
+  "@harvDetEventConfirmed": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "harvDetEventRotten": "Reported rotten: {qty}",
-  "@harvDetEventRotten": {"placeholders": {"qty": {"type": "String"}}},
+  "@harvDetEventRotten": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "harvDetEventDiscount": "Listing discounted automatically",
   "harvDetEventUnavailable": "Listing made unavailable",
   "harvDetEventReviewRequested": "Change sent for approval",
@@ -11547,9 +12082,24 @@
   "monthlyStatusOverdue": "Overdue",
   "monthlyStatusWaived": "Waived",
   "monthlyDueOn": "Due {date}",
-  "@monthlyDueOn": {"placeholders": {"date": {"type": "String"}}},
+  "@monthlyDueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyPaidOfDue": "{paid} of {due} paid",
-  "@monthlyPaidOfDue": {"placeholders": {"paid": {"type": "String"}, "due": {"type": "String"}}},
+  "@monthlyPaidOfDue": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyEmpty": "No monthly contributions yet.",
   "monthlyViewAll": "View all months",
   "monthlyRecordPayment": "Record Payment",
@@ -11557,7 +12107,13 @@
   "monthlyPaymentDate": "Payment date",
   "monthlyPaymentReference": "Payment reference or remarks (optional)",
   "monthlyPaymentRemainingHint": "Remaining balance: {amount}",
-  "@monthlyPaymentRemainingHint": {"placeholders": {"amount": {"type": "String"}}},
+  "@monthlyPaymentRemainingHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyPaymentTooMuch": "The amount is more than the remaining balance.",
   "monthlyPaymentRecorded": "Payment recorded.",
   "monthlyWaiveAction": "Waive this month",
@@ -11566,25 +12122,85 @@
   "monthlyReinstateAction": "Reinstate this month",
   "monthlyReinstateDone": "Month reinstated.",
   "monthlyWaivedReason": "Waived: {reason}",
-  "@monthlyWaivedReason": {"placeholders": {"reason": {"type": "String"}}},
+  "@monthlyWaivedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyPaymentsTitle": "Payments",
   "monthlyNoPayments": "No payment recorded for this month.",
   "monthlyRecordedBy": "Recorded by {name}",
-  "@monthlyRecordedBy": {"placeholders": {"name": {"type": "String"}}},
+  "@monthlyRecordedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyCancelledPayment": "Cancelled payment",
   "monthlyUnassignedNote": "Earlier payments not tied to a month: {amount}",
-  "@monthlyUnassignedNote": {"placeholders": {"amount": {"type": "String"}}},
+  "@monthlyUnassignedNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyBalanceOf": "Balance {amount}",
-  "@monthlyBalanceOf": {"placeholders": {"amount": {"type": "String"}}},
+  "@monthlyBalanceOf": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "systemNoticeMonthlyContributionReminder": "Monthly Contribution Reminder",
   "systemNoticeMonthlyContributionAnnouncement": "Monthly Contribution Announcement",
   "systemNoticeMonthlyContributionOverdue": "Monthly Contribution Overdue",
   "systemNoticeBodyMonthlyEve": "The BOD meeting is tomorrow. The monthly contribution of ₱{amount} for {month} will be announced there. Remaining balance: ₱{balance}.",
-  "@systemNoticeBodyMonthlyEve": {"placeholders": {"amount": {"type": "String"}, "month": {"type": "String"}, "balance": {"type": "String"}}},
+  "@systemNoticeBodyMonthlyEve": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
   "systemNoticeBodyMonthlyMeeting": "Today is the BOD meeting. The monthly contribution of ₱{amount} for {month} is part of the meeting announcement. Remaining balance: ₱{balance}.",
-  "@systemNoticeBodyMonthlyMeeting": {"placeholders": {"amount": {"type": "String"}, "month": {"type": "String"}, "balance": {"type": "String"}}},
+  "@systemNoticeBodyMonthlyMeeting": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
   "systemNoticeBodyMonthlyOverdue": "Your {month} monthly contribution was due on {date}. Remaining balance: ₱{balance}.",
-  "@systemNoticeBodyMonthlyOverdue": {"placeholders": {"month": {"type": "String"}, "date": {"type": "String"}, "balance": {"type": "String"}}},
+  "@systemNoticeBodyMonthlyOverdue": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyDueDateLabel": "Due date",
   "contribSectionTitle": "Contributions",
   "contribHistoryTitle": "Contribution History",
@@ -11600,34 +12216,106 @@
   "contribTypeHintStarting": "The capital the member already had before using SAGANA.",
   "benefitsTrackingTitle": "My Capital Share",
   "benefitsNoPurchases": "No Cooperative Product purchases at the member price in {year}.",
-  "@benefitsNoPurchases": { "placeholders": { "year": {"type": "int"} } },
+  "@benefitsNoPurchases": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "benefitsNoOffers": "No successful offers to the Cooperative in {year}.",
-  "@benefitsNoOffers": { "placeholders": { "year": {"type": "int"} } },
+  "@benefitsNoOffers": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "benefitsViewAll": "View all ({count})",
-  "@benefitsViewAll": { "placeholders": { "count": {"type": "int"} } },
+  "@benefitsViewAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "startingCapitalDateLabel": "Date of Starting Capital",
   "startingCapitalDateHint": "Choose day, month and year",
   "startingCapitalDateHelp": "The date the member actually had this capital. A past date appears in that year's Member Contribution Report.",
   "startingCapitalDateRequired": "Choose the date of the Starting Capital.",
   "contribStartingAsOf": "Starting Capital (as of {date})",
-  "@contribStartingAsOf": { "placeholders": { "date": {"type": "String"} } },
+  "@contribStartingAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "patMembersTitle": "Contributions by Member",
   "patSummaryMonthlyDue": "Monthly due",
   "patSummaryNotYetPaid": "Not yet paid",
   "patSummaryOverdueMonths": "Overdue months",
   "capShareProgressTitle": "Capital Share Progress",
   "capShareRequired": "{amount} required",
-  "@capShareRequired": { "placeholders": { "amount": {"type": "String"} } },
+  "@capShareRequired": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "capSharePercentDone": "{percent}% completed",
-  "@capSharePercentDone": { "placeholders": { "percent": {"type": "int"} } },
+  "@capSharePercentDone": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "capShareRemaining": "{amount} remaining",
-  "@capShareRemaining": { "placeholders": { "amount": {"type": "String"} } },
+  "@capShareRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "capShareMsgNone": "{name} has {amount}, but has not reached the {required} required for one full share.",
-  "@capShareMsgNone": { "placeholders": { "name": {"type": "String"}, "amount": {"type": "String"}, "required": {"type": "String"} } },
+  "@capShareMsgNone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "required": {
+        "type": "String"
+      }
+    }
+  },
   "capShareMsgSome": "{name} has completed {shares, plural, =1{1 full share} other{{shares} full shares}} and has {amount} in total.",
-  "@capShareMsgSome": { "placeholders": { "name": {"type": "String"}, "shares": {"type": "int"}, "amount": {"type": "String"} } },
+  "@capShareMsgSome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "shares": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "capShareResult": "Result: {shares, plural, =1{1 full share} other{{shares} full shares}}",
-  "@capShareResult": { "placeholders": { "shares": {"type": "int"} } },
+  "@capShareResult": {
+    "placeholders": {
+      "shares": {
+        "type": "int"
+      }
+    }
+  },
   "patObligationHeader": "Monthly obligation (not counted)",
   "monthlyTotalPaid": "Total Paid",
   "benefitsViewOrders": "View Orders",
@@ -11635,43 +12323,150 @@
   "loanViewHistoryAction": "View Loan History",
   "loanViewPaymentsAction": "View Payment History",
   "loanCapTitle": "Your Capital Share: {amount}",
-  "@loanCapTitle": {"placeholders": {"amount": {"type": "String"}}},
+  "@loanCapTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "loanCapBody": "Each loan item you request can be worth up to {amount} (quantity × price).",
-  "@loanCapBody": {"placeholders": {"amount": {"type": "String"}}},
+  "@loanCapBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "loanCapZero": "No loan item can be requested yet. Your Capital Share grows through your contributions and member-price purchases.",
   "loanCapAbove": "Above your Capital Share",
   "loanCapQtyNote": "Your Capital Share allows up to {qty} of this item.",
-  "@loanCapQtyNote": {"placeholders": {"qty": {"type": "String"}}},
+  "@loanCapQtyNote": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "loanCapQtyTooMuch": "This is worth {value}, more than your Capital Share of {capital}. The most you can request is {qty}.",
-  "@loanCapQtyTooMuch": {"placeholders": {"value": {"type": "String"}, "capital": {"type": "String"}, "qty": {"type": "String"}}},
+  "@loanCapQtyTooMuch": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "capital": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "loanCapLineAbove": "Above Capital Share",
   "loanCapFarmerShare": "Capital Share: ₱{amount}",
-  "@loanCapFarmerShare": {"placeholders": {"amount": {"type": "String"}}},
+  "@loanCapFarmerShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "loanCapStaffWarning": "This farmer's Capital Share is ₱{amount}. At least one item is worth more than that, so this request cannot be approved. You can disapprove it with a reason.",
-  "@loanCapStaffWarning": {"placeholders": {"amount": {"type": "String"}}},
+  "@loanCapStaffWarning": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "issueLoanItemOverCapital": "{item} ({value}) is worth more than the Capital Share of {capital}. Reduce its quantity or remove it.",
-  "@issueLoanItemOverCapital": {"placeholders": {"item": {"type": "String"}, "value": {"type": "String"}, "capital": {"type": "String"}}},
+  "@issueLoanItemOverCapital": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "capital": {
+        "type": "String"
+      }
+    }
+  },
   "issueLoanItemOverCapitalMax": "This is worth {value}, more than the Capital Share of {capital}. The most that fits is {qty}.",
-  "@issueLoanItemOverCapitalMax": {"placeholders": {"value": {"type": "String"}, "capital": {"type": "String"}, "qty": {"type": "String"}}},
+  "@issueLoanItemOverCapitalMax": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "capital": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "issueLoanItemOverCapitalNone": "This is worth {value}, more than the Capital Share of {capital}. Not even a small quantity fits; choose another item.",
-  "@issueLoanItemOverCapitalNone": {"placeholders": {"value": {"type": "String"}, "capital": {"type": "String"}}},
+  "@issueLoanItemOverCapitalNone": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "capital": {
+        "type": "String"
+      }
+    }
+  },
   "issueLoanCapitalInfo": "Capital Share {capital}: each loan item can be worth up to this amount.",
-  "@issueLoanCapitalInfo": {"placeholders": {"capital": {"type": "String"}}},
+  "@issueLoanCapitalInfo": {
+    "placeholders": {
+      "capital": {
+        "type": "String"
+      }
+    }
+  },
   "issueLoanCapitalZeroNow": "The Capital Share is ₱0.00. No loan item can be issued to this farmer yet.",
   "issueLoanCapitalLimitsQuantity": "Capital Share {capital}: up to {qty} of this item fits.",
-  "@issueLoanCapitalLimitsQuantity": {"placeholders": {"capital": {"type": "String"}, "qty": {"type": "String"}}},
+  "@issueLoanCapitalLimitsQuantity": {
+    "placeholders": {
+      "capital": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "issueLoanBlockedTitle": "Not eligible for a loan",
   "issueLoanBlockedZeroCapital": "No Capital Share (₱0.00). A loan item cannot be issued until the farmer has a Capital Share.",
   "issueLoanBlockedOverdue": "Overdue loan: {amount} unpaid. It must be paid in full before another loan can be issued. A partial payment does not restore eligibility.",
-  "@issueLoanBlockedOverdue": {"placeholders": {"amount": {"type": "String"}}},
+  "@issueLoanBlockedOverdue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "loanBlockedTitle": "You can't request a loan right now",
   "loanBlockedZeroCapital": "No Capital Share (₱0.00). Your Capital Share grows through your contributions and member-price purchases.",
   "loanBlockedOverdue": "Overdue loan: {amount} unpaid. Pay it in full to request again. A partial payment does not restore eligibility.",
-  "@loanBlockedOverdue": {"placeholders": {"amount": {"type": "String"}}},
+  "@loanBlockedOverdue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "loanBlockedItem": "Unavailable: overdue loan",
   "loanReqOverdueWarning": "This farmer has an overdue loan (₱{amount} unpaid). The request cannot be approved until it is paid in full. You can disapprove it with a reason.",
-  "@loanReqOverdueWarning": {"placeholders": {"amount": {"type": "String"}}},
-
+  "@loanReqOverdueWarning": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "supportLastUpdated": "Last updated: November 2026",
   "supportInShort": "In short",
   "supportInThisDocument": "In this document",
@@ -11687,7 +12482,6 @@
   "supportLblBuyer": "Buyer",
   "supportLblFarmer": "Farmer",
   "supportLblOfficer": "Officer",
-
   "aboutSaganaTagline": "Streamlined Agricultural Gateway for Agribusiness, Networking, and Analytics",
   "aboutSaganaHeroSubtitle": "A mobile system for the SP3 Agriculture Cooperative of Barangay Payanas, Torrijos, Marinduque.",
   "aboutSaganaForYou": "What SAGANA does for you",
@@ -11717,7 +12511,6 @@
   "aboutRoleSystemAnalystDesc": "Gathers and documents what the cooperative needs: workflows, business rules and the requirements the system is built against.",
   "aboutRoleQaTester": "QA Tester",
   "aboutRoleQaTesterDesc": "Checks that SAGANA works as specified: tests features for each role, verifies business rules, reports defects and confirms fixes.",
-
   "coopHeroFilipino": "Samahan ng Pagkakaisa sa Pag-unlad ng Payanas",
   "coopHeroPlace": "Barangay Payanas, Torrijos, Marinduque",
   "coopAtAGlance": "At a glance",
@@ -11746,7 +12539,6 @@
   "coopSaganaBody": "SAGANA is the cooperative's digital system. The Manager and Officers use it to run daily operations, Farmers use it for their harvests, sales, loans, and programs, and Buyers use it to order from the Public Market. It keeps the cooperative's records in one place, but it does not replace the cooperative's by-laws or the decisions of its Board and members.",
   "coopSaganaMarket1": "Public Market: open to Buyers and Farmers.",
   "coopSaganaMarket2": "Cooperative Market and cooperative program products: for Farmers only.",
-
   "privHeroSubtitle": "How SAGANA handles your information.",
   "privInShort1": "SAGANA collects what the cooperative needs to run accounts, the marketplace, and its services.",
   "privInShort2": "Your password is handled by the sign-in service and is never shown to cooperative staff.",
@@ -11805,7 +12597,6 @@
   "privS11Body": "Exploring as a Buyer or Farmer needs no account. Guest screens read only public listings and prices, the Farmer preview uses sample data, and nothing you do as a guest is saved to a member record.",
   "privS12Title": "Changes to this policy",
   "privS12Body": "This policy may be updated as SAGANA changes. The latest version is always available under Privacy Policy in the navigation menu.",
-
   "termsHeroSubtitle": "The rules for using SAGANA.",
   "termsInShort1": "SAGANA is run by the SP3 Agriculture Cooperative for its members and Buyers.",
   "termsInShort2": "Give accurate information and keep your sign-in private.",
@@ -11859,16 +12650,33 @@
   "termsS11Body": "SAGANA is provided as available for the cooperative's use, and uninterrupted service is not guaranteed. Membership matters remain governed by the cooperative's by-laws and the decisions of its Board. SAGANA's records do not replace them.",
   "termsS12Title": "Changes to these terms",
   "termsS12Body": "These terms may change as SAGANA changes. Using SAGANA after an update means you accept the updated terms.",
-
   "guestCoopProductTitle": "Want to order from the cooperative?",
   "guestCoopProductMessage": "Cooperative products can be ordered by SAGANA Farmers. Log in or register as a Farmer to order them.",
   "guestSampleProgramName": "Sample Program",
   "patContributionsInYear": "Contributions in {year}",
-  "@patContributionsInYear": { "placeholders": { "year": {"type": "int"} } },
+  "@patContributionsInYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "patCapitalAtStartLine": "At the start of {year}",
-  "@patCapitalAtStartLine": { "placeholders": { "year": {"type": "int"} } },
+  "@patCapitalAtStartLine": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "patAddedInYearLine": "Added in {year}",
-  "@patAddedInYearLine": { "placeholders": { "year": {"type": "int"} } },
+  "@patAddedInYearLine": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "patPurchasesMadeLabel": "Purchases made",
   "patOffersCompletedLabel": "Completed offers",
   "guestSampleActHarvest": "Harvest recorded",
@@ -11876,11 +12684,35 @@
   "guestSampleActProgram": "Joined a program",
   "guestSampleActLoan": "Loan requested",
   "patCreditedLine": "Credited {amount} ({rate}% of {base})",
-  "@patCreditedLine": { "placeholders": { "amount": {"type": "String"}, "rate": {"type": "String"}, "base": {"type": "String"} } },
+  "@patCreditedLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "base": {
+        "type": "String"
+      }
+    }
+  },
   "patNothingCredited": "Nothing credited yet.",
   "patBeforeRateNote": "Transactions completed before the percentage was set are not credited.",
   "patSharesSummary": "{shares, plural, =1{1 full share} other{{shares} full shares}} · {remaining} more for the next full share ({value} per share)",
-  "@patSharesSummary": { "placeholders": { "shares": {"type": "int"}, "remaining": {"type": "String"}, "value": {"type": "String"} } },
+  "@patSharesSummary": {
+    "placeholders": {
+      "shares": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "capSettingsTitle": "Capital Share Settings",
   "capSettingsPurchaseLabel": "Cooperative Purchase",
   "capSettingsPurchaseHint": "The percentage of a completed Cooperative Product order that is added to the Capital Share of a member who joined the Product Sales program. Members who did not join add nothing.",
@@ -11905,7 +12737,13 @@
   "patNewDiscountEarned": "New discount earned",
   "patNewlyCredited": "Newly credited",
   "patNewlyCreditedRate": "Newly credited ({rate}%)",
-  "@patNewlyCreditedRate": { "placeholders": { "rate": {"type": "String"} } },
+  "@patNewlyCreditedRate": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "patPrevPurchasesMade": "Previous purchases made",
   "patPrevDiscountEarned": "Previous discount earned",
   "patPrevCredited": "Previously credited",
@@ -11915,11 +12753,38 @@
   "patHistoryTitlePurchase": "Cooperative Purchase – History",
   "patHistoryTitleOffer": "Offer to Cooperative – History",
   "patHistoryRate": "Rate {rate}% · from {from}",
-  "@patHistoryRate": { "placeholders": { "rate": {"type": "String"}, "from": {"type": "String"} } },
+  "@patHistoryRate": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
   "patHistoryRateUntil": "Rate {rate}% · {from} – {to}",
-  "@patHistoryRateUntil": { "placeholders": { "rate": {"type": "String"}, "from": {"type": "String"}, "to": {"type": "String"} } },
+  "@patHistoryRateUntil": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "patHistoryCreditedTotal": "Credited {amount}",
-  "@patHistoryCreditedTotal": { "placeholders": { "amount": {"type": "String"} } },
+  "@patHistoryCreditedTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "patHistoryNone": "No credits under this rate.",
   "patHistoryPurchaseMade": "Purchase Made",
   "patHistoryOfferMade": "Completed Offers",
@@ -11930,74 +12795,215 @@
   "contribSourcePurchaseShare": "Cooperative Purchase credit",
   "contribSourceOfferShare": "Offer to Cooperative credit",
   "monthlyOfDue": "of {amount} due",
-  "@monthlyOfDue": { "placeholders": { "amount": {"type": "String"} } },
+  "@monthlyOfDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyMonthsPaidOf": "{paid} of {total} months fully paid",
-  "@monthlyMonthsPaidOf": { "placeholders": { "paid": {"type": "int"}, "total": {"type": "int"} } },
+  "@monthlyMonthsPaidOf": {
+    "placeholders": {
+      "paid": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "patMonthlyHistory": "History",
   "patGroupNewlyCredited": "Newly Credited",
   "patGroupPreviousPurchases": "Previous Purchases",
   "patGroupPreviousOffers": "Previous Completed Offers",
   "patCreditedToCapital": "Credited to Capital Share",
   "patProductsPurchased": "Products purchased ({count})",
-  "@patProductsPurchased": { "placeholders": { "count": {"type": "int"} } },
+  "@patProductsPurchased": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "patOffersMade": "Offers made ({count})",
-  "@patOffersMade": { "placeholders": { "count": {"type": "int"} } },
+  "@patOffersMade": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlBodToday": "BOD Meeting — TODAY",
   "dlBodInDays": "{count, plural, =1{BOD Meeting in 1 day} other{BOD Meeting in {count} days}}",
-  "@dlBodInDays": {"placeholders": {"count": {"type": "int"}}},
+  "@dlBodInDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlFarmersWithLoans": "{count} farmers with outstanding loans",
-  "@dlFarmersWithLoans": {"placeholders": {"count": {"type": "int"}}},
+  "@dlFarmersWithLoans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlOverdueLoans": "{count, plural, =1{1 Overdue Loan} other{{count} Overdue Loans}}",
-  "@dlOverdueLoans": {"placeholders": {"count": {"type": "int"}}},
+  "@dlOverdueLoans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlImmediateAttention": "Immediate attention required",
   "dlListingsAwaiting": "{count, plural, =1{1 Listing Awaiting Approval} other{{count} Listings Awaiting Approval}}",
-  "@dlListingsAwaiting": {"placeholders": {"count": {"type": "int"}}},
+  "@dlListingsAwaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlFarmersWaitingReview": "Farmers waiting for review",
   "dlItemsLowStock": "{count, plural, =1{1 Item Low on Stock} other{{count} Items Low on Stock}}",
-  "@dlItemsLowStock": {"placeholders": {"count": {"type": "int"}}},
+  "@dlItemsLowStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlCropRequestsPending": "{count, plural, =1{1 Crop Request Pending} other{{count} Crop Requests Pending}}",
-  "@dlCropRequestsPending": {"placeholders": {"count": {"type": "int"}}},
+  "@dlCropRequestsPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlFarmersWaitingCatalog": "Farmers waiting for catalog review",
   "dlMembersPending": "{count, plural, =1{1 Member Pending Verification} other{{count} Members Pending Verification}}",
-  "@dlMembersPending": {"placeholders": {"count": {"type": "int"}}},
+  "@dlMembersPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlNewRegistrations": "New registrations to review",
   "dlBadgeNoCrops": "No crops",
   "dlBadgeCrops": "{count} crops",
-  "@dlBadgeCrops": {"placeholders": {"count": {"type": "int"}}},
+  "@dlBadgeCrops": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlBadgeNoItems": "No items",
   "dlBadgeItems": "{count, plural, =1{1 item} other{{count} items}}",
-  "@dlBadgeItems": {"placeholders": {"count": {"type": "int"}}},
+  "@dlBadgeItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlBadgeSupplies": "{count} supplies",
-  "@dlBadgeSupplies": {"placeholders": {"count": {"type": "int"}}},
+  "@dlBadgeSupplies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlBadgeNoEntries": "No entries",
   "dlBadgeNoPrograms": "No programs",
   "dlBadgeActive": "{count} active",
-  "@dlBadgeActive": {"placeholders": {"count": {"type": "int"}}},
+  "@dlBadgeActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlHarvestedToday": "Harvested today",
   "dlHarvestedYesterday": "Harvested yesterday",
   "dlHarvestedDaysAgo": "Harvested {days} days ago",
-  "@dlHarvestedDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+  "@dlHarvestedDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "dlOfferedToday": "Offered today",
   "dlOfferedYesterday": "Offered yesterday",
   "dlOfferedDaysAgo": "Offered {days} days ago",
-  "@dlOfferedDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+  "@dlOfferedDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "dlNotPinned": "Not pinned yet",
   "dlBatchWhenSynced": "Assigned when synced",
   "dlUnknownFarmer": "Unknown Farmer",
   "dlUnknownCrop": "Unknown crop",
   "dlRecipientCropFarmers": "{crop} Farmers",
-  "@dlRecipientCropFarmers": {"placeholders": {"crop": {"type": "String"}}},
+  "@dlRecipientCropFarmers": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
   "dlFieldRequired": "{label} is required",
-  "@dlFieldRequired": {"placeholders": {"label": {"type": "String"}}},
+  "@dlFieldRequired": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "dlValidNumber": "Enter a valid number, like 0.45 or 12.5",
   "dlMustBePositive": "{label} must be greater than 0",
-  "@dlMustBePositive": {"placeholders": {"label": {"type": "String"}}},
+  "@dlMustBePositive": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "dlMaxDecimals": "Use at most {count} decimal places",
-  "@dlMaxDecimals": {"placeholders": {"count": {"type": "int"}}},
+  "@dlMaxDecimals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dlTooLarge": "{label} is too large",
-  "@dlTooLarge": {"placeholders": {"label": {"type": "String"}}},
+  "@dlTooLarge": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "dlOnlyAvailable": "Only {amount} available",
-  "@dlOnlyAvailable": {"placeholders": {"amount": {"type": "String"}}},
+  "@dlOnlyAvailable": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dlValidAmount": "Enter a valid amount, like 12.50",
   "dlQuantity": "Quantity",
   "dlPrice": "Price",
@@ -12057,7 +13063,13 @@
   "snNewMlEnrollment": "New Market Linking Enrollment",
   "snOrderCancelledByBuyer": "Order Cancelled by Buyer",
   "snOrderCancelledBy": "Order Cancelled by {who}",
-  "@snOrderCancelledBy": {"placeholders": {"who": {"type": "String"}}},
+  "@snOrderCancelledBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "snOrderDisapproved": "Order Disapproved",
   "snOverdueLoan": "Overdue Loan",
   "snPaymentRecorded": "Payment Recorded",
@@ -12071,13 +13083,37 @@
   "snShelfLifeReview": "Shelf-Life Review for Approval",
   "snAccountSuspended": "Your SP3 Account Was Suspended",
   "snLowStock": "Low Stock: {item}",
-  "@snLowStock": {"placeholders": {"item": {"type": "String"}}},
+  "@snLowStock": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "snOutOfStock": "Out of Stock: {item}",
-  "@snOutOfStock": {"placeholders": {"item": {"type": "String"}}},
+  "@snOutOfStock": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "snPriceUpdate": "Price Update: {crop}",
-  "@snPriceUpdate": {"placeholders": {"crop": {"type": "String"}}},
+  "@snPriceUpdate": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      }
+    }
+  },
   "snInspect": "Inspect {item}",
-  "@snInspect": {"placeholders": {"item": {"type": "String"}}},
+  "@snInspect": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "offlineNeedsInternet": "To access this feature and retrieve the latest data, please check your internet connection.",
   "offlineNotSavedBody": "Some information on this screen is not saved on this device. To see it and retrieve the latest data, please check your internet connection.",
   "offlineNeedsInternetTitle": "Internet Connection Required",
@@ -12089,9 +13125,21 @@
   "assistCapZeroTitle": "You can't request assistance yet",
   "assistCapZero": "Your Capital Share is ₱0.00. Assistance items are limited by your Capital Share, which grows through your contributions and member-price purchases.",
   "assistCapBody": "Each assistance item can be worth up to {amount} (quantity × price). Assistance is given as items, not cash, and is not repaid.",
-  "@assistCapBody": {"placeholders": {"amount": {"type": "String"}}},
+  "@assistCapBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "assistCapStaffBlocked": "This farmer's Capital Share is ₱{amount}. At least one item is worth more than that, or the Capital Share is ₱0.00, so this request cannot be approved. You can disapprove it with a reason.",
-  "@assistCapStaffBlocked": {"placeholders": {"amount": {"type": "String"}}},
+  "@assistCapStaffBlocked": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "passwordErrPrevious": "Your new password must be different from your previous password.",
   "passwordRequirements": "Password must be at least 8 characters and include an uppercase letter, a number and a special character.",
   "shelfTagRottenLost": "Rotten/Lost",
@@ -12102,27 +13150,242 @@
   "loginRememberMe": "Remember me",
   "sessionReplacedTitle": "Signed Out on This Device",
   "sessionReplacedBody": "Your account was accessed from another device ({device}), so this session was ended. Only one device can stay signed in at a time.",
-  "@sessionReplacedBody": {"placeholders": {"device": {"type": "String"}}},
+  "@sessionReplacedBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "sessionReplacedGenericBody": "Your account was signed in on another device, so this session was ended.",
   "activityDeviceLogin": "Signed in on {device} (previous device signed out)",
-  "@activityDeviceLogin": {"placeholders": {"device": {"type": "String"}}},
+  "@activityDeviceLogin": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "farmerMgmtConfirmActivateTitle": "Reactivate {name}?",
-  "@farmerMgmtConfirmActivateTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@farmerMgmtConfirmActivateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "farmerMgmtConfirmActivateBody": "This will restore {name}'s active farmer membership and allow them to sign in again.",
-  "@farmerMgmtConfirmActivateBody": {"placeholders": {"name": {"type": "String"}}},
+  "@farmerMgmtConfirmActivateBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "farmerMgmtActivatedToast": "{name} is now active.",
-  "@farmerMgmtActivatedToast": {"placeholders": {"name": {"type": "String"}}},
+  "@farmerMgmtActivatedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "reportsNoRecentExports": "No downloaded reports yet. Generate a PDF or CSV in Export Center to record it here.",
   "reportsViewAllExports": "Open Export Center",
   "priceAdjustedConfirmBanner": "Reference Price changed to ₱{min}–₱{max}/{unit}. Your listing price was automatically adjusted from ₱{oldPrice} to ₱{newPrice}/{unit} and remains active. Accept this price or edit it within the new range for approval.",
-  "@priceAdjustedConfirmBanner": {"placeholders": {"min": {"type": "String"}, "max": {"type": "String"}, "unit": {"type": "String"}, "oldPrice": {"type": "String"}, "newPrice": {"type": "String"}}},
+  "@priceAdjustedConfirmBanner": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "oldPrice": {
+        "type": "String"
+      },
+      "newPrice": {
+        "type": "String"
+      }
+    }
+  },
   "priceAdjustedConfirmHint": "Price auto-adjusted from ₱{oldPrice} to ₱{newPrice}/{unit}. Review to accept or edit.",
-  "@priceAdjustedConfirmHint": {"placeholders": {"oldPrice": {"type": "String"}, "newPrice": {"type": "String"}, "unit": {"type": "String"}}},
+  "@priceAdjustedConfirmHint": {
+    "placeholders": {
+      "oldPrice": {
+        "type": "String"
+      },
+      "newPrice": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "priceAdjustedAcceptAction": "Accept ₱{price}/{unit}",
-  "@priceAdjustedAcceptAction": {"placeholders": {"price": {"type": "String"}, "unit": {"type": "String"}}},
+  "@priceAdjustedAcceptAction": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "priceAdjustedEditAction": "Edit Price",
   "priceAdjustedAcceptedToast": "Listing price confirmed.",
   "priceAdjustedAcceptFailed": "Could not confirm the price. Please try again.",
   "snListingPriceAdjusted": "Listing Price Adjusted",
-  "snReferencePriceUpdated": "Reference Price Updated"
+  "snReferencePriceUpdated": "Reference Price Updated",
+  "progTabRottenLost": "Rotten/Lost ({count})",
+  "@progTabRottenLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrSurname": "Please enter a valid surname.",
+  "authErrFirstName": "Please enter a valid first name.",
+  "authErrMiddleInitial": "Middle initial must be a single letter.",
+  "authErrSuffix": "Please choose a valid suffix.",
+  "authErrUsernameFormat": "Username must be 3 to 30 characters: letters, numbers, dots, underscores or hyphens.",
+  "authErrNotAuthenticated": "Not authenticated.",
+  "authReasonPrefix": " Reason: {reason}",
+  "@authReasonPrefix": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrSuspended": "Your account has been suspended by the SP3 Manager.{reason} Please contact the cooperative for assistance.",
+  "@authErrSuspended": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrRejected": "Your membership application was disapproved.{reason} Open the app to review your details and resubmit.",
+  "@authErrRejected": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "authErrDraft": "Please finish and submit your membership application first. Open the app and tap \"Submit Application\".",
+  "authErrPendingAck": "Please open the app and tap \"Continue\" to activate your SP3 farmer access.",
+  "authErrPending": "Your membership is pending approval. This feature will be available once the SP3 Manager approves your application.",
+  "appStepFarmInfo": "Farm Information",
+  "appStepDocuments": "Upload Documents",
+  "appStepAgreement": "Membership Agreement",
+  "appFarmNameLabel": "Farm Name *",
+  "appFarmNameHint": "e.g. Dela Cruz Farm",
+  "appFarmAddressTitle": "Farm Address",
+  "appFarmLandAreaLabel": "Land Area (hectares) *",
+  "appFarmYearsLabel": "Years of Farming *",
+  "appFarmOwnershipLabel": "Land Ownership *",
+  "appFarmOwnershipHint": "Select ownership type",
+  "appPrimaryCropsLabel": "Primary Crops",
+  "appPrimaryCropsSelectHint": "Select primary crops",
+  "appFarmBasicInfoTitle": "Basic Information",
+  "appFarmStreetLabel": "Street / Sitio / Purok *",
+  "appFarmHouseNoLabel": "House / Lot Number *",
+  "appPrimaryCropsHint": "Selected crops appear at the top with a check mark.",
+  "appPrimaryCropsEmpty": "No crops available in Crop Management yet.",
+  "appFarmInvalidNumber": "Enter a valid number",
+  "appDocResidencyTitle": "Proof of Residency in Barangay Payanas *",
+  "appDocResidencySub": "Barangay certificate, utility bill, or residency document (PDF, Word, or Image)",
+  "appDocFarmingTitle": "Proof of Farming *",
+  "appDocFarmingSub": "Supporting document showing engagement in farming (PDF, Word, or Image)",
+  "appDocValidIdTitle": "Photo of Valid ID *",
+  "appDocValidIdSub": "Clear photo or scan of a valid ID (PDF, Word, or Image)",
+  "appDocUploadBtn": "Upload File",
+  "appDocReplaceBtn": "Replace",
+  "appDocPreviewBtn": "Preview",
+  "appDocMissingError": "Please upload all three required documents.",
+  "docUploadReadFailed": "Could not read the selected file.",
+  "docUploadTooLarge": "File must be 10 MB or smaller.",
+  "docUploadUnsupportedType": "Please choose a PDF, Word (.doc/.docx), or image file.",
+  "appAgreeBylaws": "I agree to follow the cooperative's By-Laws and SP3 Agriculture Cooperative policies.",
+  "appAgreeOrientation": "I confirm that I have attended or will attend the required pre-membership orientation.",
+  "appAgreementRequiredError": "Please check all three agreement items to continue.",
+  "appCapitalFeeTitle": "Initial Capital Share & Membership Fee",
+  "appCapitalFeeBody": "I understand that the ₱100 monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.",
+  "appSummaryDocuments": "Uploaded Documents",
+  "appSummaryAgreement": "Membership Agreement",
+  "appSummaryAgreed": "Confirmed",
+  "appSummaryCropsNone": "None selected",
+  "appEditApplicationTitle": "Update Application",
+  "appOfficerPendingNote": "Submitted by an Officer — awaiting Manager approval.",
+  "appManagerAutoApproveNote": "Created by the Manager — automatically approved.",
+  "pendingOfflineHomeBody": "Connect to the internet to view your application status and details.",
+  "pendingOfflineNotificationsBody": "Connect to the internet to load your notifications.",
+  "pendingOfflineProfileBody": "Connect to the internet to view your profile and farm information.",
+  "farmerDocumentsTitle": "Farmer Documents",
+  "farmerDocumentsEmpty": "No supporting documents were uploaded for this farmer.",
+  "farmerDocumentsSubtitle": "Supporting documents submitted during membership registration.",
+  "farmerDocumentsMissing": "Not uploaded",
+  "monthlyReversePayment": "Reverse Payment",
+  "monthlyReversePaymentConfirm": "Confirm Reversal",
+  "monthlyReversePaymentReasonLabel": "Reason for reversal",
+  "monthlyReversePaymentReasonHint": "Explain why this payment is being reversed (at least 3 characters).",
+  "monthlyReversePaymentAmountLabel": "Amount to reverse",
+  "monthlyPaymentReversed": "Payment reversed.",
+  "monthlyReversedTag": "Reversed",
+  "monthlyReversalRecordTag": "Reversal",
+  "monthlyReversedBy": "Reversed by {name}",
+  "@monthlyReversedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminLogContributionReversed": "Reversed a member's monthly contribution payment.",
+  "priceDuplicateEntryTitle": "Entry Already Exists",
+  "priceDuplicateEntryBody": "A price entry for {crop} ({unit}) already exists. Please edit the existing entry to change its pricing type, price, or unit instead.",
+  "@priceDuplicateEntryBody": {
+    "placeholders": {
+      "crop": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "buyerCartPriceUpdated": "Price updated for {items} to match the latest listing price.",
+  "@buyerCartPriceUpdated": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "priceSignificantIncreaseWarning": "Significant increase (+{percent}%): Current ₱{current}/{unit} → New ₱{proposed}/{unit}. Please verify before updating.",
+  "@priceSignificantIncreaseWarning": {
+    "placeholders": {
+      "percent": { "type": "String" },
+      "current": { "type": "String" },
+      "proposed": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "priceSignificantDecreaseWarning": "Significant decrease (-{percent}%): Current ₱{current}/{unit} → New ₱{proposed}/{unit}. Please verify before updating.",
+  "@priceSignificantDecreaseWarning": {
+    "placeholders": {
+      "percent": { "type": "String" },
+      "current": { "type": "String" },
+      "proposed": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  }
 }

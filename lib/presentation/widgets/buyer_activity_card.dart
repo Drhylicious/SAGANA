@@ -23,7 +23,8 @@ Map<String, List<BuyerActivityItem>> groupBuyerActivityByDate(
   final yesterday = today.subtract(const Duration(days: 1));
 
   for (final item in items) {
-    final itemDate = DateTime(item.timestamp.year, item.timestamp.month, item.timestamp.day);
+    final local = item.timestamp.toLocal();
+    final itemDate = DateTime(local.year, local.month, local.day);
     String label;
     if (itemDate == today) {
       label = l10n.buyerActivityToday;

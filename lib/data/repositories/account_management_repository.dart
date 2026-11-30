@@ -104,6 +104,12 @@ class AccountManagementRepository {
           },
         },
       );
+      AdminActivityRepository().log(
+        module: 'accounts',
+        actionType: 'officer_permissions_updated',
+        message: const AdminLogMessage('adminLogOfficerPermissionsUpdated'),
+        referenceId: userId,
+      );
       return StaffPermissions.parse(result);
     } on PostgrestException catch (e) {
       throw Exception(e.message);
@@ -136,6 +142,17 @@ class AccountManagementRepository {
           'contact_email, phone_number, last_active_at',
         ).inFilter('user_id', slice));
     final infoMap = {for (final r in infoRows) r['user_id'] as String: r};
+    final memberCodeRows = await chunkedIn(
+      userIds,
+      (slice) => _client
+          .from('member_identifiers')
+          .select('user_id, member_code')
+          .inFilter('user_id', slice),
+    );
+    final memberCodeMap = {
+      for (final r in memberCodeRows)
+        r['user_id'] as String: r['member_code'] as String?,
+    };
 
     // The Manager signs in with a real e-mail and has no separate contact
     // e-mail, so it only exists on the sign-in record (script 19).
@@ -148,6 +165,7 @@ class AccountManagementRepository {
         userId: userId,
         name: info?['full_name'] as String? ?? 'Unknown',
         username: info?['username'] as String? ?? '—',
+        memberCode: memberCodeMap[userId],
         role: role,
         status: r['status'] as String? ?? 'active',
         profilePhotoUrl: info?['profile_photo_url'] as String?,
@@ -362,6 +380,17 @@ class AccountManagementRepository {
     final userIds = requests.map((r) => r['user_id'] as String).toList();
     final infoRows = await chunkedIn(userIds, (slice) => _client.from('user_information').select('user_id, full_name, profile_photo_url').inFilter('user_id', slice));
     final infoMap = {for (final r in infoRows) r['user_id'] as String: r};
+    final memberCodeRows = await chunkedIn(
+      userIds,
+      (slice) => _client
+          .from('member_identifiers')
+          .select('user_id, member_code')
+          .inFilter('user_id', slice),
+    );
+    final memberCodeMap = {
+      for (final r in memberCodeRows)
+        r['user_id'] as String: r['member_code'] as String?,
+    };
     // Farmers, Officers and Buyers can all ask for assistance, so the role is
     // looked up to tell the Manager who is asking.
     final roleRows = await chunkedIn(userIds, (slice) => _client.from('user_roles').select('user_id, role').inFilter('user_id', slice));
@@ -382,6 +411,20 @@ class AccountManagementRepository {
         profilePhotoUrl: info?['profile_photo_url'] as String?,
       );
     }).toList();
+  }
+
+  /// How many password-assistance requests still wait for staff. Drives the red
+  /// dots; never throws (a failed count simply shows no dot).
+  Future<int> countPendingPasswordRequests() async {
+    try {
+      final rows = await _client
+          .from('password_reset_requests')
+          .select('id')
+          .eq('status', 'pending');
+      return rows.length;
+    } catch (_) {
+      return 0;
+    }
   }
 
   Future<void> resolvePasswordRequest(String requestId) async {
@@ -412,6 +455,7 @@ class AccountEntry {
   final String userId;
   final String name;
   final String username;
+  final String? memberCode;
   final String role;
   final String status;
   final String? profilePhotoUrl;
@@ -428,6 +472,7 @@ class AccountEntry {
     required this.userId,
     required this.name,
     required this.username,
+    this.memberCode,
     required this.role,
     required this.status,
     this.profilePhotoUrl,

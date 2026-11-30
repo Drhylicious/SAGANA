@@ -372,14 +372,18 @@ void main() {
     });
 
     test(
-      'the Manager edits; an Officer, even with Marketplace = Manage, only views',
+      'Manager and Marketplace=Manage Officer edit; View-Only Officer only views (officer_permissions_24)',
       () {
         for (final f in [
           'cooperative_details_screen',
           'delivery_settings_screen',
         ]) {
           final src = _read('lib/presentation/screens/admin/$f.dart');
-          expect(src, contains('signedInIsManager()'), reason: f);
+          expect(
+            src,
+            contains('StaffPermissions.instance.canManage(StaffModule.marketplace)'),
+            reason: f,
+          );
         }
       },
     );
@@ -492,7 +496,9 @@ void main() {
       // All Listings, Pending Approval (new + edited), Buyers, Orders (both sources),
       // Market Linking (requests, not quantity), Offers (all of them).
       expect(grid, contains("badge: '\${stats.total}'"));
-      expect(grid, contains("badge: '\${stats.pending + pendingEditCount}'"));
+      // stats.pending from AdminListingRepository.fetchSummaryStats() already
+      // includes pending listing edit requests (no double-counting).
+      expect(grid, contains("badge: '\${stats.pending}'"));
       expect(grid, contains("badge: '\$buyerCount'"));
       expect(grid, contains("badge: '\${orderStats.total}'"));
       expect(grid, contains("badge: '\$marketLinkingCount'"));

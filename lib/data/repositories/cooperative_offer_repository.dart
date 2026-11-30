@@ -281,6 +281,26 @@ class CooperativeOfferRepository {
     }
   }
 
+  /// The negotiating ('pending') offer on [batchId], if any — covers both
+  /// "Needs Response" and "Waiting for Farmer", but excludes "Accepted"
+  /// ('approved') and "Delivered" ('delivered').
+  Future<String?> fetchNegotiatingOfferIdForBatch(String batchId) async {
+    try {
+      final userId = _client.auth.currentUser!.id;
+      final rows = await _client
+          .from('cooperative_purchase_offers')
+          .select('id')
+          .eq('farmer_id', userId)
+          .eq('inventory_batch_id', batchId)
+          .eq('status', 'pending')
+          .order('offered_at', ascending: false)
+          .limit(1);
+      return rows.isEmpty ? null : rows.first['id'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ─── Both sides: the negotiation history of one offer, oldest first ───────
 
   Future<List<CooperativeOfferEvent>> fetchHistory(String offerId) async {

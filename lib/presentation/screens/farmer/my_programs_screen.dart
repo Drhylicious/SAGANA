@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -5,12 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/quantity_utils.dart';
 import '../../../data/models/farmer_profile_model.dart';
-import '../../../data/models/program_assistance_model.dart';
 import '../../../data/models/program_model.dart';
-import '../../../data/repositories/program_assistance_repository.dart';
 import '../../../data/repositories/program_repository.dart';
-import '../../../core/utils/app_error_message.dart';
-import '../../widgets/app_toast.dart';
 import '../../../data/repositories/farmer_profile_repository.dart';
 import '../../../routes/app_routes.dart';
 import '../../../data/services/connectivity_service.dart';
@@ -31,10 +28,7 @@ class MyProgramsScreen extends StatefulWidget {
 class _MyProgramsScreenState extends State<MyProgramsScreen> {
   final _repo = FarmerProfileRepository();
   List<MyProgramEntry> _programs = [];
-  final _assistRepo = ProgramAssistanceRepository();
   final _programRepo = ProgramRepository();
-  Map<String, AssistanceOption> _assistOptions = {};
-  Map<String, AssistanceRequest> _assistLatest = {};
   Map<String, List<ProgramSaleShare>> _sharesByMember = {};
   // Search and the All / Free Distribution / Sales chips (the same format as Browse Programs).
   final _searchController = TextEditingController();
@@ -42,14 +36,16 @@ class _MyProgramsScreenState extends State<MyProgramsScreen> {
   String _purposeFilter = 'All';
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _searchController.addListener(
       () => setState(() => _searchQuery = _searchController.text.trim().toLowerCase()),
     );
@@ -58,6 +54,7 @@ class _MyProgramsScreenState extends State<MyProgramsScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -73,53 +70,24 @@ class _MyProgramsScreenState extends State<MyProgramsScreen> {
 
   Future<void> _load() async {
     setState(() => _isLoading = true);
-    final results = await Future.wait([
-      _repo.fetchMyPrograms(),
-      _assistRepo.fetchMyOptions(),
-      _assistRepo.fetchMyRequests(),
-      _programRepo.fetchMyProgramShares(),
-    ]);
-    if (!mounted) return;
-    final programs = results[0] as List<MyProgramEntry>;
-    final sharesMap = <String, List<ProgramSaleShare>>{};
-    for (final s in results[3] as List<ProgramSaleShare>) {
-      sharesMap.putIfAbsent(s.programMemberId, () => []).add(s);
-    }
-    setState(() {
-      _programs = programs;
-      _assistOptions = {
-        for (final o in results[1] as List<AssistanceOption>)
-          o.programMemberId: o,
-      };
-      // Newest first, so the first one seen per member is the latest.
-      _assistLatest = {};
-      for (final r in results[2] as List<AssistanceRequest>) {
-        _assistLatest.putIfAbsent(r.programMemberId, () => r);
-      }
-      _sharesByMember = sharesMap;
-      _isLoading = false;
-    });
-  }
-
-  Future<void> _openAssistance(MyProgramEntry entry) async {
-    final sent = await context.push<bool>(
-      AppRoutes.requestAssistance,
-      extra: {'programMemberId': entry.id, 'programName': entry.programName},
-    );
-    if (sent == true) _load();
-  }
-
-  Future<void> _cancelAssistance(AssistanceRequest r) async {
-    final l10n = AppLocalizations.of(context);
     try {
-      await _assistRepo.cancel(r.id);
+      final results = await Future.wait([
+        _repo.fetchMyPrograms(),
+        _programRepo.fetchMyProgramShares(),
+      ]);
       if (!mounted) return;
-      AppToast.show(context, l10n.assistCancelled);
-      _load();
-    } catch (e, st) {
-      if (mounted) {
-        AppToast.show(context, friendlyError(l10n, e, st), isError: true);
+      final programs = results[0] as List<MyProgramEntry>;
+      final sharesMap = <String, List<ProgramSaleShare>>{};
+      for (final s in results[1] as List<ProgramSaleShare>) {
+        sharesMap.putIfAbsent(s.programMemberId, () => []).add(s);
       }
+      setState(() {
+        _programs = programs;
+        _sharesByMember = sharesMap;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -178,6 +146,12 @@ class _MyProgramsScreenState extends State<MyProgramsScreen> {
                     decoration: InputDecoration(
                       hintText: l10n.programMgmtSearchHint,
                       prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchQuery.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: _searchController.clear,
+                            ),
                       filled: true,
                       fillColor: context.saganaColors.cardBackground,
                       border: OutlineInputBorder(
@@ -293,13 +267,7 @@ class _MyProgramsScreenState extends State<MyProgramsScreen> {
                               const SizedBox(height: 14),
                           itemBuilder: (_, i) => MyProgramCard(
                             entry: shown[i],
-                            assistOption: _assistOptions[shown[i].id],
-                            assistRequest: _assistLatest[shown[i].id],
                             shares: _sharesByMember[shown[i].id] ?? const [],
-                            onAssist: () => _openAssistance(shown[i]),
-                            onCancelAssist: () => _cancelAssistance(
-                              _assistLatest[shown[i].id]!,
-                            ),
                             formatDate: _formatDate,
                             statusLabel: (s) => _statusLabel(l10n, s),
                           ),
@@ -330,11 +298,7 @@ class _MyProgramsScreenState extends State<MyProgramsScreen> {
 /// One enrolled program on the Farmer's My Programs screen (public so its layout can be tested).
 class MyProgramCard extends StatelessWidget {
   final MyProgramEntry entry;
-  final AssistanceOption? assistOption;
-  final AssistanceRequest? assistRequest;
   final List<ProgramSaleShare> shares;
-  final VoidCallback? onAssist;
-  final VoidCallback? onCancelAssist;
   // Staff view (Farmer Details): the same card, nothing to tap. No buttons, no links.
   final bool readOnly;
   final String Function(DateTime) formatDate;
@@ -343,11 +307,7 @@ class MyProgramCard extends StatelessWidget {
   const MyProgramCard({
     super.key,
     required this.entry,
-    this.assistOption,
-    this.assistRequest,
     this.shares = const [],
-    this.onAssist,
-    this.onCancelAssist,
     this.readOnly = false,
     required this.formatDate,
     required this.statusLabel,

@@ -124,10 +124,6 @@ class _LoanReportScreenState extends State<LoanReportScreen> {
                   ReportPeriodFilter(period: _period, onSelected: _setPeriod),
                   const SizedBox(height: AppConstants.spacingGutter),
                   _buildSummaryCard(l10n, cs, summary),
-                  if (!_isLoading) ...[
-                    const SizedBox(height: AppConstants.spacingSectionV),
-                    _buildStatusCard(l10n, summary),
-                  ],
                   const SizedBox(height: AppConstants.spacingSectionV),
                   ReportTrendCard(
                     title: l10n.reportsCollectionTrend,
@@ -210,14 +206,7 @@ class _LoanReportScreenState extends State<LoanReportScreen> {
           accent: AppConstants.amber,
         ),
       ],
-    );
-  }
-
-  Widget _buildStatusCard(AppLocalizations l10n, LoanPeriodSummary summary) {
-    return ReportSectionCard(
-      title: l10n.rptLoanStatusTitle,
-      icon: Icons.donut_small_rounded,
-      child: Row(
+      footer: Row(
         children: [
           Expanded(
             child: _statusTile(

@@ -1956,8 +1956,14 @@ class _PriceInput extends StatelessWidget {
       // to 24 px, so the box is exactly 24 + 16 + 16 = 56 px tall on every
       // device: the height the Unit dropdown beside it is given
       // (_kPriceRowFieldHeight inside + its 1 px border).
-      style: GoogleFonts.inter(fontSize: 16, height: 1.5, color: cs.onSurface),
+      style: GoogleFonts.inter(
+        fontSize: 16,
+        height: 24 / 16,
+        color: cs.onSurface,
+      ),
       decoration: InputDecoration(
+        isDense: true,
+        constraints: const BoxConstraints(minHeight: _kPriceRowFieldHeight + 2),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
@@ -2203,14 +2209,25 @@ class _UpdatePriceSheetState extends State<UpdatePriceSheet> {
     super.dispose();
   }
 
+  double? _proposedPrice;
+  double? _percentDiff;
+
   void _validatePrice(String value) {
     final newVal = double.tryParse(value);
     if (newVal == null || widget.price.price == 0) {
-      setState(() => _showWarning = false);
+      setState(() {
+        _showWarning = false;
+        _proposedPrice = null;
+        _percentDiff = null;
+      });
       return;
     }
     final diff = (newVal - widget.price.price).abs() / widget.price.price;
-    setState(() => _showWarning = diff > 0.20);
+    setState(() {
+      _showWarning = diff > 0.20;
+      _proposedPrice = newVal;
+      _percentDiff = diff * 100;
+    });
   }
 
   Future<void> _save() async {
@@ -2300,7 +2317,21 @@ class _UpdatePriceSheetState extends State<UpdatePriceSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        l10n.priceSignificantChangeWarning,
+                        (_proposedPrice != null && _percentDiff != null)
+                            ? (_proposedPrice! >= widget.price.price
+                                  ? l10n.priceSignificantIncreaseWarning(
+                                      _percentDiff!.toStringAsFixed(1),
+                                      widget.price.price.toStringAsFixed(2),
+                                      _proposedPrice!.toStringAsFixed(2),
+                                      widget.price.unit,
+                                    )
+                                  : l10n.priceSignificantDecreaseWarning(
+                                      _percentDiff!.toStringAsFixed(1),
+                                      widget.price.price.toStringAsFixed(2),
+                                      _proposedPrice!.toStringAsFixed(2),
+                                      widget.price.unit,
+                                    ))
+                            : l10n.priceSignificantChangeWarning,
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: cs.onErrorContainer,
@@ -2784,6 +2815,31 @@ class _AddPriceEntrySheetState extends State<AddPriceEntrySheet> {
     final unit = _unit!;
     setState(() => _isSaving = true);
     try {
+      final exists = await widget.repo.hasActivePriceEntry(
+        cropId: cropId,
+        priceType: priceType,
+        unit: unit,
+      );
+      if (exists) {
+        if (mounted) {
+          setState(() => _isSaving = false);
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(l10n.priceDuplicateEntryTitle),
+              content: Text(l10n.priceDuplicateEntryBody(cropName, unit)),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
+
       final saved = await widget.repo.upsertPrice(
         cropId: cropId,
         cropName: cropName,
@@ -2972,7 +3028,7 @@ class _AddPriceEntrySheetState extends State<AddPriceEntrySheet> {
               children: [
                 if (!_isRange) ...[
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -2991,6 +3047,7 @@ class _AddPriceEntrySheetState extends State<AddPriceEntrySheet> {
                   const SizedBox(width: 12),
                 ],
                 Expanded(
+                  flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -3020,6 +3077,7 @@ class _AddPriceEntrySheetState extends State<AddPriceEntrySheet> {
                 if (_isRange) ...[
                   const SizedBox(width: 12),
                   Expanded(
+                    flex: 3,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

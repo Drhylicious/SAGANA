@@ -2,6 +2,7 @@ import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +13,7 @@ import '../../widgets/top_bar_spacer.dart';
 import '../../widgets/map_attribution_links.dart';
 import '../../../core/constants/osm_config.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/localized_labels.dart';
 import '../../../data/models/farmer_profile_model.dart';
 import '../../../data/models/dashboard_summary_model.dart';
 import '../../../data/repositories/farmer_profile_repository.dart';
@@ -74,28 +76,35 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
   bool _isLoading = true;
   bool _farmDetailsExpanded = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     AppEventService.instance.addListener(_onDataChanged);
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    FarmerProfileStateService.instance.addListener(_onProfileStateChanged);
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadData();
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     AppEventService.instance.removeListener(_onDataChanged);
+    FarmerProfileStateService.instance.removeListener(_onProfileStateChanged);
     super.dispose();
+  }
+
+  void _onProfileStateChanged() {
+    final latest = FarmerProfileStateService.instance.profile;
+    if (latest != null && mounted) {
+      setState(() => _profile = latest);
+    }
   }
 
   void _onDataChanged() {
@@ -305,12 +314,9 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                       () => _farmDetailsExpanded =
                                           !_farmDetailsExpanded,
                                     ),
-                                    onEdit: () async {
-                                      await context.pushRoute(
-                                        AppRoutes.editFarmDetails,
-                                      );
-                                      if (mounted) _loadData();
-                                    },
+                                    onEdit: () => context.pushRoute(
+                                      AppRoutes.editFarmDetails,
+                                    ),
                                   ),
                                   const SizedBox(height: 20),
                                   _AnnualStatsRow(
@@ -486,6 +492,7 @@ class _ProfileHeaderCard extends StatelessWidget {
     // verification. Shown only for verified members, independent of
     // whether the account is currently active or suspended.
     final isApprovedMember = profile.isVerified;
+    final cs = Theme.of(context).colorScheme;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppConstants.radiusXl),
@@ -497,8 +504,8 @@ class _ProfileHeaderCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.white.withValues(alpha: 0.80),
-                AppConstants.primaryGreen.withValues(alpha: 0.06),
+                cs.surface.withValues(alpha: 0.92),
+                cs.primary.withValues(alpha: 0.08),
               ],
             ),
             borderRadius: BorderRadius.circular(AppConstants.radiusXl),
@@ -823,14 +830,25 @@ class _FarmDetailsSection extends StatelessWidget {
                         const SizedBox(width: 10),
                         Flexible(
                           child: Text(
-                          AppLocalizations.of(context).editFarmDetails,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).colorScheme.primary,
+                            AppLocalizations.of(context).editFarmDetails,
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                         ),
-                        ),
+                        if (!profile.hasCoordinates) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppConstants.errorRed,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     ),
@@ -867,7 +885,7 @@ class _FarmDetailsSection extends StatelessWidget {
                           child: _DetailField(
                             label: AppLocalizations.of(context).enhLandArea,
                             value: profile.landAreaHectares != null
-                                ? '${profile.landAreaHectares!.toStringAsFixed(1)} ha'
+                                ? '${profile.landAreaHectares!.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} ha'
                                 : AppLocalizations.of(context).pendingNotSet,
                           ),
                         ),
@@ -882,6 +900,19 @@ class _FarmDetailsSection extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (profile.farmOwnershipType != null &&
+                        profile.farmOwnershipType!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      _DetailField(
+                        label: AppLocalizations.of(
+                          context,
+                        ).memberProfileOwnership,
+                        value: localizeBuiltinLabel(
+                          AppLocalizations.of(context),
+                          profile.farmOwnershipType!,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     // farm_location (legacy duplicate of farm_address) has
                     // been dropped from the schema — farmAddress is now
@@ -932,7 +963,6 @@ class _FarmDetailsSection extends StatelessWidget {
                             ),
                           ),
                           children: [
-                            const OsmMapAttribution(),
                             fm.TileLayer(
                               urlTemplate:
                                   'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -957,6 +987,7 @@ class _FarmDetailsSection extends StatelessWidget {
                                   ),
                                   width: 36,
                                   height: 36,
+                                  alignment: Alignment.topCenter,
                                   child: Icon(
                                     Icons.location_on,
                                     color: Theme.of(
@@ -967,6 +998,7 @@ class _FarmDetailsSection extends StatelessWidget {
                                 ),
                               ],
                             ),
+                            const OsmMapAttribution(),
                           ],
                         ),
                       ),

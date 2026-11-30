@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,12 +12,15 @@ import '../../../data/models/buyer_address_model.dart';
 import '../../../data/models/farmer_profile_model.dart';
 import '../../../data/models/notification_model.dart';
 import '../../../data/repositories/buyer_address_repository.dart';
+import '../../../data/repositories/farmer_profile_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/services/app_event_service.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/hive_service.dart';
+import '../../../data/services/notification_badge_service.dart';
 import '../../../routes/app_routes.dart';
+import '../../widgets/congratulations_approval_dialog.dart';
 import '../../widgets/pending_applicant_views.dart';
 import '../../widgets/skeleton.dart';
 
@@ -56,6 +60,7 @@ class _PendingApplicantScreenState extends State<PendingApplicantScreen> {
   // here (not in storage) so a new session can show it again if the
   // acknowledgement is still pending.
   static final Set<String> _approvalDialogShownFor = {};
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
@@ -63,8 +68,10 @@ class _PendingApplicantScreenState extends State<PendingApplicantScreen> {
     _currentTab = widget.initialTab;
     AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
+      if (!mounted) return;
+      setState(() => _isOnline = v);
+      if (v) _loadState();
     });
     _loadState();
     _subscribeToStatus();
@@ -72,11 +79,22 @@ class _PendingApplicantScreenState extends State<PendingApplicantScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _statusChannel?.unsubscribe();
     super.dispose();
   }
 
   Future<void> _loadState() async {
+    if (!ConnectivityService.instance.isOnline) {
+      if (mounted) {
+        setState(() {
+          _isOnline = false;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+    if (mounted) setState(() => _isLoading = true);
     try {
       final userId = _client.auth.currentUser?.id;
       if (userId == null) return;
@@ -175,36 +193,9 @@ class _PendingApplicantScreenState extends State<PendingApplicantScreen> {
   }
 
   Future<void> _showApprovalDialog() async {
-    final l10n = AppLocalizations.of(context);
-    final proceed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          l10n.pendingApprovalDialogTitle,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          l10n.pendingApprovalDialogBody,
-          style: GoogleFonts.inter(fontSize: 13, height: 1.6),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.pendingLater),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              l10n.pendingContinueButton,
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final proceed = await showFarmerCongratulationsDialog(
+      context,
+      showLater: true,
     );
     if (proceed == true) await _acknowledge();
   }
@@ -379,13 +370,51 @@ class _PendingBottomNav extends StatelessWidget {
                                 AppConstants.radiusFull,
                               ),
                             ),
-                            child: Icon(
-                              active ? item.$1 : item.$2,
-                              size: 22,
-                              color: active
-                                  ? Theme.of(context).colorScheme.primary
-                                  : cs.onSurfaceVariant,
-                            ),
+                            child: i == 1
+                                ? ListenableBuilder(
+                                    listenable:
+                                        NotificationBadgeService.instance,
+                                    builder: (context, _) => Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Icon(
+                                          active ? item.$1 : item.$2,
+                                          size: 22,
+                                          color: active
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.primary
+                                              : cs.onSurfaceVariant,
+                                        ),
+                                        if (NotificationBadgeService
+                                            .instance
+                                            .hasUnread)
+                                          Positioned(
+                                            top: -2,
+                                            right: -4,
+                                            child: Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: BoxDecoration(
+                                                color: AppConstants.errorRed,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: sagana.navBarBackground,
+                                                  width: 1.2,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  )
+                                : Icon(
+                                    active ? item.$1 : item.$2,
+                                    size: 22,
+                                    color: active
+                                        ? Theme.of(context).colorScheme.primary
+                                        : cs.onSurfaceVariant,
+                                  ),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -430,14 +459,31 @@ class _PendingNotificationsTabState extends State<_PendingNotificationsTab> {
   final _repo = NotificationRepository();
   List<NotificationModel> _notifications = [];
   bool _isLoading = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (!mounted) return;
+          if (v) _load();
+        });
     _load();
   }
 
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    if (!ConnectivityService.instance.isOnline) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       final items = await _repo.fetchNotifications();
@@ -522,45 +568,44 @@ class _PendingProfileTab extends StatefulWidget {
 class _PendingProfileTabState extends State<_PendingProfileTab> {
   final _client = Supabase.instance.client;
 
-  String? _profilePhotoUrl;
-  String? _phone;
-  String? _email;
-  String? _gender; // male | female | prefer_not_to_say
-  DateTime? _dateOfBirth;
+  FarmerProfileModel? _profile;
   BuyerAddressModel? _address;
   bool _isLoading = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (!mounted) return;
+          if (v) _load();
+        });
     _load();
   }
 
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    if (!ConnectivityService.instance.isOnline) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      return;
+    }
+    setState(() => _isLoading = true);
     try {
-      final userId = _client.auth.currentUser?.id;
-      if (userId == null) return;
-      final row = await _client
-          .from('user_information')
-          .select('full_name, phone_number, profile_photo_url, contact_email')
-          .eq('user_id', userId)
-          .maybeSingle();
-      final farmer = await _client
-          .from('farmer_profiles')
-          .select('date_of_birth, gender')
-          .eq('user_id', userId)
-          .maybeSingle();
-      // The registration address is the default address (saved at signup).
-      final address = await BuyerAddressRepository().fetchDefaultAddress();
+      final results = await Future.wait([
+        FarmerProfileRepository().fetchProfile(),
+        BuyerAddressRepository().fetchDefaultAddress(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _profilePhotoUrl = row?['profile_photo_url'] as String?;
-        _phone = row?['phone_number'] as String?;
-        _email = row?['contact_email'] as String?;
-        _gender = farmer?["gender"] as String?;
-        final dob = farmer?['date_of_birth'] as String?;
-        _dateOfBirth = dob == null ? null : DateTime.tryParse(dob);
-        _address = address;
+        _profile = results[0] as FarmerProfileModel?;
+        _address = results[1] as BuyerAddressModel?;
         _isLoading = false;
       });
     } catch (_) {
@@ -624,18 +669,14 @@ class _PendingProfileTabState extends State<_PendingProfileTab> {
         : AppConstants.warningAmber;
 
     return PendingProfileView(
-      profile: FarmerProfileModel(
-        userId: _client.auth.currentUser?.id ?? '',
-        fullName: widget.fullName,
-        contactEmail: _email,
-        phoneNumber: _phone,
-        profilePhotoUrl: _profilePhotoUrl,
-        dateOfBirth: _dateOfBirth,
-        gender: _gender,
-        capitalShares: 0,
-        isVerified: false,
-        primaryCrops: const [],
-      ),
+      profile: _profile ??
+          FarmerProfileModel(
+            userId: _client.auth.currentUser?.id ?? '',
+            fullName: widget.fullName,
+            capitalShares: 0,
+            isVerified: false,
+            primaryCrops: const [],
+          ),
       address: _address,
       statusLabel: label,
       statusColor: color,

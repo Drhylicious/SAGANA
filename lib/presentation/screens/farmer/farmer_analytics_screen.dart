@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +13,7 @@ import '../../../data/repositories/analytics_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/services/app_event_service.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 import '../../../core/utils/navigation_utils.dart';
 import '../../../routes/app_routes.dart';
 import '../../../data/guest/guest_farmer_sample_data.dart';
@@ -107,6 +109,7 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
   bool _loadFailed = false;
   bool _isOnline = true;
   StreamSubscription<bool>? _connectivitySubscription;
+  TableChangeWatcher? _watcher;
 
   // Sequence numbers: a slower, older response never overwrites a newer one
   // (tapping through the period chips quickly, or a refresh landing late).
@@ -118,12 +121,7 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
   void initState() {
     super.initState();
     AppEventService.instance.addListener(_onDataChanged);
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
     _connectivitySubscription = ConnectivityService
         .instance
@@ -131,11 +129,25 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
         .listen((online) {
           if (mounted) setState(() => _isOnline = online);
         });
+    if (!GuestModeService.active) {
+      _watcher = TableChangeWatcher(
+        tables: const [
+          'orders',
+          'member_sales_transactions',
+          'informal_sales',
+          'market_linking_sales',
+        ],
+        onChange: () {
+          if (mounted) _loadAll();
+        },
+      )..start();
+    }
     _loadAll();
   }
 
   @override
   void dispose() {
+    _watcher?.dispose();
     AppEventService.instance.removeListener(_onDataChanged);
     _connectivitySubscription?.cancel();
     super.dispose();
@@ -981,7 +993,7 @@ class _PriceCardsRow extends StatelessWidget {
     // cost-basis feature wires that field up, this fixed height will need
     // to grow back to fit that row too.
     return SizedBox(
-      height: 170,
+      height: 186,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: cards.length,
@@ -1140,6 +1152,16 @@ class _PriceCardsRow extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (c.recordedAt != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            DateFormat('MMM d').format(c.recordedAt!),
+                            style: GoogleFonts.inter(
+                              fontSize: 10,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                         if (c.marginPerKg != null) ...[
                           const SizedBox(height: 8),
                           Container(

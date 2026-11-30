@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
@@ -46,11 +48,12 @@ class _BuyerRecentActivityScreenState extends State<BuyerRecentActivityScreen> {
   // controls how much of that batch is shown.
   static const _pageSize = 30;
   int _visibleCount = _pageSize;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
@@ -61,29 +64,29 @@ class _BuyerRecentActivityScreenState extends State<BuyerRecentActivityScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     setState(() => _isLoading = true);
-    // Combined here, screen-side — matches the existing Future.wait
-    // convention already used identically in PriceMonitoringScreen,
-    // MyOrdersScreen, and BuyerAccountScreen to merge multiple repository
-    // calls into one load, rather than introducing a third repository
-    // whose only job would be to call these other two.
-    final results = await Future.wait([
-      _orderRepo.fetchOrderActivity(limit: 200),
-      _profileRepo.fetchProfileActivity(limit: 200),
-    ]);
-    if (!mounted) return;
-    final combined = [...results[0], ...results[1]]
-      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    setState(() {
-      _allItems = combined;
-      _visibleCount = _pageSize;
-      _isLoading = false;
-    });
+    try {
+      final results = await Future.wait([
+        _orderRepo.fetchOrderActivity(limit: 200),
+        _profileRepo.fetchProfileActivity(limit: 200),
+      ]);
+      if (!mounted) return;
+      final combined = [...results[0], ...results[1]]
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      setState(() {
+        _allItems = combined;
+        _visibleCount = _pageSize;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   List<BuyerActivityItem> get _filtered {
@@ -117,7 +120,7 @@ class _BuyerRecentActivityScreenState extends State<BuyerRecentActivityScreen> {
             onBack: () => Navigator.of(context).pop(),
           ),
           CachedDataNotice(
-            screen: 'buyer_profile_activity_3',
+            screen: 'buyer_profile_activity_200',
             isOnline: _isOnline,
             offlineMessage: l10n.offlineBuyerBody,
           ),

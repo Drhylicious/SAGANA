@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/models/buyer_profile_model.dart';
 import '../../data/repositories/buyer_profile_repository.dart';
+import '../../data/services/app_event_service.dart';
 import '../../data/services/guest_mode_service.dart';
 import '../widgets/buyer_bottom_nav.dart';
 import '../widgets/guest_navigation_drawer.dart';
@@ -30,11 +31,13 @@ class _BuyerShellScreenState extends State<BuyerShellScreen> {
     super.initState();
     _loadProfile();
     GuestModeService.instance.addListener(_onGuestModeChanged);
+    AppEventService.instance.addListener(_loadProfile);
   }
 
   @override
   void dispose() {
     GuestModeService.instance.removeListener(_onGuestModeChanged);
+    AppEventService.instance.removeListener(_loadProfile);
     super.dispose();
   }
 

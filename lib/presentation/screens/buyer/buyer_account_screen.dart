@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../data/models/buyer_activity_model.dart';
 import '../../../data/repositories/buyer_profile_repository.dart';
 import '../../../data/repositories/buyer_order_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
+import '../../../data/services/app_event_service.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/top_bar_spacer.dart';
 import '../../widgets/buyer_activity_card.dart';
@@ -39,15 +41,28 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
 
   bool _isActivityLoading = true;
   List<BuyerActivityItem> _recentActivity = [];
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
+    AppEventService.instance.addListener(_onAppEvent);
     _load();
     _loadActivity();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    AppEventService.instance.removeListener(_onAppEvent);
+    super.dispose();
+  }
+
+  void _onAppEvent() {
+    if (mounted) _refreshAll();
   }
 
   Future<void> _load() async {
@@ -134,6 +149,35 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
                           ),
                           children: [
                             _buildIdentityCard(l10n),
+                            if (_profile == null) ...[
+                              const SizedBox(height: 12),
+                              GlassCard(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.cloud_off_rounded,
+                                      size: 18,
+                                      color: Theme.of(context).colorScheme.error,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        l10n.errGeneric,
+                                        style: GoogleFonts.inter(fontSize: 12),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _refreshAll,
+                                      child: Text(l10n.retry),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 20),
                             SectionLabel(label: l10n.purchaseSummary),
                             hasOrders
@@ -193,8 +237,8 @@ class _BuyerAccountScreenState extends State<BuyerAccountScreen> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.white.withValues(alpha: 0.80),
-                AppConstants.buyerBlue.withValues(alpha: 0.06),
+                context.saganaColors.cardBackground.withValues(alpha: 0.92),
+                AppConstants.buyerBlue.withValues(alpha: 0.08),
               ],
             ),
             borderRadius: BorderRadius.circular(AppConstants.radiusXl),

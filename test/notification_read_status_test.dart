@@ -366,11 +366,11 @@ void main() {
     });
 
     test('existing behaviour is kept: tap opens the linked screen', () {
-      expect(_read(roles['Farmer']!), contains('context.push(n.routeOnTap!'));
-      expect(_read(roles['Buyer']!), contains('context.push(n.routeOnTap!'));
+      expect(_read(roles['Farmer']!), contains('openNotification(context,'));
+      expect(_read(roles['Buyer']!), contains('openNotification(context,'));
       expect(
         _read(roles['Manager / Officer']!),
-        contains('context.push(notif.routeOnTap!'),
+        contains('openNotification(context,'),
       );
       expect(
         _read('lib/presentation/widgets/notification_ui.dart'),

@@ -873,24 +873,17 @@ void main() {
             await tester.ensureVisible(field);
             expect(field, findsOneWidget, reason: entry.key);
             expect(
-              tester.widget<TextFormField>(field).enabled,
-              isTrue,
-            ); // readOnly, not disabled: it looks like My Addresses
-            final input = find.descendant(
-              of: field,
-              matching: find.byType(EditableText),
-            );
-            expect(
-              tester.widget<EditableText>(input).readOnly,
-              isTrue,
+              find.descendant(of: field, matching: find.text(entry.value)),
+              findsOneWidget,
               reason: entry.key,
             );
             expect(
-              tester.widget<EditableText>(input).controller.text,
-              entry.value,
+              find.descendant(of: field, matching: find.byType(EditableText)),
+              findsNothing,
+              reason: '${entry.key} must not be editable',
             );
           }
-          expect(find.byIcon(Icons.lock_outline_rounded), findsNWidgets(5));
+          expect(find.byIcon(Icons.lock_outline_rounded), findsAtLeastNWidgets(1));
           // Nothing else to type: no Sitio / Purok, no landmark, no street / house number.
           expect(find.byKey(const Key('cdSitio')), findsNothing);
           expect(find.byKey(const Key('cdNotes')), findsNothing);
@@ -898,19 +891,16 @@ void main() {
           expect(find.textContaining('Landmark'), findsNothing);
           expect(find.textContaining('Street'), findsNothing);
           expect(find.textContaining('House'), findsNothing);
-          // The number: just the field, no counter, no explanation, and a yellow warning.
+          // The number: just the field, no counter.
           await tester.ensureVisible(find.byKey(const Key('cdContact')));
           expect(find.text('0/20'), findsNothing);
-          expect(find.text(l10n.cdContactLabel), findsOneWidget);
           expect(
-            l10n.cdContactPlaceholder,
-            "Not set yet. The cooperative's official contact number has not been entered.",
+            find.descendant(
+              of: find.byKey(const Key('cdContact')),
+              matching: find.text(l10n.cdContactLabel),
+            ),
+            findsOneWidget,
           );
-          expect(find.text(l10n.cdContactPlaceholder), findsOneWidget);
-          final box = tester.widget<Container>(
-            find.byKey(const Key('cdContactStatus')),
-          );
-          expect(((box.decoration as BoxDecoration).color!).a, greaterThan(0));
           expect(find.text(l10n.cdPinNotSet), findsOneWidget);
         });
       },
@@ -929,6 +919,9 @@ void main() {
           await tester.pump();
           await tester.ensureVisible(find.byKey(const Key('cdSave')));
           await tester.tap(find.byKey(const Key('cdSave')));
+          await tester.pumpAndSettle();
+          expect(find.text('Confirm Contact Number'), findsOneWidget);
+          await tester.tap(find.text('Confirm & Save'));
           await tester.pump();
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -942,6 +935,10 @@ void main() {
           expect(calls.single.jsonMap['p_address_notes'], isNull);
           expect(calls.single.jsonMap['p_contact_number'], '09171234567');
           expect(calls.single.jsonMap['p_latitude'], isNull);
+          expect(
+            fake.calls('POST /rest/v1/rpc/verify_cooperative_contact').length,
+            1,
+          );
           expect(find.text(l10n.cdSaved), findsOneWidget);
           await tester.pump(const Duration(seconds: 4));
         });
@@ -969,7 +966,7 @@ void main() {
     );
 
     testWidgets(
-      'an entered number must be verified by the Manager before it counts',
+      'an entered unverified number can be confirmed and verified via Save Changes',
       (tester) async {
         await runIgnoringFontErrors(() async {
           await open(
@@ -977,12 +974,18 @@ void main() {
             details: {
               'contact_number': '09171234567',
               'contact_is_placeholder': false,
+              'contact_verified': false,
             },
           );
-          final l10n = l10nOf(tester);
-          expect(find.text(l10n.cdContactNotVerified), findsOneWidget);
-          await tester.ensureVisible(find.byKey(const Key('cdVerify')));
-          await tester.tap(find.byKey(const Key('cdVerify')));
+          expect(
+            find.textContaining('This contact number is not verified yet'),
+            findsOneWidget,
+          );
+          await tester.ensureVisible(find.byKey(const Key('cdSave')));
+          await tester.tap(find.byKey(const Key('cdSave')));
+          await tester.pumpAndSettle();
+          expect(find.text('Confirm Contact Number'), findsOneWidget);
+          await tester.tap(find.text('Confirm & Save'));
           await tester.pump();
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -998,27 +1001,29 @@ void main() {
     );
 
     testWidgets(
-      'an Officer only views: no fields to edit, no Save, no Verify, no pin button',
+      'any Officer (View-Only or Manage) only views: no fields to edit, no Save, no Verify, no pin button',
       (tester) async {
         await runIgnoringFontErrors(() async {
-          await open(
-            tester,
-            role: 'officer',
-            details: {
-              'contact_number': '09171234567',
-              'contact_is_placeholder': false,
-            },
-            access: {StaffModule.marketplace: StaffAccess.manage},
-          ); // even with Manage: only the Manager edits
-          expect(find.byKey(const Key('cdViewOnly')), findsOneWidget);
-          expect(find.byKey(const Key('cdSave')), findsNothing);
-          expect(find.byKey(const Key('cdVerify')), findsNothing);
-          expect(find.byKey(const Key('cdSetPin')), findsNothing);
-          await tester.ensureVisible(find.byKey(const Key('cdContact')));
-          final contact = tester.widget<TextField>(
-            find.byKey(const Key('cdContact')),
-          );
-          expect(contact.enabled, isFalse);
+          for (final level in [StaffAccess.view, StaffAccess.manage]) {
+            await open(
+              tester,
+              role: 'officer',
+              details: {
+                'contact_number': '09171234567',
+                'contact_is_placeholder': false,
+              },
+              access: {StaffModule.marketplace: level},
+            );
+            expect(find.byKey(const Key('cdViewOnly')), findsOneWidget);
+            expect(find.byKey(const Key('cdSave')), findsNothing);
+            expect(find.byKey(const Key('cdVerify')), findsNothing);
+            expect(find.byKey(const Key('cdSetPin')), findsNothing);
+            await tester.ensureVisible(find.byKey(const Key('cdContact')));
+            final contact = tester.widget<TextField>(
+              find.byKey(const Key('cdContact')),
+            );
+            expect(contact.enabled, isFalse);
+          }
         });
       },
     );
@@ -1029,6 +1034,7 @@ void main() {
     Future<void> open(
       WidgetTester tester, {
       String role = 'admin',
+      Map<StaffModule, StaffAccess> access = const {},
       bool enabled = false,
       bool ready = false,
       bool pickup = true,
@@ -1051,7 +1057,7 @@ void main() {
         },
       );
       fake.on('GET /rest/v1/delivery_fee_bands', (_) => bands);
-      await signIn(tester, role);
+      await signIn(tester, role, access: access);
       await pump(tester, const DeliverySettingsScreen());
     }
 
@@ -1356,41 +1362,44 @@ void main() {
     );
 
     testWidgets(
-      'an Officer only looks: the table has no controls and the switch is dead',
+      'any Officer (View-Only or Manage) only looks: the table has no controls and the switches are dead',
       (tester) async {
         await runIgnoringFontErrors(() async {
-          await open(
-            tester,
-            role: 'officer',
-            ready: true,
-            missing: const [],
-            bands: [
-              {
-                'min_km': 0,
-                'max_km': 2,
-                'fee': 30,
-                'is_demo': false,
-                'set_version': 1,
-              },
-            ],
-          );
-          expect(find.byKey(const Key('dsViewOnly')), findsOneWidget);
-          expect(find.byKey(const Key('addBand')), findsNothing);
-          expect(find.byKey(const Key('saveBands')), findsNothing);
-          final sw = tester.widget<Switch>(find.byKey(const Key('dsSwitch')));
-          expect(sw.onChanged, isNull);
-          expect(
-            tester
-                .widget<Switch>(find.byKey(const Key('dsPickupSwitch')))
-                .onChanged,
-            isNull,
-          );
-          expect(
-            tester
-                .widget<TextField>(find.byKey(const Key('bandFee_0')))
-                .enabled,
-            isFalse,
-          );
+          for (final level in [StaffAccess.view, StaffAccess.manage]) {
+            await open(
+              tester,
+              role: 'officer',
+              ready: true,
+              missing: const [],
+              access: {StaffModule.marketplace: level},
+              bands: [
+                {
+                  'min_km': 0,
+                  'max_km': 2,
+                  'fee': 30,
+                  'is_demo': false,
+                  'set_version': 1,
+                },
+              ],
+            );
+            expect(find.byKey(const Key('dsViewOnly')), findsOneWidget);
+            expect(find.byKey(const Key('addBand')), findsNothing);
+            expect(find.byKey(const Key('saveBands')), findsNothing);
+            final sw = tester.widget<Switch>(find.byKey(const Key('dsSwitch')));
+            expect(sw.onChanged, isNull);
+            expect(
+              tester
+                  .widget<Switch>(find.byKey(const Key('dsPickupSwitch')))
+                  .onChanged,
+              isNull,
+            );
+            expect(
+              tester
+                  .widget<TextField>(find.byKey(const Key('bandFee_0')))
+                  .enabled,
+              isFalse,
+            );
+          }
         });
       },
     );

@@ -98,7 +98,10 @@ class AdminReportsRepository {
     DateTime? endDate,
   }) async {
     try {
-      var query = _client.from('harvest_records').select('quantity_kg, unit').eq('source_type', 'self');
+      var query = _client
+          .from('harvest_records')
+          .select('quantity_kg, unit')
+          .eq('source_type', 'self');
       if (startDate != null) {
         query = query.gte('harvest_date', _dateOnly(startDate));
       }
@@ -108,7 +111,7 @@ class AdminReportsRepository {
       final rows = await OfflineCache.load(
         screen:
             'perf_harvest_${startDate?.toIso8601String() ?? 'any'}_${endDate?.toIso8601String() ?? 'any'}',
-        fetch: () => query,
+        fetch: () => fetchAllPages(query),
       );
       // A kg total: harvests measured in another unit are not added to it.
       return rows.fold<double>(
@@ -137,7 +140,7 @@ class AdminReportsRepository {
       final rows = await OfflineCache.load(
         screen:
             'perf_coop_sales_${startDate?.toIso8601String() ?? 'any'}_${endDate?.toIso8601String() ?? 'any'}',
-        fetch: () => query,
+        fetch: () => fetchAllPages(query),
       );
       return rows.fold<double>(
         0,
@@ -191,16 +194,23 @@ class AdminReportsRepository {
           var query = _client
               .from('orders')
               .select(
-                withReceivedAt ? 'total_price, created_at, received_at' : 'total_price, created_at',
+                withReceivedAt
+                    ? 'total_price, created_at, received_at'
+                    : 'total_price, created_at',
               )
               .eq('status', 'completed');
           if (withReceivedAt) {
             final window = CompletedOrderDates.window(lower, upper);
-            return window == null ? query : query.or(window);
+            if (window != null) query = query.or(window);
+            return fetchAllPages(query);
           }
-          if (lower != null) query = query.gte('created_at', lower.toIso8601String());
-          if (upper != null) query = query.lt('created_at', upper.toIso8601String());
-          return query;
+          if (lower != null) {
+            query = query.gte('created_at', lower.toIso8601String());
+          }
+          if (upper != null) {
+            query = query.lt('created_at', upper.toIso8601String());
+          }
+          return fetchAllPages(query);
         }),
       );
       return rows;
@@ -230,18 +240,20 @@ class AdminReportsRepository {
     try {
       final lower = startDate == null ? null : DateTime.parse(_dateOnly(startDate));
       final upper = endDate == null ? null : DateTime.parse(_exclusiveUpperBound(endDate));
+      var query = _client
+          .from('program_product_purchases')
+          .select('total_amount, farmer_id')
+          .eq('status', 'completed');
+      if (lower != null) {
+        query = query.gte('completed_at', lower.toUtc().toIso8601String());
+      }
+      if (upper != null) {
+        query = query.lt('completed_at', upper.toUtc().toIso8601String());
+      }
       final rows = await OfflineCache.load(
         screen:
             'perf_product_sales_${startDate?.toIso8601String() ?? 'any'}_${endDate?.toIso8601String() ?? 'any'}',
-        fetch: () {
-          var query = _client
-              .from('program_product_purchases')
-              .select('total_amount, farmer_id')
-              .eq('status', 'completed');
-          if (lower != null) query = query.gte('completed_at', lower.toUtc().toIso8601String());
-          if (upper != null) query = query.lt('completed_at', upper.toUtc().toIso8601String());
-          return query;
-        },
+        fetch: () => fetchAllPages(query),
       );
       var amount = 0.0;
       final buyers = <String>{};
@@ -421,78 +433,53 @@ class AdminReportsRepository {
   Future<QuickInsights> fetchQuickInsights(ReportPeriod period) async {
     try {
       final window = period.range();
-
-      // Sales rows for the period, with crop and farmer names resolved before
-      // caching, so the insights can be rebuilt offline.
-      final rows = await OfflineCache.load(
-        screen:
-            'insights_sales_${window.startDate?.toIso8601String() ?? 'any'}_'
-            '${window.endDate?.toIso8601String() ?? 'any'}',
-        fetch: () async {
-          var query = _client.from('member_sales_transactions').select('*');
-          if (window.startDate != null) {
-            query = query.gte('sale_date', _dateOnly(window.startDate!));
-          }
-          if (window.endDate != null) {
-            query = query.lte('sale_date', _dateOnly(window.endDate!));
-          }
-          final raw = await query;
-          if (raw.isEmpty) return <Map<String, dynamic>>[];
-
-          final cropIds = raw
-              .map((r) => r['crop_id'] as String?)
-              .whereType<String>()
-              .toSet()
-              .toList();
-          final cropNames = await fetchCropNameMap(_client, cropIds);
-          final farmerIds = raw
-              .map((r) => r['farmer_id'] as String)
-              .toSet()
-              .toList();
-          final farmerInfo = await fetchFarmerInfoMap(_client, farmerIds);
-
-          return raw.map<Map<String, dynamic>>((row) {
-            final cropId = row['crop_id'] as String?;
-            final crop =
-                (cropId != null ? cropNames[cropId] : null) ??
-                row['crop_name'] as String;
-            final info = farmerInfo[row['farmer_id']];
-            return {
-              ...row,
-              '_crop_name': crop,
-              '_farmer_name': info?.fullName ?? currentL10n().dlUnknownFarmer,
-            };
-          }).toList();
-        },
+      final salesReport = await fetchSalesReportForRange(
+        window.startDate,
+        window.endDate,
       );
-      if (rows.isEmpty) return QuickInsights.empty();
 
-      final cropTotals = <String, double>{};
-      final farmerTotals = <String, double>{};
-      final farmerNames = <String, String>{};
-      for (final row in rows) {
-        final amount = (row['amount'] as num).toDouble();
-        final crop = row['_crop_name'] as String;
-        final farmerId = row['farmer_id'] as String;
-        cropTotals[crop] = (cropTotals[crop] ?? 0) + amount;
-        farmerTotals[farmerId] = (farmerTotals[farmerId] ?? 0) + amount;
-        farmerNames[farmerId] = row['_farmer_name'] as String;
+      String? topCropName;
+      double topCropAmount = 0;
+      String? topFarmerName;
+      double topFarmerAmount = 0;
+
+      if (salesReport.transactions.isNotEmpty) {
+        final cropTotals = <String, double>{};
+        final farmerTotals = <String, double>{};
+        for (final tx in salesReport.transactions) {
+          cropTotals[tx.cropName] = (cropTotals[tx.cropName] ?? 0) + tx.amount;
+          farmerTotals[tx.farmerName] =
+              (farmerTotals[tx.farmerName] ?? 0) + tx.amount;
+        }
+        final topCropEntry = cropTotals.entries.reduce(
+          (a, b) => a.value > b.value ? a : b,
+        );
+        final topFarmerEntry = farmerTotals.entries.reduce(
+          (a, b) => a.value > b.value ? a : b,
+        );
+        topCropName = topCropEntry.key;
+        topCropAmount = topCropEntry.value;
+        topFarmerName = topFarmerEntry.key;
+        topFarmerAmount = topFarmerEntry.value;
       }
 
-      final topCropEntry = cropTotals.entries.reduce(
-        (a, b) => a.value > b.value ? a : b,
-      );
-      final topFarmerEntry = farmerTotals.entries.reduce(
-        (a, b) => a.value > b.value ? a : b,
-      );
-
-      // Expenses are all-time (not period-filtered), so they have their own key.
       final expenseRows = await OfflineCache.load(
-        screen: 'insights_expenses',
-        fetch: () => _client
-            .from('farmer_expenses')
-            .select('category, amount')
-            .eq('is_subsidy', false),
+        screen:
+            'insights_expenses_${window.startDate?.toIso8601String() ?? 'any'}_'
+            '${window.endDate?.toIso8601String() ?? 'any'}',
+        fetch: () {
+          var query = _client
+              .from('farmer_expenses')
+              .select('category, amount')
+              .eq('is_subsidy', false);
+          if (window.startDate != null) {
+            query = query.gte('expense_date', _dateOnly(window.startDate!));
+          }
+          if (window.endDate != null) {
+            query = query.lte('expense_date', _dateOnly(window.endDate!));
+          }
+          return query;
+        },
       );
       final expenseCategoryTotals = <String, double>{};
       for (final row in expenseRows) {
@@ -508,11 +495,10 @@ class AdminReportsRepository {
             );
 
       return QuickInsights(
-        topCropName: topCropEntry.key,
-        topCropAmount: topCropEntry.value,
-        topFarmerName:
-            farmerNames[topFarmerEntry.key] ?? currentL10n().dlUnknownFarmer,
-        topFarmerAmount: topFarmerEntry.value,
+        topCropName: topCropName,
+        topCropAmount: topCropAmount,
+        topFarmerName: topFarmerName,
+        topFarmerAmount: topFarmerAmount,
         topExpenseCategory: topExpenseCategory?.key,
         topExpenseAmount: topExpenseCategory?.value,
       );
@@ -555,11 +541,30 @@ class AdminReportsRepository {
     DateTime? endDate,
   }) async {
     try {
-      final totalFarmersRows = await OfflineCache.load(
-        screen: 'participation_farmers',
-        fetch: () => _client.from('farmer_profiles').select('user_id'),
+      final activeRoleRows = await OfflineCache.load(
+        screen: 'participation_active_roles',
+        fetch: () => _client
+            .from('user_roles')
+            .select('user_id')
+            .eq('role', 'farmer')
+            .eq('status', 'active'),
       );
-      final totalFarmers = totalFarmersRows.length;
+      final activeRoleIds = activeRoleRows
+          .map((r) => r['user_id'] as String)
+          .toList();
+      if (activeRoleIds.isEmpty) return 0;
+
+      final totalFarmersRows = await OfflineCache.load(
+        screen: 'participation_farmers_active',
+        fetch: () => _client
+            .from('farmer_profiles')
+            .select('user_id')
+            .inFilter('user_id', activeRoleIds),
+      );
+      final memberIds = totalFarmersRows
+          .map((r) => r['user_id'] as String)
+          .toSet();
+      final totalFarmers = memberIds.length;
       if (totalFarmers == 0) return 0;
 
       final activeIds = <String>{};
@@ -617,6 +622,7 @@ class AdminReportsRepository {
         fetch: () => listingQuery,
       );
       activeIds.addAll(listingRows.map((r) => r['farmer_id'] as String));
+      activeIds.retainAll(memberIds);
 
       return (activeIds.length / totalFarmers * 100).clamp(0, 100);
     } catch (_) {

@@ -195,7 +195,9 @@ class BuyerProfileRepository {
       // The parts; the database rebuilds full_name from them.
       if (name != null) ...name.toColumns()
       else if (fullName != null) 'full_name': fullName.trim(),
-      if (phoneNumber != null) 'phone_number': phoneNumber.trim(),
+      if (phoneNumber != null)
+        'phone_number':
+            phoneNumber.trim().isEmpty ? null : phoneNumber.trim(),
       if (photoUrl != null) 'profile_photo_url': photoUrl,
     };
     // An email-only save (Verify Email) has nothing to write here.
@@ -204,6 +206,28 @@ class BuyerProfileRepository {
           .from('user_information')
           .update(infoUpdate)
           .eq('user_id', _userId);
+    }
+
+    // Keep saved delivery addresses in sync when the Buyer updates their name
+    // or phone number so checkout and address cards stay accurate.
+    final trimmedPhone = phoneNumber?.trim();
+    final addressSync = <String, dynamic>{
+      if (name != null)
+        'recipient_name': name.fullName
+      else if (fullName != null)
+        'recipient_name': fullName.trim(),
+      if (trimmedPhone != null && trimmedPhone.isNotEmpty)
+        'contact_number': trimmedPhone,
+    };
+    if (addressSync.isNotEmpty) {
+      try {
+        await _client
+            .from('buyer_addresses')
+            .update(addressSync)
+            .eq('user_id', _userId);
+      } catch (e) {
+        debugPrint('BuyerProfileRepository: buyer_addresses sync failed: $e');
+      }
     }
 
     if (contactEmail != null) {

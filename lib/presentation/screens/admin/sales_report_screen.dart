@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -50,6 +52,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
   final _productSearch = TextEditingController();
   int _page = 0;
   String _productQuery = '';
+  StreamSubscription<bool>? _connectivitySub;
 
   static final _money0 = NumberFormat.currency(
     locale: 'en_PH',
@@ -65,7 +68,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
@@ -73,6 +76,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _pages.dispose();
     _productSearch.dispose();
     _searchController.dispose();

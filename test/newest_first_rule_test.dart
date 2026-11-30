@@ -83,7 +83,7 @@ void main() {
     );
     expect(
       read('lib/core/utils/listing_order.dart'),
-      contains('...oldestFirst(grouped.sublist(0, end)'),
+      contains('stableGroupSort(listings, approvalGroup)'),
     );
     expect(
       read('lib/data/repositories/farmer_program_repository.dart'),

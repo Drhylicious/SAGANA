@@ -40,9 +40,11 @@ class FarmerMarketRatesRepository {
       // crop_master!inner so filtering on the embedded resource's columns
       // (category) is honored by PostgREST rather than silently ignored,
       // the way a left join embed would.
+      final nowUtc = DateTime.now().toUtc().toIso8601String();
       var query = _client
           .from('price_records')
-          .select('*, crop_master!inner(category, description, image_url)');
+          .select('*, crop_master!inner(category, description, image_url)')
+          .lte('recorded_at', nowUtc);
 
       if (marketType != null) {
         query = query.eq('price_type', marketType);

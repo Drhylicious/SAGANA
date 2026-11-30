@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/l10n/localized_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +72,7 @@ class _MyMarketLinkingScreenState extends State<MyMarketLinkingScreen>
   // (never hardcoded) and shown at most once per approval event — see
   // HiveService.getDaAmadApprovalSeen()'s doc comment.
   bool _showApprovalCelebration = false;
+  StreamSubscription<bool>? _connectivitySub;
 
   String? get _userId => Supabase.instance.client.auth.currentUser?.id;
 
@@ -78,9 +80,10 @@ class _MyMarketLinkingScreenState extends State<MyMarketLinkingScreen>
   void initState() {
     super.initState();
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadGate();
     _watcher = TableChangeWatcher(
       tables: const ['market_linking_programs', 'market_linking_sales'],
@@ -92,6 +95,7 @@ class _MyMarketLinkingScreenState extends State<MyMarketLinkingScreen>
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _watcher?.dispose();
     _tabs.dispose();
     super.dispose();

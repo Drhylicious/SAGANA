@@ -292,7 +292,7 @@ class BuyerOrderRepository {
               subtitle: cropName,
               valueLabel: total,
               statusLabel: _l.buyerActivityStatusCancelled,
-              timestamp: DateTime.parse(r['updated_at'] as String),
+              timestamp: DateTime.parse(r['updated_at'] as String).toLocal(),
               orderStatus: 'cancelled',
               imageUrl: photoUrl,
             ),
@@ -307,7 +307,7 @@ class BuyerOrderRepository {
               subtitle: cropName,
               valueLabel: total,
               statusLabel: _l.buyerOrderDetailStepCompleted,
-              timestamp: DateTime.parse(r['received_at'] as String),
+              timestamp: DateTime.parse(r['received_at'] as String).toLocal(),
               orderStatus: 'completed',
               imageUrl: photoUrl,
             ),
@@ -323,8 +323,8 @@ class BuyerOrderRepository {
         // it's a property of the order, not a distinct event.
         final fulfillmentMethod = r['fulfillment_method'] as String?;
         final fulfillmentLabel = switch (fulfillmentMethod) {
-          'delivery' => 'Delivery',
-          'pickup' => 'Pickup',
+          'delivery' => _l.checkoutFulfillmentDelivery,
+          'pickup' => _l.checkoutFulfillmentPickup,
           _ => null,
         };
         // Every entry here is a placement, so orderStatus is fixed to 'pending'
@@ -338,7 +338,7 @@ class BuyerOrderRepository {
               : cropName,
           valueLabel: '₱${(r['total_price'] as num).toStringAsFixed(2)}',
           statusLabel: _l.activityPlaced,
-          timestamp: DateTime.parse(r['created_at'] as String),
+          timestamp: DateTime.parse(r['created_at'] as String).toLocal(),
           orderStatus: 'pending',
           imageUrl: photoUrl,
         );

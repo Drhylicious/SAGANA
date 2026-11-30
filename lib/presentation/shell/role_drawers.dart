@@ -42,11 +42,22 @@ class FarmerShellDrawer extends StatelessWidget {
             context.pushRoute(AppRoutes.myAddresses);
           },
           onSignOut: () => confirmFarmerSignOut(context),
-          onAboutSagana: () => context.pushRoute(AppRoutes.aboutSagana),
-          onAboutOrganization: () =>
-              context.pushRoute(AppRoutes.aboutCooperative),
-          onPrivacyPolicy: () => context.pushRoute(AppRoutes.privacyPolicy),
-          onTermsOfUse: () => context.pushRoute(AppRoutes.termsOfUse),
+          onAboutSagana: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.aboutSagana);
+          },
+          onAboutOrganization: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.aboutCooperative);
+          },
+          onPrivacyPolicy: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.privacyPolicy);
+          },
+          onTermsOfUse: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.termsOfUse);
+          },
         );
       },
     );
@@ -82,11 +93,22 @@ class AdminShellDrawer extends StatelessWidget {
             context.pushRoute(AppRoutes.adminCooperativeDetails);
           },
           onSignOut: () => confirmAdminSignOut(context),
-          onAboutSagana: () => context.pushRoute(AppRoutes.aboutSagana),
-          onAboutOrganization: () =>
-              context.pushRoute(AppRoutes.aboutCooperative),
-          onPrivacyPolicy: () => context.pushRoute(AppRoutes.privacyPolicy),
-          onTermsOfUse: () => context.pushRoute(AppRoutes.termsOfUse),
+          onAboutSagana: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.aboutSagana);
+          },
+          onAboutOrganization: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.aboutCooperative);
+          },
+          onPrivacyPolicy: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.privacyPolicy);
+          },
+          onTermsOfUse: () {
+            Navigator.pop(context);
+            context.pushRoute(AppRoutes.termsOfUse);
+          },
         );
       },
     );
@@ -117,10 +139,22 @@ class BuyerShellDrawer extends StatelessWidget {
         context.pushRoute(AppRoutes.myAddresses);
       },
       onSignOut: () => confirmBuyerSignOut(context),
-      onAboutSagana: () => context.pushRoute(AppRoutes.aboutSagana),
-      onAboutOrganization: () => context.pushRoute(AppRoutes.aboutCooperative),
-      onPrivacyPolicy: () => context.pushRoute(AppRoutes.privacyPolicy),
-      onTermsOfUse: () => context.pushRoute(AppRoutes.termsOfUse),
+      onAboutSagana: () {
+        Navigator.pop(context);
+        context.pushRoute(AppRoutes.aboutSagana);
+      },
+      onAboutOrganization: () {
+        Navigator.pop(context);
+        context.pushRoute(AppRoutes.aboutCooperative);
+      },
+      onPrivacyPolicy: () {
+        Navigator.pop(context);
+        context.pushRoute(AppRoutes.privacyPolicy);
+      },
+      onTermsOfUse: () {
+        Navigator.pop(context);
+        context.pushRoute(AppRoutes.termsOfUse);
+      },
     );
   }
 }

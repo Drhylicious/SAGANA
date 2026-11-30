@@ -84,10 +84,8 @@ void main() {
     expect(MemberStatus.suspended.isApplicant, isFalse);
   });
 
-  test('Disapproved applicant: notify, reset password, delete; nothing financial', () {
+  test('Disapproved applicant: delete only; nothing financial', () {
     expect(MemberStatus.rejected.listActions, [
-      MemberListAction.sendNotification,
-      MemberListAction.resetPassword,
       MemberListAction.deleteApplicant,
     ]);
   });

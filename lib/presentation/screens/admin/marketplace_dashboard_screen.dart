@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../core/utils/order_status.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -50,12 +52,13 @@ class _MarketplaceDashboardScreenState
   bool _isLoading = true;
   bool _isOnline  = true;
   TableChangeWatcher? _watcher;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _loadAll();
@@ -79,6 +82,7 @@ class _MarketplaceDashboardScreenState
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _watcher?.dispose();
     super.dispose();
   }
@@ -440,7 +444,7 @@ class _KpiStrip extends StatelessWidget {
     // Same card as the main Dashboard's Overview: label, value and a short caption.
     final tiles = [
       DashboardKpiTile(label: l10n.marketDashKpiAllListings, value: '${stats.total}', sub: l10n.marketDashKpiSubListings, color: cs.primary, icon: Icons.list_alt_rounded),
-      DashboardKpiTile(label: l10n.adminDashKpiPending, value: '${stats.pending + pendingEditCount}', sub: l10n.marketDashKpiSubPending, color: AppConstants.warningAmber, icon: Icons.pending_actions_rounded),
+      DashboardKpiTile(label: l10n.adminDashKpiPending, value: '${stats.pending}', sub: l10n.marketDashKpiSubPending, color: AppConstants.warningAmber, icon: Icons.pending_actions_rounded),
       DashboardKpiTile(label: l10n.marketDashKpiBuyers, value: '$buyerCount', sub: l10n.marketDashKpiSubBuyers, color: AppConstants.buyerBlue, icon: Icons.people_rounded),
       DashboardKpiTile(label: l10n.marketDashKpiOrders, value: '${orderStats.total}', sub: l10n.marketDashKpiSubOrders, color: AppConstants.programPurple, icon: Icons.shopping_bag_rounded),
       DashboardKpiTile(label: l10n.marketDashKpiMarketLinking, value: '$marketLinkingCount', sub: l10n.marketDashKpiSubLinking, color: AppConstants.midGreen, icon: Icons.eco_rounded),
@@ -510,7 +514,7 @@ class _QuickActionsGrid extends StatelessWidget {
         title: l10n.marketDashKpiPendingReview,
         subtitle: l10n.marketDashModPendingSub,
         // New listings and edited listings that are waiting for a decision.
-        badge: '${stats.pending + pendingEditCount}',
+        badge: '${stats.pending}',
         onTap: onPendingReview,
       ),
       DashboardModuleItem(

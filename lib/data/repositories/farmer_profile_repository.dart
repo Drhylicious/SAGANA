@@ -49,9 +49,7 @@ class FarmerProfileRepository {
           fetch: () => _client
               .from('farmer_crops')
               .select('crop_name')
-              .eq('farmer_id', _userId)
-              .order('created_at', ascending: false)
-              .limit(6),
+              .eq('farmer_id', _userId),
         );
         crops = cropRows.map((r) => r['crop_name'] as String).toList();
       } catch (_) {}
@@ -340,6 +338,7 @@ class FarmerProfileRepository {
     }
 
     if (name != null || fullName != null || phoneNumber != null) {
+      final cleanPhone = phoneNumber?.trim();
       await _client
           .from('user_information')
           .update({
@@ -348,9 +347,30 @@ class FarmerProfileRepository {
               ...name.toColumns()
             else if (fullName != null)
               'full_name': fullName,
-            if (phoneNumber != null) 'phone_number': phoneNumber,
+            if (phoneNumber != null)
+              'phone_number': (cleanPhone == null || cleanPhone.isEmpty)
+                  ? null
+                  : cleanPhone,
           })
           .eq('user_id', _userId);
+      // Keep saved delivery addresses in sync with the farmer's latest name/phone.
+      // buyer_addresses.contact_number is NOT NULL, so skip when phone is cleared.
+      final addrSync = <String, dynamic>{
+        if (name != null)
+          'recipient_name': name.fullName
+        else if (fullName != null)
+          'recipient_name': fullName,
+        if (cleanPhone != null && cleanPhone.isNotEmpty)
+          'contact_number': cleanPhone,
+      };
+      if (addrSync.isNotEmpty) {
+        try {
+          await _client
+              .from('buyer_addresses')
+              .update(addrSync)
+              .eq('user_id', _userId);
+        } catch (_) {}
+      }
     }
     // Handles auth.users + auth.identities + contact_email together —
     // see promote_contact_email(). Deliberately not doing a plain column
@@ -442,12 +462,15 @@ class FarmerProfileRepository {
   // instead of scattered Dart copies.
   Future<List<String>> fetchOwnershipTypes() async {
     try {
-      final rows = await _client
-          .from('farm_ownership_types')
-          .select('name')
-          .eq('is_active', true)
-          .order('sort_order')
-          .order('name');
+      final rows = await OfflineCache.load(
+        screen: 'farm_ownership_types',
+        fetch: () => _client
+            .from('farm_ownership_types')
+            .select('name')
+            .eq('is_active', true)
+            .order('sort_order')
+            .order('name'),
+      );
       return rows.map((r) => r['name'] as String).toList();
     } catch (_) {
       return [];
@@ -470,6 +493,9 @@ class FarmerProfileRepository {
     String? farmOwnershipType,
     String? soilType,
     String? waterSource,
+    bool clearLandArea = false,
+    bool clearYearsFarming = false,
+    bool clearOwnershipType = false,
   }) {
     return OfflineActions.run(
       kind: 'farmer_farm_details',
@@ -486,6 +512,9 @@ class FarmerProfileRepository {
         'farmOwnershipType': farmOwnershipType,
         'soilType': soilType,
         'waterSource': waterSource,
+        'clearLandArea': clearLandArea,
+        'clearYearsFarming': clearYearsFarming,
+        'clearOwnershipType': clearOwnershipType,
       },
       online: () => updateFarmDetailsOnline(
         farmName: farmName,
@@ -500,6 +529,9 @@ class FarmerProfileRepository {
         farmOwnershipType: farmOwnershipType,
         soilType: soilType,
         waterSource: waterSource,
+        clearLandArea: clearLandArea,
+        clearYearsFarming: clearYearsFarming,
+        clearOwnershipType: clearOwnershipType,
       ),
     );
   }
@@ -518,6 +550,9 @@ class FarmerProfileRepository {
     String? farmOwnershipType,
     String? soilType,
     String? waterSource,
+    bool clearLandArea = false,
+    bool clearYearsFarming = false,
+    bool clearOwnershipType = false,
   }) async {
     await AuthService.requireActiveMembership();
 
@@ -546,6 +581,9 @@ class FarmerProfileRepository {
         farmLatitude != null ||
         farmLongitude != null ||
         farmOwnershipType != null ||
+        clearLandArea ||
+        clearYearsFarming ||
+        clearOwnershipType ||
         soilType != null ||
         waterSource != null;
 
@@ -561,11 +599,19 @@ class FarmerProfileRepository {
             'farm_building': farmBuilding,
             'farm_house_no': farmHouseNo,
           },
-          if (landAreaHectares != null) 'land_area_hectares': landAreaHectares,
-          if (yearsFarming != null) 'years_farming': yearsFarming,
+          if (clearLandArea)
+            'land_area_hectares': null
+          else if (landAreaHectares != null)
+            'land_area_hectares': landAreaHectares,
+          if (clearYearsFarming)
+            'years_farming': null
+          else if (yearsFarming != null)
+            'years_farming': yearsFarming,
           if (farmLatitude != null) 'farm_latitude': farmLatitude,
           if (farmLongitude != null) 'farm_longitude': farmLongitude,
-          if (farmOwnershipType != null)
+          if (clearOwnershipType)
+            'farm_ownership_type': null
+          else if (farmOwnershipType != null)
             'farm_ownership_type': farmOwnershipType,
           if (soilType != null) 'soil_type': soilType,
           if (waterSource != null) 'water_source': waterSource,

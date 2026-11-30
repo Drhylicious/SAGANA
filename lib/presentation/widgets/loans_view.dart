@@ -7,8 +7,6 @@ import '../../core/theme/sagana_colors.dart';
 import '../../core/utils/bod_schedule_utils.dart';
 import '../../core/utils/loan_sorting.dart';
 import '../../data/models/loan_model.dart';
-import '../../data/models/program_assistance_model.dart';
-import 'assistance_record_card.dart';
 import 'farmer_loan_widgets.dart';
 import 'skeleton.dart';
 
@@ -35,8 +33,6 @@ List<Widget> loansViewChildren(
   bool collapsible = false,
   VoidCallback? onViewAllLoans,
   VoidCallback? onViewAllPayments,
-  // The Farmer's approved assistance (not a loan), newest first. Listed before the loans in Loan History.
-  List<AssistanceRequest> assistance = const [],
 }) {
   const recentLoansCount = 3;
   const recentPaymentsCount = 5;
@@ -74,9 +70,6 @@ List<Widget> loansViewChildren(
       : showAll
       ? allLoans
       : allLoans.take(recentLoansCount).toList();
-  final shownAssistance = showAll || collapsible
-      ? assistance
-      : assistance.take(recentLoansCount).toList();
   final allPayments = paymentsNewestFirst(loans);
   final shownPayments = collapsible
       ? allPayments.take(collapsedRecords).toList()
@@ -113,27 +106,21 @@ List<Widget> loansViewChildren(
       CollapsibleHistorySection(
         title: l10n.loanMyHistoryTitle,
         footerLabel: l10n.loanViewHistoryAction,
-        onFooter: loans.isEmpty && assistance.isEmpty ? null : onViewAllLoans,
+        onFooter: loans.isEmpty ? null : onViewAllLoans,
         children: [
           if (isLoading)
             const SkeletonBlock(height: 120)
-          else if (shownLoans.isEmpty && shownAssistance.isEmpty)
+          else if (shownLoans.isEmpty)
             LoanEmptyNote(
               icon: Icons.agriculture_outlined,
               text: l10n.loanMyNoLoans,
             )
-          else ...[
-            for (final a in shownAssistance)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: AssistanceRecordCard(request: a),
-              ),
+          else
             for (final loan in shownLoans)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: FarmerLoanCard(loan: loan, compact: true),
               ),
-          ],
         ],
       ),
       const SizedBox(height: 18),
@@ -164,7 +151,7 @@ List<Widget> loansViewChildren(
       LoanSectionHeader(
         title: l10n.loanMyHistoryTitle,
         viewAllLabel: l10n.loanMyViewAll,
-        onViewAll: showAll || isLoading || (loans.isEmpty && assistance.isEmpty)
+        onViewAll: showAll || isLoading || loans.isEmpty
             ? null
             : onViewAllLoans,
       ),
@@ -177,14 +164,9 @@ List<Widget> loansViewChildren(
             child: SkeletonBlock(height: 120),
           ),
         )
-      else if (shownLoans.isEmpty && shownAssistance.isEmpty)
+      else if (shownLoans.isEmpty)
         LoanEmptyNote(icon: Icons.agriculture_outlined, text: l10n.loanMyNoLoans)
-      else ...[
-        for (final a in shownAssistance)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AssistanceRecordCard(request: a),
-          ),
+      else
         for (final loan in shownLoans)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -192,7 +174,6 @@ List<Widget> loansViewChildren(
             // Manager side) lists every item with its price.
             child: FarmerLoanCard(loan: loan, compact: !showAll),
           ),
-      ],
 
       // ── Payment History ─────────────────────────────────────────────────────
       const SizedBox(height: 12),

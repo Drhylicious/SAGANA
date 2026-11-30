@@ -274,6 +274,7 @@ class _CoopOfferNegotiationScreenState
         body: l10n.coopDeclineBody,
         confirmLabel: l10n.coopDeclineConfirm,
         reasonLabel: l10n.coopDeclineReasonLabel,
+        requireReason: true,
         destructive: true,
       );
       if (reason == null) return;

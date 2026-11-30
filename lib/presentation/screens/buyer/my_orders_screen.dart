@@ -30,9 +30,31 @@ Color _orderFilterColor(String? status, ColorScheme cs) {
   return orderStatusColor(status);
 }
 
+int _allFilterBucket(BuyerOrderModel order) {
+  if (order.isPending) return 0;
+  if (order.isCancelled) return 2;
+  return 1;
+}
+
+/// Sorts orders for the "All" filter:
+/// 1. Pending orders first (newest first)
+/// 2. All other non-cancelled statuses in their existing newest-first order
+/// 3. Cancelled orders last (newest first)
+List<BuyerOrderModel> sortBuyerOrdersForAllFilter(
+  Iterable<BuyerOrderModel> orders,
+) {
+  final list = orders.toList();
+  list.sort((a, b) {
+    final bucketCmp = _allFilterBucket(a).compareTo(_allFilterBucket(b));
+    if (bucketCmp != 0) return bucketCmp;
+    return b.createdAt.compareTo(a.createdAt);
+  });
+  return list;
+}
+
 class MyOrdersScreen extends StatefulWidget {
-  final int initialTabIndex;
-  const MyOrdersScreen({super.key, this.initialTabIndex = 0});
+  final int? initialTabIndex;
+  const MyOrdersScreen({super.key, this.initialTabIndex});
 
   @override
   State<MyOrdersScreen> createState() => _MyOrdersScreenState();
@@ -67,12 +89,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   @override
   void initState() {
     super.initState();
-    final index =
-        widget.initialTabIndex < 0 ||
-            widget.initialTabIndex >= _kTabIndexToStatus.length
-        ? 0
-        : widget.initialTabIndex;
-    _statusFilter = _kTabIndexToStatus[index];
+    final idx = widget.initialTabIndex;
+    _statusFilter =
+        (idx != null && idx >= 0 && idx < _kTabIndexToStatus.length)
+            ? _kTabIndexToStatus[idx]
+            : null;
     _searchCtrl.addListener(
       () => setState(() => _searchQuery = _searchCtrl.text),
     );
@@ -85,6 +106,20 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         if (mounted) _load(silent: true);
       },
     )..start();
+  }
+
+  @override
+  void didUpdateWidget(covariant MyOrdersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTabIndex != widget.initialTabIndex) {
+      final idx = widget.initialTabIndex;
+      setState(
+        () => _statusFilter =
+            (idx != null && idx >= 0 && idx < _kTabIndexToStatus.length)
+            ? _kTabIndexToStatus[idx]
+            : null,
+      );
+    }
   }
 
   @override
@@ -129,6 +164,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             o.displayName.toLowerCase().contains(q) ||
             o.orderReference.toLowerCase().contains(q),
       );
+    }
+    if (status == null) {
+      return sortBuyerOrdersForAllFilter(list);
     }
     return list.toList();
   }
@@ -193,6 +231,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                           decoration: InputDecoration(
                             hintText: l10n.buyerOrdersSearchHint,
                             prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: _searchCtrl.clear,
+                                  )
+                                : null,
                           ),
                         ),
                       ),
@@ -344,12 +388,27 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   Widget _buildOrderList(List<BuyerOrderModel> orders, String emptyMessage) {
     if (orders.isEmpty) {
-      return Center(
-        child: Text(
-          emptyMessage,
-          style: GoogleFonts.inter(
-            fontSize: 13,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    emptyMessage,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -383,8 +442,9 @@ class _OrderCard extends StatelessWidget {
 
   Color get _statusColor => orderStatusColor(order.status);
 
-  void _openDetail(BuildContext context) {
-    context.push(AppRoutes.orderDetail, extra: order.id);
+  Future<void> _openDetail(BuildContext context) async {
+    await context.push(AppRoutes.orderDetail, extra: order.id);
+    onChanged();
   }
 
   @override
@@ -397,11 +457,8 @@ class _OrderCard extends StatelessWidget {
       child: Opacity(
         opacity: isEnded ? 0.6 : 1.0,
         child: Container(
-          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: context.saganaColors.cardBackground,
             borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-            border: Border(left: BorderSide(color: _statusColor, width: 4)),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.04),
@@ -410,29 +467,48 @@ class _OrderCard extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: context.saganaColors.cardBackground,
+                border: Border(left: BorderSide(color: _statusColor, width: 4)),
+              ),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                    child: order.listingPhotoUrl != null
-                        ? Image.network(
-                            order.listingPhotoUrl!,
-                            width: 52,
-                            height: 52,
-                            fit: BoxFit.cover,
-                          )
-                        : Container(
-                            width: 52,
-                            height: 52,
-                            color: AppConstants.limeGreen,
-                            child: Icon(
-                              Icons.eco_rounded,
-                              size: 22,
-                              color: Theme.of(context).colorScheme.primary,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                        child: order.listingPhotoUrl != null
+                            ? Image.network(
+                                order.listingPhotoUrl!,
+                                width: 52,
+                                height: 52,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                  width: 52,
+                                  height: 52,
+                                  color: AppConstants.limeGreen,
+                                  child: Icon(
+                                    Icons.eco_rounded,
+                                    size: 22,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              )
+                            : Container(
+                                width: 52,
+                                height: 52,
+                                color: AppConstants.limeGreen,
+                                child: Icon(
+                                  Icons.eco_rounded,
+                                  size: 22,
+                                  color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                   ),
@@ -597,7 +673,9 @@ class _OrderCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 
   Widget _buildActionButton(BuildContext context) {

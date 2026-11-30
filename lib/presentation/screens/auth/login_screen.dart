@@ -688,11 +688,7 @@ class _PasswordField extends StatelessWidget {
         if (v == null || v.isEmpty) {
           return AppLocalizations.of(context).addMemberPasswordRequired;
         }
-        if (v.length < 8) {
-          return AppLocalizations.of(
-            context,
-          ).enhPasswordMustBeAtLeastCharacters;
-        }
+        // No length rule here: the minimum applies only when choosing a password.
         return null;
       },
     );

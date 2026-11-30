@@ -1,5 +1,7 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -47,20 +49,16 @@ class _HarvestHubScreenState extends State<HarvestHubScreen> {
   int _unreadCount = 0;
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     AppEventService.instance.addListener(_onHarvestRecorded);
     _profileState.addListener(_onProfileStateChanged);
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((online) {
       if (mounted) setState(() => _isOnline = online);
     });
     _loadData();
@@ -68,6 +66,7 @@ class _HarvestHubScreenState extends State<HarvestHubScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     AppEventService.instance.removeListener(_onHarvestRecorded);
     _profileState.removeListener(_onProfileStateChanged);
     super.dispose();
@@ -139,7 +138,7 @@ class _HarvestHubScreenState extends State<HarvestHubScreen> {
                 // Content
                 Column(
                   children: [
-                    const TopBarSpacer(height: 50),
+                    const TopBarSpacer(height: 64),
                     CachedDataNotice(
                       screen: 'harvests',
                       otherScreens: [
@@ -565,6 +564,7 @@ class _RecentHarvestsSection extends StatelessWidget {
           )
         else if (harvests.isEmpty)
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(AppConstants.spacingGutter),
             decoration: flatCardDecoration(context),
             child: Padding(
@@ -667,20 +667,76 @@ class _HarvestTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  harvest.variety != null && harvest.variety!.isNotEmpty
-                      ? '${harvest.cropName} (${harvest.variety})'
-                      : harvest.cropName,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        harvest.variety != null && harvest.variety!.isNotEmpty
+                            ? '${harvest.cropName} (${harvest.variety})'
+                            : harvest.cropName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            (harvest.isSynced
+                                    ? AppConstants.successGreen
+                                    : AppConstants.warningAmber)
+                                .withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.radiusFull,
+                        ),
+                      ),
+                      child: Text(
+                        harvest.isSynced
+                            ? AppLocalizations.of(context).reportsSynced
+                            : AppLocalizations.of(context).adminDashKpiPending,
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: harvest.isSynced
+                              ? AppConstants.successGreen
+                              : AppConstants.warningAmber,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                // The batch number is long, so it has its own line and
-                // shortens with an ellipsis rather than squeezing the row.
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      formatQuantityUnit(harvest.quantityKg, harvest.unit),
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _formatDateTime(harvest.harvestDate),
+                      style: GoogleFonts.inter(
+                        fontSize: 10.5,
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
                 Text(
                   harvest.displayBatch,
                   maxLines: 1,
@@ -692,40 +748,6 @@ class _HarvestTile extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                formatQuantityUnit(harvest.quantityKg, harvest.unit),
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                harvest.isSynced
-                    ? AppLocalizations.of(context).reportsSynced
-                    : AppLocalizations.of(context).adminDashKpiPending,
-                style: GoogleFonts.inter(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  color: harvest.isSynced
-                      ? AppConstants.successGreen
-                      : AppConstants.warningAmber,
-                ),
-              ),
-              Text(
-                _formatDateTime(harvest.harvestDate),
-                style: GoogleFonts.inter(
-                  fontSize: 9,
-                  color: Theme.of(context).colorScheme.outline,
-                ),
-              ),
-            ],
           ),
         ],
       ),

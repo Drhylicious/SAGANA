@@ -104,6 +104,8 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
 
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
+  bool _showAllYieldCrops = false;
+  bool _showAllStockCrops = false;
   HarvestReportData _harvestData = HarvestReportData.empty();
   InventoryReportData _inventoryData = InventoryReportData.empty();
   List<double> _yieldTrend = [];
@@ -353,15 +355,79 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
                 icon: Icons.groups_rounded,
                 accent: AppConstants.warningAmber,
               ),
-              // Produce Cooperative Programs gave Farmers: listed apart, not part of the yield above.
-              if (_harvestData.programReceivedCount > 0)
-                ReportHeroStat(
-                  label: l10n.rptReceivedFromPrograms,
-                  value: formatKgTotal(_harvestData.programReceivedKg),
-                  icon: Icons.volunteer_activism_rounded,
-                  accent: AppConstants.buyerBlue,
-                ),
             ],
+            footer: _harvestData.programReceivedCount > 0
+                ? Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppConstants.buyerBlue.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusMd,
+                      ),
+                      border: Border.all(
+                        color: AppConstants.buyerBlue.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppConstants.buyerBlue.withValues(
+                              alpha: 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.radiusSm,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.volunteer_activism_rounded,
+                            size: 18,
+                            color: AppConstants.buyerBlue,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.rptReceivedFromPrograms,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_harvestData.programReceivedCount} '
+                                '${_harvestData.programReceivedCount == 1 ? 'record' : 'records'} · Not counted in yield',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          formatKgTotal(_harvestData.programReceivedKg),
+                          style: GoogleFonts.poppins(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: AppConstants.buyerBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : null,
           ),
           const SizedBox(height: AppConstants.spacingSectionV),
           _buildYieldByCrop(l10n),
@@ -380,23 +446,121 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
   }
 
   Widget _buildYieldByCrop(AppLocalizations l10n) {
-    if (_harvestData.cropBreakdown.isEmpty) return const SizedBox.shrink();
-    final maxKg = _harvestData.cropBreakdown.first.totalKg;
-    final total = _harvestData.totalYieldKg;
+    return _buildCompactCropBreakdown(
+      title: l10n.reportsYieldByCrop,
+      crops: _harvestData.cropBreakdown,
+      totalKg: _harvestData.totalYieldKg,
+      showAll: _showAllYieldCrops,
+      onToggle: () => setState(() => _showAllYieldCrops = !_showAllYieldCrops),
+    );
+  }
+
+  Widget _buildCompactCropBreakdown({
+    required String title,
+    String? subtitle,
+    required List<CropStockBreakdown> crops,
+    required double totalKg,
+    required bool showAll,
+    required VoidCallback onToggle,
+  }) {
+    if (crops.isEmpty) return const SizedBox.shrink();
+    const limit = 5;
+    final visible = showAll || crops.length <= limit
+        ? crops
+        : crops.take(limit).toList();
+    final cs = Theme.of(context).colorScheme;
 
     return ReportSectionCard(
-      title: l10n.reportsYieldByCrop,
+      title: title,
       icon: Icons.grass_rounded,
+      subtitle: subtitle,
       child: Column(
-        children: _harvestData.cropBreakdown.map((c) {
-          final share = total > 0 ? c.totalKg / total * 100 : 0.0;
-          return ReportBarRow(
-            label: c.cropName,
-            valueText: formatKgTotal(c.totalKg),
-            fraction: maxKg > 0 ? c.totalKg / maxKg : 0,
-            caption: l10n.rptShareOfTotal(share.toStringAsFixed(0)),
-          );
-        }).toList(),
+        children: [
+          for (var i = 0; i < visible.length; i++) ...[
+            if (i > 0)
+              Divider(height: 14, color: cs.outline.withValues(alpha: 0.10)),
+            Row(
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: Text(
+                    '${i + 1}.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    visible[i].cropName,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  formatKgTotal(visible[i].totalKg),
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
+                  ),
+                ),
+                if (totalKg > 0) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppConstants.primaryGreen.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusFull,
+                      ),
+                    ),
+                    child: Text(
+                      '${(visible[i].totalKg / totalKg * 100).toStringAsFixed(0)}%',
+                      style: GoogleFonts.inter(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppConstants.primaryGreen,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          if (crops.length > limit) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onToggle,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  showAll ? 'Show less' : 'Show all (${crops.length})',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -710,24 +874,13 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
   }
 
   Widget _buildStockByCrop(AppLocalizations l10n) {
-    if (_inventoryData.cropBreakdown.isEmpty) return const SizedBox.shrink();
-    final maxKg = _inventoryData.cropBreakdown.first.totalKg;
-
-    return ReportSectionCard(
+    return _buildCompactCropBreakdown(
       title: l10n.reportsStockByCrop,
-      icon: Icons.grass_rounded,
       subtitle: l10n.rptStatusAvailable,
-      child: Column(
-        children: _inventoryData.cropBreakdown
-            .map(
-              (c) => ReportBarRow(
-                label: c.cropName,
-                valueText: formatKgTotal(c.totalKg),
-                fraction: maxKg > 0 ? c.totalKg / maxKg : 0,
-              ),
-            )
-            .toList(),
-      ),
+      crops: _inventoryData.cropBreakdown,
+      totalKg: _inventoryData.totalAvailableKg,
+      showAll: _showAllStockCrops,
+      onToggle: () => setState(() => _showAllStockCrops = !_showAllStockCrops),
     );
   }
 

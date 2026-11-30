@@ -118,6 +118,7 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final fgColor = useGradient ? Colors.white : cs.onPrimary;
     final button = DecoratedBox(
       decoration: BoxDecoration(
         gradient: useGradient && onPressed != null
@@ -140,7 +141,7 @@ class PrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.transparent,
           shadowColor: Colors.transparent,
-          foregroundColor: cs.onPrimary,
+          foregroundColor: fgColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.radiusMd),
           ),
@@ -157,7 +158,7 @@ class PrimaryButton extends StatelessWidget {
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(cs.onPrimary),
+                  valueColor: AlwaysStoppedAnimation<Color>(fgColor),
                 ),
               )
             : Row(
@@ -165,7 +166,7 @@ class PrimaryButton extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 18, color: cs.onPrimary),
+                    Icon(icon, size: 18, color: fgColor),
                     const SizedBox(width: 8),
                   ],
                   Flexible(
@@ -176,7 +177,7 @@ class PrimaryButton extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: cs.onPrimary,
+                        color: fgColor,
                       ),
                     ),
                   ),
@@ -218,6 +219,8 @@ class AppTextField extends StatefulWidget {
   final int maxLines;
   final List<TextInputFormatter>? inputFormatters;
   final FocusNode? focusNode;
+  final Widget? suffixIcon;
+  final String? errorText;
 
   const AppTextField({
     super.key,
@@ -236,6 +239,8 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.inputFormatters,
     this.focusNode,
+    this.suffixIcon,
+    this.errorText,
   });
 
   @override
@@ -265,6 +270,7 @@ class _AppTextFieldState extends State<AppTextField> {
       decoration: InputDecoration(
         labelText: widget.label,
         hintText: widget.hint,
+        errorText: widget.errorText,
         filled: widget.locked,
         fillColor: widget.locked
             ? context.adaptiveSurface(const Color(0xFFE6F6FF))
@@ -285,7 +291,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 ),
                 onPressed: () => setState(() => _obscureText = !_obscureText),
               )
-            : null,
+            : widget.suffixIcon,
       ),
     );
   }
@@ -584,10 +590,14 @@ class QuickActionButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: AppConstants.spacingMd),
           decoration: BoxDecoration(
-            color: AppConstants.primaryContainer.withValues(alpha: 0.10),
+            color: Theme.of(
+              context,
+            ).colorScheme.primaryContainer.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(AppConstants.radiusMd),
             border: Border.all(
-              color: AppConstants.primaryGreen.withValues(alpha: 0.15),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.20),
             ),
           ),
           child: Column(
@@ -651,7 +661,7 @@ class StatusStepper extends StatelessWidget {
             child: Container(
               height: 2,
               color: isDone
-                  ? AppConstants.primaryGreen
+                  ? Theme.of(context).colorScheme.primary
                   : Theme.of(
                       context,
                     ).colorScheme.outline.withValues(alpha: 0.20),
@@ -669,7 +679,7 @@ class StatusStepper extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isDone
-                    ? AppConstants.primaryGreen
+                    ? Theme.of(context).colorScheme.primary
                     : Theme.of(
                         context,
                       ).colorScheme.outline.withValues(alpha: 0.25),

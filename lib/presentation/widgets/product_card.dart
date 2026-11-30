@@ -30,7 +30,7 @@ class ProductCard extends StatelessWidget {
 
   /// `₱45.00/sack`.
   final String priceText;
-  final Color priceColor;
+  final Color? priceColor;
 
   /// `1 buyer` / `12 buyers`.
   final String buyersText;
@@ -64,7 +64,7 @@ class ProductCard extends StatelessWidget {
     required this.soldText,
     this.imageUrl,
     this.placeholderIcon = Icons.eco_rounded,
-    this.priceColor = AppConstants.primaryGreen,
+    this.priceColor,
     this.hintText,
     this.hintColor,
     this.marketTypeText,
@@ -92,7 +92,7 @@ class ProductCard extends StatelessWidget {
     final priceStyle = GoogleFonts.poppins(
       fontSize: 14,
       fontWeight: FontWeight.w800,
-      color: priceColor,
+      color: priceColor ?? Theme.of(context).colorScheme.primary,
     );
 
     return AnimatedPressable(
@@ -195,7 +195,11 @@ class ProductCard extends StatelessWidget {
   Widget _photo() {
     final placeholder = Container(
       color: AppConstants.limeGreen,
-      child: Icon(placeholderIcon, size: 32),
+      child: Icon(
+        placeholderIcon,
+        size: 32,
+        color: AppConstants.primaryGreen,
+      ),
     );
     final url = imageUrl;
     if (url == null || url.isEmpty) return placeholder;

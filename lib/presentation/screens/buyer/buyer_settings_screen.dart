@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../../data/services/app_settings_service.dart';
-import '../../../data/services/auth_service.dart';
 import '../../../routes/app_routes.dart';
-import '../../widgets/app_dialog.dart';
+import '../../widgets/buyer_top_bar.dart' show confirmBuyerSignOut;
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sub_page_top_bar.dart';
@@ -28,7 +26,24 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.instance.addListener(_onSettingsChanged);
     _loadPrefs();
+  }
+
+  @override
+  void dispose() {
+    AppSettingsService.instance.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    if (!mounted) return;
+    setState(() {
+      _prefs = SettingsPrefs(
+        themeMode: AppSettingsService.instance.themeMode,
+        localeCode: AppSettingsService.instance.locale.languageCode,
+      );
+    });
   }
 
   Future<void> _loadPrefs() async {
@@ -74,17 +89,7 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
     if (mounted) setState(() => _prefs = _prefs!.copyWith(localeCode: code));
   }
 
-  Future<void> _confirmLogout() async {
-    final confirmed = await AppDialog.show<bool>(
-      context: context,
-      child: const _LogoutConfirmDialog(),
-    );
-    if (confirmed == true) {
-      await AuthService.logout();
-      if (!mounted) return;
-      context.go(signedOutDestination());
-    }
-  }
+  Future<void> _confirmLogout() => confirmBuyerSignOut(context);
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +148,13 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
                       subtitle: l10n.editProfileSubtitle,
                       onTap: () => context.push(AppRoutes.buyerEditProfile),
                     ),
+                    const SettingsDivider(),
+                    SettingsRow(
+                      icon: Icons.location_on_outlined,
+                      iconColor: AppConstants.buyerBlue,
+                      title: l10n.buyerAddressesTitle,
+                      onTap: () => context.push(AppRoutes.myAddresses),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -194,7 +206,7 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
                     const SettingsDivider(),
                     SettingsRow(
                       icon: Icons.support_agent_rounded,
-                      iconColor: AppConstants.tertiaryContainer,
+                      iconColor: Theme.of(context).colorScheme.primary,
                       title: l10n.aboutCooperative,
                       onTap: () => context.push(AppRoutes.aboutCooperative),
                     ),
@@ -224,75 +236,6 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Private widgets — same visual language as farmer's Settings screen,
-// buyer-specific instance (Dart privacy is file-scoped, so this coexists
-// fine with the identically-named classes elsewhere). _SectionLabel,
-// _SettingsCard, _SettingsRow, and _Divider moved to shared_widgets.dart
-// (SectionLabel/SettingsCard/SettingsRow/SettingsDivider) and _AppBrandingBlock
-// moved to shared_widgets.dart (AppBrandingBlock) — no longer duplicated here.
-// _ConfirmDialog moved to shared_widgets.dart (ConfirmDialog) — no longer
-// duplicated here either.
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _LogoutConfirmDialog extends StatelessWidget {
-  const _LogoutConfirmDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 40),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: context.saganaColors.cardBackground,
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              AppLocalizations.of(context).enhLogOut,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              AppLocalizations.of(context).enhYouLlNeedToSignInAgainTo,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(AppLocalizations.of(context).cancel),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: PrimaryButton(
-                    label: AppLocalizations.of(context).logOut,
-                    height: 44,
-                    onPressed: () => Navigator.pop(context, true),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

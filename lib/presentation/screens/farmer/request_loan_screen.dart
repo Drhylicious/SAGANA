@@ -1,5 +1,6 @@
 import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -58,19 +59,14 @@ class _RequestLoanScreenState extends State<RequestLoanScreen> {
   String _search = '';
   String? _category;
 
-  /// One key per screen visit, so a retried send (a lost connection) returns the
-  /// request it already created instead of making a second one.
-  final String _submitKey = newClientId();
+  /// Rotated after every successful submission so retries on a dropped
+  /// connection stay idempotent while a second distinct request gets a new key.
+  String _submitKey = newClientId();
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _searchCtrl.addListener(() => setState(() => _search = _searchCtrl.text));
     _load();
   }
@@ -209,6 +205,7 @@ class _RequestLoanScreenState extends State<RequestLoanScreen> {
     AppToast.show(context, AppLocalizations.of(context).loanReqSent(sent));
     // The request is sent: start a clean selection (the stock has moved on) and
     // show the Farmer's requests, where the new one is waiting as Pending.
+    _submitKey = newClientId();
     setState(_quantities.clear);
     _load();
     await context.pushRoute<void>(AppRoutes.myLoanRequests);

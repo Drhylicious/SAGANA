@@ -430,11 +430,13 @@ Future<void> main() async {
       },
     );
 
-    testWidgets('no address saved says so', (tester) async {
+    testWidgets('shows farm information and omits documents, agreement, and address when none is saved', (tester) async {
       await runIgnoringFontErrors(() async {
         await _pump(tester, _profileView());
-        expect(find.text('Address Information'), findsOneWidget);
-        expect(find.text('No address saved yet.'), findsOneWidget);
+        expect(find.text('Farm Information'), findsWidgets);
+        expect(find.text('Uploaded Documents'), findsNothing);
+        expect(find.text('Membership Agreement'), findsNothing);
+        expect(find.text('Address Information'), findsNothing);
       });
     });
 
@@ -759,15 +761,14 @@ Future<void> main() async {
     );
 
     test(
-      'Profile reads the same records as before: user_information, farmer_profiles, default address',
+      'Profile reads the full farmer profile via FarmerProfileRepository and default address',
       () {
-        expect(screen, contains(".from('user_information')"));
-        expect(screen, contains(".from('farmer_profiles')"));
+        expect(screen, contains('FarmerProfileRepository().fetchProfile()'));
         expect(
           screen,
           contains('BuyerAddressRepository().fetchDefaultAddress()'),
         );
-        expect(screen, contains("AuthService.logout()"));
+        expect(screen, contains('AuthService.logout()'));
       },
     );
   });

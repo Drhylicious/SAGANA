@@ -148,6 +148,7 @@ class HiveService {
       'staff_permissions',
     ); // legacy key — cleared for old sessions
     await _userBox.delete('pending_acknowledgement');
+    await _userBox.delete('pending_welcome_congrats');
     await _userBox.delete('staff_access_levels');
     await _userBox.delete('password_reset_pending');
     // Per-user caches: cleared on logout. Unsynced queues are not touched here.
@@ -197,6 +198,10 @@ class HiveService {
 
   static String? getUserName() =>
       _userBox.get(AppConstants.hiveKeyUserName) as String?;
+
+  static Future<void> saveUserName(String fullName) async {
+    await _userBox.put(AppConstants.hiveKeyUserName, fullName);
+  }
 
   static bool isLoggedIn() =>
       _userBox.get(AppConstants.hiveKeyIsLoggedIn, defaultValue: false) as bool;
@@ -255,6 +260,13 @@ class HiveService {
 
   static bool getMustChangePassword() =>
       _userBox.get('must_change_password', defaultValue: false) as bool;
+
+  static Future<void> savePendingWelcomeCongratulations(bool value) async {
+    await _userBox.put('pending_welcome_congrats', value);
+  }
+
+  static bool getPendingWelcomeCongratulations() =>
+      _userBox.get('pending_welcome_congrats', defaultValue: false) as bool;
 
   // ─── Officer role ────────────────────────────────────────────────────────
   //

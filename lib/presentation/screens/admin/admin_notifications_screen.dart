@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/notification_navigation.dart';
 import '../../../data/models/notification_model.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../widgets/skeleton.dart';
@@ -64,13 +65,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       AppEventService.instance.notify();
     }
     if (!mounted) return;
-    if (notif.routeOnTap != null) {
-      if (notif.routeExtra != null) {
-        context.push(notif.routeOnTap!, extra: notif.routeExtra);
-      } else {
-        context.push(notif.routeOnTap!);
-      }
-    }
+    openNotification(context, notif, role: 'admin');
   }
 
   /// Applies the one menu action (Mark as Read / Mark as Unread) to the

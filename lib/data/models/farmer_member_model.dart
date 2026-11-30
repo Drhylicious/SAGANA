@@ -182,8 +182,6 @@ extension MemberStatusActions on MemberStatus {
         ];
       case MemberStatus.rejected:
         return const [
-          MemberListAction.sendNotification,
-          MemberListAction.resetPassword,
           MemberListAction.deleteApplicant,
         ];
       case MemberStatus.draft:

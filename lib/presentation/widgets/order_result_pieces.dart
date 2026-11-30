@@ -177,6 +177,16 @@ class OrderReferenceCard extends StatelessWidget {
                         width: 48,
                         height: 48,
                         fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 48,
+                          height: 48,
+                          color: AppConstants.limeGreen,
+                          child: const Icon(
+                            Icons.eco_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
                       )
                     : Container(
                         width: 48,

@@ -124,7 +124,7 @@ void main() {
   });
 
   group('address: the fixed area, with only street / building / house no. typed', () {
-    testWidgets('Region, Province, Municipality, Barangay and Postal Code are locked', (
+    testWidgets('Region, Province, Municipality, Barangay and Postal Code are summarized and locked', (
       tester,
     ) async {
       await runIgnoringFontErrors(() async {
@@ -139,16 +139,15 @@ void main() {
         expected.forEach((key, value) {
           final field = find.byKey(ValueKey('fixed-address-$key'));
           expect(field, findsOneWidget, reason: key);
-          final editable = tester.widget<TextField>(
-            find.descendant(of: field, matching: find.byType(TextField)),
-          );
-          expect(editable.readOnly, isTrue, reason: '$key is locked');
           expect(
-            tester.widget<EditableText>(
-              find.descendant(of: field, matching: find.byType(EditableText)),
-            ).controller.text,
-            value,
+            find.descendant(of: field, matching: find.text(value)),
+            findsOneWidget,
             reason: key,
+          );
+          expect(
+            find.descendant(of: field, matching: find.byType(TextField)),
+            findsNothing,
+            reason: '$key is summarized, not an input',
           );
         });
       });

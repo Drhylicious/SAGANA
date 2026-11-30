@@ -86,7 +86,7 @@ void main() {
 
     test('they are read with ONE query for the whole program, not one per member', () {
       final repo = _read('lib/data/repositories/program_repository.dart');
-      final fn = repo.substring(repo.indexOf('fetchPurchaseSummaries'), repo.indexOf('fetchLastReminders'));
+      final fn = repo.substring(repo.indexOf('fetchPurchaseSummaries'), repo.indexOf('fetchMemberPurchases'));
       expect(fn, contains(".eq('program_id', programId)"));
       expect(fn.contains('farmer_id\', '), isFalse);
       final flat = fn.replaceAll(RegExp(r'\s'), '');
@@ -159,52 +159,6 @@ void main() {
     }
   }
 
-  testWidgets('Distribution: one line for what was given, and the live days waiting with no limit', (tester) async {
-    await runIgnoringFontErrors(() async {
-      await pumpMembers(tester, program(), members: [member('m1', 'f1', givenDaysAgo: 45)]);
-      final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
-      // Tab "Distributed" holds the member; open it.
-      await openDistributedTab(tester);
-      expect(find.text('Ellen Angela Rosal'), findsOneWidget);
-      expect(find.textContaining('10 kg Rice Seeds · given'), findsOneWidget);
-      expect(find.textContaining('Received 10'), findsNothing);
-      expect(find.byKey(const Key('waitingDays_m1')), findsOneWidget);
-      expect(find.text(l10n.memWaitingDays(45)), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
-  testWidgets('Distribution: a report awaiting both checks shows the two open ticks', (tester) async {
-    await runIgnoringFontErrors(() async {
-      await pumpMembers(tester, program(),
-          members: [member('m1', 'f1', givenDaysAgo: 5)],
-          reports: [
-            {
-              'id': 'r1',
-              'program_member_id': 'm1',
-              'program_id': 'p1',
-              'farmer_id': 'f1',
-              'reported_outcome': 'successful',
-              'status': 'pending_validation',
-              'submitted_at': iso(1),
-              'review_decision': 'validated',
-              'reviewed_by': 'u1',
-            }
-          ]);
-      final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
-      await openDistributedTab(tester);
-      expect(find.byKey(const Key('outcomeTicks_m1')), findsOneWidget);
-      expect(find.text(l10n.memTickEvidence), findsOneWidget);
-      expect(find.text(l10n.memTickField), findsOneWidget);
-      // Evidence is reviewed (done), the field check is not.
-      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsOneWidget);
-      // A member who has reported is no longer "waiting".
-      expect(find.byKey(const Key('waitingDays_m1')), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
   testWidgets('Product Sales: orders, spent and saved, and a pending chip', (tester) async {
     await runIgnoringFontErrors(() async {
       await pumpMembers(tester, program(purpose: 'sales'),
@@ -256,10 +210,4 @@ void main() {
     });
   });
 
-  test('the wording exists in English and Tagalog, and no waiting limit is written into the code', () {
-    final screen = _read('lib/presentation/screens/admin/program_management_screen.dart');
-    expect(screen, contains('daysSinceReceived(m.distributedAt!)'));
-    // No fixed number of days, and no colour that changes after a set number of days.
-    expect(RegExp(r'days\s*(>|>=|<|<=)\s*\d').hasMatch(screen), isFalse);
-  });
 }

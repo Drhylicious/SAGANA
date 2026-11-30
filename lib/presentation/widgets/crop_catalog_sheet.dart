@@ -159,7 +159,14 @@ class _CropCatalogModalState extends State<_CropCatalogModal> {
 
   Future<void> _submitRequest() async {
     final name = _nameController.text.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).enhPleaseEnterCropName),
+        ),
+      );
+      return;
+    }
     if (_category == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -302,7 +309,15 @@ class _CropCatalogModalState extends State<_CropCatalogModal> {
                       shape: BoxShape.circle,
                     ),
                     child: (imageUrl != null && imageUrl.isNotEmpty)
-                        ? Image.network(imageUrl, fit: BoxFit.cover)
+                        ? Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              Icons.eco_rounded,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 20,
+                            ),
+                          )
                         : Icon(
                             Icons.eco_rounded,
                             color: Theme.of(context).colorScheme.primary,

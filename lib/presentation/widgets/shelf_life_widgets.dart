@@ -5,11 +5,15 @@ import 'package:intl/intl.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/utils/db_error_utils.dart';
+import '../../core/utils/navigation_utils.dart';
 import '../../core/utils/quantity_utils.dart';
+import '../../routes/app_routes.dart';
 import '../../data/models/inventory_batch_model.dart';
 import '../../data/models/marketplace_listing_model.dart';
 import '../../data/models/shelf_life_model.dart';
+import '../../data/repositories/cooperative_offer_repository.dart';
 import '../../data/repositories/listing_repository.dart';
+import '../../data/repositories/market_linking_repository.dart';
 import '../../data/repositories/shelf_life_repository.dart';
 import 'app_toast.dart';
 import 'management_modal.dart';
@@ -298,6 +302,8 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
   // Farmer may set the price to go with it.
   MarketplaceListingModel? _affectedListing;
   ListingPriceRule? _priceRule;
+  bool _hasActiveMarketLinking = false;
+  String? _pendingCoopOfferId;
 
   InventoryBatchModel get batch => widget.batch;
 
@@ -316,7 +322,14 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
   }
 
   Future<void> _loadListing() async {
-    final listings = await ListingRepository().fetchListings();
+    final results = await Future.wait([
+      ListingRepository().fetchListings(),
+      MarketLinkingRepository().fetchMyActiveSubmissionBatchIds(),
+      CooperativeOfferRepository().fetchNegotiatingOfferIdForBatch(batch.id),
+    ]);
+    final listings = results[0] as List<MarketplaceListingModel>;
+    final activeMlIds = results[1] as Set<String>;
+    final pendingOfferId = results[2] as String?;
     MarketplaceListingModel? affected;
     for (final l in listings) {
       if (l.inventoryBatchId == batch.id &&
@@ -337,6 +350,8 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
     setState(() {
       _affectedListing = affected;
       _priceRule = rule;
+      _hasActiveMarketLinking = activeMlIds.contains(batch.id);
+      _pendingCoopOfferId = pendingOfferId;
       _loading = false;
     });
   }
@@ -433,7 +448,12 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
             primaryLabel: _saving ? l10n.saving : l10n.shelfRottenAction,
             isLoading: _saving,
             isDestructive: true,
-            onPrimary: _reportRotten,
+            onPrimary:
+                (_loading ||
+                    _hasActiveMarketLinking ||
+                    _pendingCoopOfferId != null)
+                ? null
+                : _reportRotten,
           ),
         );
     }
@@ -627,6 +647,63 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
 
   Widget _rottenBody(AppLocalizations l10n) {
     final cs = Theme.of(context).colorScheme;
+    if (_hasActiveMarketLinking) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ShelfLifeNote(
+            text:
+                'This batch has an active DA-AMAD Market Linking request. Submit a cancellation request to staff and wait for approval before recording it as Rotten/Lost.',
+            color: AppConstants.warningAmber,
+            icon: Icons.info_outline_rounded,
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                context
+                    .pushRoute(AppRoutes.myMarketLinking)
+                    .then((_) => _loadListing());
+              },
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('Go to DA-AMAD Market Linking'),
+            ),
+          ),
+        ],
+      );
+    }
+    if (_pendingCoopOfferId != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ShelfLifeNote(
+            text:
+                'This batch has an active Offer to Cooperative (Needs Response or Waiting for Farmer). Decline the offer with a reason first before recording it as Rotten/Lost.',
+            color: AppConstants.warningAmber,
+            icon: Icons.info_outline_rounded,
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                context
+                    .pushRoute(
+                      AppRoutes.farmerCoopOfferDetail,
+                      extra: _pendingCoopOfferId,
+                    )
+                    .then((_) => _loadListing());
+              },
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('View & Decline Offer'),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

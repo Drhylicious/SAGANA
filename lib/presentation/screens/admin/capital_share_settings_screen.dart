@@ -23,8 +23,8 @@ import '../../widgets/view_only_banner.dart';
 ///  - Cooperative Purchase: of what an enrolled member pays for a completed order;
 ///  - Offer to Cooperative: of the sale value of a successful, completed offer.
 /// Monthly Contribution has no percentage and is shown only so the three are
-/// together. The Manager edits; an Officer with Manage on Loans edits too; with
-/// View Only the fields are read-only (the database refuses the write anyway).
+/// together. Only the Manager edits; Officers (Manage or View-Only) can only
+/// view (the database refuses writes from non-Managers as well).
 class CapitalShareSettingsScreen extends StatefulWidget {
   const CapitalShareSettingsScreen({super.key});
 
@@ -83,8 +83,10 @@ class _CapitalShareSettingsScreenState
     }
   }
 
-  double? get _purchase => CapitalShareRatesRepository.parsePercent(_purchaseCtrl.text);
-  double? get _offer => CapitalShareRatesRepository.parsePercent(_offerCtrl.text);
+  double? get _purchase =>
+      CapitalShareRatesRepository.parsePercent(_purchaseCtrl.text);
+  double? get _offer =>
+      CapitalShareRatesRepository.parsePercent(_offerCtrl.text);
 
   bool get _valid => _purchase != null && _offer != null;
 
@@ -95,6 +97,7 @@ class _CapitalShareSettingsScreenState
   }
 
   Future<void> _save() async {
+    if (!StaffPermissions.instance.isManager) return;
     final l10n = AppLocalizations.of(context);
     if (!_valid || _saving) return;
     setState(() => _saving = true);
@@ -157,9 +160,13 @@ class _CapitalShareSettingsScreenState
                   key: fieldKey,
                   controller: controller,
                   enabled: enabled,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'^\d{0,3}\.?\d{0,2}')),
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'^\d{0,3}\.?\d{0,2}'),
+                    ),
                   ],
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
@@ -200,7 +207,6 @@ class _CapitalShareSettingsScreenState
             title: l10n.capSettingsTitle,
             onBack: () => context.pop(),
           ),
-          const ViewOnlyBanner(module: StaffModule.reports),
           Expanded(
             child: _loading
                 ? const Padding(
@@ -214,26 +220,49 @@ class _CapitalShareSettingsScreenState
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(l10n.capSettingsLoadError, textAlign: TextAlign.center),
+                          Text(
+                            l10n.capSettingsLoadError,
+                            textAlign: TextAlign.center,
+                          ),
                           const SizedBox(height: 12),
-                          OutlinedButton(onPressed: _load, child: Text(l10n.retry)),
+                          OutlinedButton(
+                            onPressed: _load,
+                            child: Text(l10n.retry),
+                          ),
                         ],
                       ),
                     ),
                   )
                 : StaffAccessBuilder(
                     builder: (context, access) {
-                      final canEdit = access.canManage(StaffModule.reports);
+                      final canEdit = access.isManager;
                       return ListView(
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                         children: [
+                          if (!canEdit)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                l10n.cdViewOnly,
+                                key: const Key('capViewOnly'),
+                                style: GoogleFonts.inter(
+                                  fontSize: 12.5,
+                                  fontStyle: FontStyle.italic,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
                           // The formula, so the three are read together.
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: AppConstants.primaryGreen.withValues(alpha: 0.07),
-                              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+                              color: AppConstants.primaryGreen.withValues(
+                                alpha: 0.07,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                AppConstants.radiusLg,
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,8 +297,12 @@ class _CapitalShareSettingsScreenState
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: AppConstants.amber.withValues(alpha: 0.13),
-                                    borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                                    color: AppConstants.amber.withValues(
+                                      alpha: 0.13,
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      AppConstants.radiusMd,
+                                    ),
                                   ),
                                   child: const Icon(
                                     Icons.calendar_month_rounded,
@@ -332,7 +365,9 @@ class _CapitalShareSettingsScreenState
                               key: const Key('saveRates'),
                               label: l10n.capSettingsSave,
                               isLoading: _saving,
-                              onPressed: (_changed && online && !_saving) ? _save : null,
+                              onPressed: (_changed && online && !_saving)
+                                  ? _save
+                                  : null,
                             ),
                           ],
                         ],

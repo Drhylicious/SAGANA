@@ -486,24 +486,30 @@ class AnalyticsRepository {
     final ordersList = await _safeFetch(
       'fetchRecentTransactions/orders',
       () async {
-        var ordersQuery = _client
-            .from('orders')
-            .select(
-              'id, order_number, quantity_kg, unit, total_price, created_at, '
-              'marketplace_listings(crop_name)',
-            )
-            .eq('farmer_id', _userId)
-            .eq('status', 'completed');
-        if (startDate != null) {
-          ordersQuery = ordersQuery.gte('created_at', _instant(startDate));
-        }
         final rows = await OfflineCache.load(
           screen: recentTransactionsCacheScreen(
             limit: limit,
             startDate: startDate,
           ),
-          fetch: () =>
-              ordersQuery.order('created_at', ascending: false).limit(limit),
+          fetch: () => CompletedOrderDates.withFallback((withReceivedAt) {
+            var ordersQuery = _client
+                .from('orders')
+                .select(
+                  withReceivedAt
+                      ? 'id, order_number, quantity_kg, unit, total_price, created_at, received_at, marketplace_listings(crop_name)'
+                      : 'id, order_number, quantity_kg, unit, total_price, created_at, marketplace_listings(crop_name)',
+                )
+                .eq('farmer_id', _userId)
+                .eq('status', 'completed');
+            if (startDate != null) {
+              ordersQuery = withReceivedAt
+                  ? ordersQuery.or(CompletedOrderDates.window(startDate, null)!)
+                  : ordersQuery.gte('created_at', _instant(startDate));
+            }
+            return ordersQuery
+                .order(withReceivedAt ? 'received_at' : 'created_at', ascending: false)
+                .limit(limit);
+          }),
         );
         return rows.map((row) {
           final id = row['id'] as String;
@@ -515,7 +521,7 @@ class AnalyticsRepository {
             quantityKg: (row['quantity_kg'] as num).toDouble(),
             unit: unitOrDefault(row['unit'] as String?),
             totalAmount: (row['total_price'] as num).toDouble(),
-            date: DateTime.parse(row['created_at'] as String),
+            date: CompletedOrderDates.of(row),
             reference: orderReferenceOf(id, row['order_number'] as String?),
             source: TransactionSource.marketplace,
           );
@@ -659,6 +665,7 @@ class AnalyticsRepository {
       // farmer_crops two-hop harvest_records/inventory_batches need. Same
       // embed FarmerMarketRatesRepository.fetchMarketRates() already uses
       // for Market Rates' own crop thumbnails.
+      final nowUtc = DateTime.now().toUtc().toIso8601String();
       final rows = await OfflineCache.load(
         screen: 'analytics_price_cards',
         fetch: () => _client
@@ -666,6 +673,7 @@ class AnalyticsRepository {
             .select(
               'crop_name, price_type, price, previous_price, recorded_at, crop_master(image_url)',
             )
+            .lte('recorded_at', nowUtc)
             .order('recorded_at', ascending: false),
       );
 
@@ -718,6 +726,7 @@ class AnalyticsRepository {
     DateTime? startDate,
   }) async {
     return _safeFetch('fetchPriceHistory', () async {
+      final nowUtc = DateTime.now().toUtc().toIso8601String();
       var query = _client
           .from('price_records')
           .select('price, recorded_at')
@@ -730,7 +739,8 @@ class AnalyticsRepository {
                 .replaceAll('%', r'\%')
                 .replaceAll('_', r'\_'),
           )
-          .eq('price_type', priceType);
+          .eq('price_type', priceType)
+          .lte('recorded_at', nowUtc);
 
       if (startDate != null) {
         query = query.gte('recorded_at', _instant(startDate));

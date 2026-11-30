@@ -43,6 +43,8 @@ List<Widget> expensesViewChildren(
   required List<ExpenseModel> expenses,
   required List<CategoryBreakdown> breakdown,
   required bool isLoading,
+  void Function(ExpenseModel)? onEdit,
+  void Function(ExpenseModel)? onDelete,
 }) {
   final l10n = AppLocalizations.of(context);
   // The period total is the sum of every non-subsidy category's total: the same
@@ -74,10 +76,6 @@ List<Widget> expensesViewChildren(
       onChanged: onPeriodChanged,
     ),
     const SizedBox(height: 18),
-    if (!isLoading && breakdown.isNotEmpty) ...[
-      _CategoryBreakdownCard(breakdown: breakdown, total: total),
-      const SizedBox(height: 14),
-    ],
     // Only when this period really has subsidized entries, with the real count.
     if (!isLoading && subsidyCount > 0) ...[
       _SubsidyNote(count: subsidyCount),
@@ -85,7 +83,6 @@ List<Widget> expensesViewChildren(
     ],
     _SectionHeader(
       title: l10n.expnListTitle,
-      trailing: isLoading ? null : l10n.expnEntryCount(expenses.length),
     ),
     const SizedBox(height: 10),
     if (isLoading)
@@ -106,7 +103,11 @@ List<Widget> expensesViewChildren(
             expense: e,
             onTap: () => showManagementModal<void>(
               context: context,
-              builder: (_) => _ExpenseDetailSheet(expense: e),
+              builder: (_) => _ExpenseDetailSheet(
+                expense: e,
+                onEdit: onEdit,
+                onDelete: onDelete,
+              ),
             ),
           ),
         ),
@@ -337,174 +338,17 @@ class _PeriodChips extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   final String title;
-  final String? trailing;
-  const _SectionHeader({required this.title, this.trailing});
+  const _SectionHeader({required this.title});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-        ),
-        if (trailing != null)
-          Text(
-            trailing!,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Category breakdown — each category with its icon, amount and share.
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _CategoryBreakdownCard extends StatelessWidget {
-  final List<CategoryBreakdown> breakdown;
-  final double total;
-  const _CategoryBreakdownCard({required this.breakdown, required this.total});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final money = NumberFormat('#,##0.00');
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.saganaColors.cardBackground,
-        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-        border: Border.all(
-          color: Theme.of(
-            context,
-          ).colorScheme.outlineVariant.withValues(alpha: 0.45),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF455A64).withValues(alpha: 0.05),
-            blurRadius: 12,
-          ),
-        ],
+    return Text(
+      title,
+      style: GoogleFonts.poppins(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.expnByCategory,
-            style: GoogleFonts.poppins(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 14),
-          for (var i = 0; i < breakdown.length; i++) ...[
-            if (i > 0) const SizedBox(height: 14),
-            _BreakdownRow(
-              item: breakdown[i],
-              share: total > 0 ? breakdown[i].total / total : 0,
-              money: money,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BreakdownRow extends StatelessWidget {
-  final CategoryBreakdown item;
-  final double share;
-  final NumberFormat money;
-  const _BreakdownRow({
-    required this.item,
-    required this.share,
-    required this.money,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final subsidyOnly = item.hasSubsidy && item.total == 0;
-    final color = subsidyOnly
-        ? AppConstants.successGreen
-        : categoryColor(item.category);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        _CategoryTile(category: item.category, size: 38),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      localizeBuiltinLabel(
-                        AppLocalizations.of(context),
-                        item.category,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '₱${money.format(item.total)}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: subsidyOnly ? 1.0 : item.percentOfMax,
-                  minHeight: 6,
-                  backgroundColor: color.withValues(alpha: 0.14),
-                  valueColor: AlwaysStoppedAnimation(color),
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subsidyOnly
-                    ? l10n.expnSubsidyTag
-                    : l10n.expnSharePercent((share * 100).round()),
-                style: GoogleFonts.inter(
-                  fontSize: 10.5,
-                  fontWeight: subsidyOnly ? FontWeight.w700 : FontWeight.w500,
-                  color: subsidyOnly
-                      ? AppConstants.successGreen
-                      : Theme.of(context).colorScheme.outline,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -737,7 +581,13 @@ class _Pill extends StatelessWidget {
 
 class _ExpenseDetailSheet extends StatelessWidget {
   final ExpenseModel expense;
-  const _ExpenseDetailSheet({required this.expense});
+  final void Function(ExpenseModel)? onEdit;
+  final void Function(ExpenseModel)? onDelete;
+  const _ExpenseDetailSheet({
+    required this.expense,
+    this.onEdit,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -832,16 +682,56 @@ class _ExpenseDetailSheet extends StatelessWidget {
           ],
         ],
       ),
-      footer: SizedBox(
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: () => Navigator.of(context).pop(),
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size.fromHeight(46),
-          ),
-          child: Text(l10n.close),
-        ),
-      ),
+      footer: (!expense.id.startsWith('offline_') &&
+              (onEdit != null || onDelete != null))
+          ? Row(
+              children: [
+                if (onDelete != null) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onDelete!(expense);
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: Text(l10n.commonDelete),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppConstants.errorRed,
+                        side: BorderSide(
+                          color: AppConstants.errorRed.withValues(alpha: 0.4),
+                        ),
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                if (onEdit != null)
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onEdit!(expense);
+                      },
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: Text(l10n.commonEdit),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          : SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                ),
+                child: Text(l10n.close),
+              ),
+            ),
     );
   }
 }

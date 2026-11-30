@@ -14,9 +14,6 @@ import '../../../core/utils/db_error_utils.dart';
 import '../../../core/utils/quantity_utils.dart';
 import '../../../data/models/loan_request_model.dart';
 import '../../../data/repositories/admin_loan_repository.dart';
-import '../../../data/models/program_assistance_model.dart';
-import '../../../data/repositories/program_assistance_repository.dart';
-import '../../widgets/assistance_request_card.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/table_change_watcher.dart';
 import '../../widgets/app_toast.dart';
@@ -55,9 +52,6 @@ class _LoanRequestsScreenState extends State<LoanRequestsScreen> {
   bool _loading = true;
   bool _failed = false;
   bool _isOnline = true;
-  // Failed-program assistance requests, listed with the loan requests. They
-  // are NOT loans: their own records, their own review function, no repayment.
-  List<AssistanceRequest> _assistance = [];
 
   @override
   void initState() {
@@ -69,7 +63,7 @@ class _LoanRequestsScreenState extends State<LoanRequestsScreen> {
     _load();
     // A request arriving or being decided elsewhere appears without a refresh.
     _watcher = TableChangeWatcher(
-      tables: const ['loan_requests', 'program_assistance_requests'],
+      tables: const ['loan_requests'],
       onChange: () {
         if (mounted) _load(silent: true);
       },
@@ -92,16 +86,9 @@ class _LoanRequestsScreenState extends State<LoanRequestsScreen> {
     }
     try {
       final rows = await _repo.fetchLoanRequests();
-      // Assistance is read separately: if it cannot be read, the loan requests
-      // are still shown.
-      List<AssistanceRequest> assistance = _assistance;
-      try {
-        assistance = await ProgramAssistanceRepository().fetchAll();
-      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _all = rows;
-        _assistance = assistance;
         _loading = false;
         _failed = false;
       });
@@ -138,59 +125,18 @@ class _LoanRequestsScreenState extends State<LoanRequestsScreen> {
     }).toList();
   }
 
-  /// Assistance requests that match the search box (Farmer, program, request
-  /// or reference number, items). Withdrawn ones are not listed, as with loans.
-  List<AssistanceRequest> get _searchedAssistance {
-    final q = _search.trim().toLowerCase();
-    return _assistance.where((r) {
-      if (r.status == 'cancelled') return false;
-      if (q.isEmpty) return true;
-      final haystack = [
-        r.farmerName,
-        r.programName,
-        r.requestNumber,
-        r.assistanceReference,
-        r.reviewedByName,
-        for (final i in r.items) i.itemName,
-      ].whereType<String>().join(' ').toLowerCase();
-      return q
-          .split(RegExp(r'\s+'))
-          .where((w) => w.isNotEmpty)
-          .every(haystack.contains);
-    }).toList();
-  }
-
-  // An assistance request's status in this screen's terms ("rejected" is the
-  // same decision as a loan request's "disapproved").
-  static String _assistStatus(AssistanceRequest r) =>
-      r.status == 'rejected' ? 'disapproved' : r.status;
-
-  /// Loan requests and assistance requests in one list, newest first.
-  List<({LoanRequestModel? loan, AssistanceRequest? assistance})>
-  get _visible {
-    final rows =
-        <({
-          LoanRequestModel? loan,
-          AssistanceRequest? assistance,
-          DateTime at,
-        })>[
-          for (final r in _searched)
-            if (_statusFilter == null || r.status == _statusFilter)
-              (loan: r, assistance: null, at: r.requestedAt),
-          for (final a in _searchedAssistance)
-            if (_statusFilter == null || _assistStatus(a) == _statusFilter)
-              (loan: null, assistance: a, at: a.createdAt),
-        ]..sort((a, b) => b.at.compareTo(a.at));
-    return [for (final r in rows) (loan: r.loan, assistance: r.assistance)];
+  /// Loan requests matching the current filter, newest first.
+  List<LoanRequestModel> get _visible {
+    return [
+      for (final r in _searched)
+        if (_statusFilter == null || r.status == _statusFilter) r,
+    ]..sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
   }
 
   /// The number on a chip: how many of the searched requests it would show, so the
   /// counts always match the list.
   int _count(String? status) =>
-      _searched.where((r) => status == null || r.status == status).length +
-      _searchedAssistance
-          .where((a) => status == null || _assistStatus(a) == status)
-          .length;
+      _searched.where((r) => status == null || r.status == status).length;
 
   Future<void> _approve(LoanRequestModel request) async {
     if (!requireManage(context, StaffModule.loans)) return;
@@ -328,16 +274,7 @@ class _LoanRequestsScreenState extends State<LoanRequestsScreen> {
                       itemCount: visible.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (_, i) {
-                        final loan = visible[i].loan;
-                        if (loan == null) {
-                          // From Program Management (failed outcome): not a loan.
-                          return AssistanceRequestCard(
-                            key: ValueKey(visible[i].assistance!.id),
-                            request: visible[i].assistance!,
-                            canDecide: _isOnline,
-                            onChanged: () => _load(silent: true),
-                          );
-                        }
+                        final loan = visible[i];
                         return _RequestCard(
                           request: loan,
                           canDecide: _isOnline,

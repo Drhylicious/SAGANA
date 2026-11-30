@@ -1,5 +1,6 @@
 import '../../../core/theme/sagana_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
@@ -67,12 +68,7 @@ class _ListingSuccessScreenState extends State<ListingSuccessScreen>
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
 
     // Read via the constructor — GoRouter's extra is delivered here, not
     // through ModalRoute.settings.arguments (that mechanism requires raw

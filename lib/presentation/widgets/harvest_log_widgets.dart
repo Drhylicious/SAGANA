@@ -280,43 +280,103 @@ class HarvestLogEntry extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  harvest.variety != null && harvest.variety!.isNotEmpty
-                      ? '${harvest.cropName} (${harvest.variety})'
-                      : harvest.cropName,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurface,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        harvest.variety != null && harvest.variety!.isNotEmpty
+                            ? '${harvest.cropName} (${harvest.variety})'
+                            : harvest.cropName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            (harvest.isSynced
+                                    ? AppConstants.successGreen
+                                    : AppConstants.warningAmber)
+                                .withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.radiusFull,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            harvest.isSynced
+                                ? Icons.check_circle_rounded
+                                : Icons.sync_rounded,
+                            size: 11,
+                            color: harvest.isSynced
+                                ? AppConstants.successGreen
+                                : AppConstants.warningAmber,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            harvest.isSynced
+                                ? l10n.reportsSynced
+                                : l10n.adminDashKpiPending,
+                            style: GoogleFonts.inter(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: harvest.isSynced
+                                  ? AppConstants.successGreen
+                                  : AppConstants.warningAmber,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      formatQuantityUnit(harvest.quantityKg, harvest.unit),
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        DateFormat('MMM d, h:mm a').format(harvest.harvestDate),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          color: cs.outline,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 3),
-                // The quantity is the first thing a farmer looks for in a log
-                // row, so it leads, in the brand colour, with its own unit.
-                Text(
-                  formatQuantityUnit(harvest.quantityKg, harvest.unit),
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                // The batch number is long (#BATCH-POTATO-261025-A0001), so it
-                // gets its own line and shortens with an ellipsis instead of
-                // pushing the status badge off the row.
                 Text(
                   harvest.displayBatch,
                   maxLines: 1,
                   style: GoogleFonts.inter(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     color: cs.onSurfaceVariant,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                // What was reported as rotten from this harvest (a loss).
                 if (harvest.spoiledKg > 0) ...[
                   const SizedBox(height: 6),
                   Container(
@@ -350,7 +410,7 @@ class HarvestLogEntry extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
-                              fontSize: 10,
+                              fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               color: cs.onSurfaceVariant,
                             ),
@@ -363,55 +423,6 @@ class HarvestLogEntry extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Flexible(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color:
-                      (harvest.isSynced
-                              ? AppConstants.successGreen
-                              : AppConstants.warningAmber)
-                          .withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      harvest.isSynced
-                          ? Icons.check_circle_rounded
-                          : Icons.sync_rounded,
-                      size: 11,
-                      color: harvest.isSynced
-                          ? AppConstants.successGreen
-                          : AppConstants.warningAmber,
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(child: Text(
-                      harvest.isSynced
-                          ? l10n.reportsSynced
-                          : l10n.adminDashKpiPending,
-                      style: GoogleFonts.inter(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: harvest.isSynced
-                            ? AppConstants.successGreen
-                            : AppConstants.warningAmber,
-                      ),
-                    )),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                DateFormat('MMM d, h:mm a').format(harvest.harvestDate),
-                style: GoogleFonts.inter(fontSize: 10, color: cs.outline),
-              ),
-            ],
-          )),
         ],
       ),
     );

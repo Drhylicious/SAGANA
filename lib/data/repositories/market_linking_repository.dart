@@ -730,7 +730,9 @@ class MarketLinkingRepository {
     AdminActivityRepository().log(
       module: 'market_linking',
       actionType: 'buyer_found',
-      message: const AdminLogMessage('adminLogMarketLinkingStatus', {'status': 'buyer_found'}),
+      message: const AdminLogMessage('adminLogMarketLinkingStatus', {
+        'status': 'Buyer Found',
+      }),
       referenceId: programId,
     );
   }
@@ -803,7 +805,7 @@ class MarketLinkingRepository {
       module: 'market_linking',
       actionType: approve ? 'cancellation_approved' : 'cancellation_declined',
       message: AdminLogMessage('adminLogMarketLinkingStatus', {
-        'status': approve ? 'cancellation approved' : 'cancellation declined',
+        'status': approve ? 'Cancellation Approved' : 'Cancellation Declined',
       }),
       referenceId: programId,
     );

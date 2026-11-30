@@ -91,7 +91,7 @@ void main() {
     // Optional parts are never flagged.
     expect(find.text('Enter one letter only'), findsNothing);
     // Still on step 1.
-    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
   });
 
   testWidgets('Farmer: a complete name clears the name errors and previews the full name', (
@@ -140,9 +140,9 @@ void main() {
     expect(find.text('Full Name *'), findsNothing);
   });
 
-  testWidgets('Farmer registration is a three-step wizard', (tester) async {
+  testWidgets('Farmer registration is a five-step wizard', (tester) async {
     await _pumpScreen(tester);
-    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
     expect(find.text('Personal Information'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
   });

@@ -464,11 +464,7 @@ class MemberResidentialAddressCard extends StatelessWidget {
                   _AddressBlock(
                     address: addresses[i],
                     index: i,
-                    // The label ("Home") only tells addresses apart, so it is
-                    // shown when there is more than one, or one is the default.
-                    showLabel:
-                        !compact &&
-                        (addresses.length > 1 || addresses[i].isDefault),
+                    showLabel: !compact && addresses[i].label.trim().isNotEmpty,
                     showMap: !compact,
                   ),
                 ],
@@ -496,65 +492,52 @@ class _AddressBlock extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final a = address;
     final hasPin = a.latitude != null && a.longitude != null;
-    final notes = a.notes?.trim() ?? '';
+    final divider = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Divider(
+        height: 1,
+        color: cs.outline.withValues(alpha: 0.15),
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (showLabel) ...[
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  a.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurface,
-                  ),
-                ),
-              ),
-              if (a.isDefault) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppConstants.successGreen.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                  ),
-                  child: Text(
-                    l10n.buyerAddressesDefaultBadge,
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: AppConstants.successGreen,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-        ],
         _CompleteAddress(
           address: a.addressLine,
           textKey: ValueKey('member-residential-address-$index'),
         ),
-        if (notes.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          MemberInfoRow(label: l10n.buyerAddressNotesField, value: notes),
+        if (showMap) ...[
+          divider,
+          if (hasPin)
+            _PinnedMap(
+              pin: LatLng(a.latitude!, a.longitude!),
+              mapKey: ValueKey('member-residential-map-$index'),
+            )
+          else
+            _MutedText(l10n.memberProfileNoMapPin),
         ],
-        if (showMap) const SizedBox(height: 12),
-        if (!showMap)
-          const SizedBox.shrink()
-        else if (hasPin)
-          _PinnedMap(
-            pin: LatLng(a.latitude!, a.longitude!),
-            mapKey: ValueKey('member-residential-map-$index'),
-          )
-        else
-          _MutedText(l10n.memberProfileNoMapPin),
+        if (showLabel) ...[
+          divider,
+          Text(
+            l10n.memberProfileAddressLabel,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            a.label,
+            style: GoogleFonts.poppins(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurface,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -578,15 +561,17 @@ class MemberFarmSection extends StatelessWidget {
       ),
     );
     return AddressSectionCard(
-      title: l10n.memberProfileFarmDetailsTitle,
+      title: l10n.appStepFarmInfo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _FarmAddressPart(profile: profile),
           divider,
+          _FarmLocationPart(profile: profile),
+          divider,
           _FarmInfoPart(profile: profile),
           divider,
-          _FarmLocationPart(profile: profile),
+          _PrimaryCropsPart(profile: profile),
         ],
       ),
     );
@@ -673,7 +658,6 @@ class _FarmInfoPart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final cs = Theme.of(context).colorScheme;
     final p = profile;
     final soil = p.soilType?.trim() ?? '';
     final water = p.waterSource?.trim() ?? '';
@@ -682,7 +666,7 @@ class _FarmInfoPart extends StatelessWidget {
       children: [
         _PartHeading(
           icon: Icons.info_outline_rounded,
-          title: l10n.memberProfileFarmInfoTitle,
+          title: l10n.memberProfileFarmDetailsTitle,
         ),
         MemberInfoRow(label: l10n.memberProfileFarmName, value: p.farmName),
         MemberInfoRow(
@@ -713,12 +697,27 @@ class _FarmInfoPart extends StatelessWidget {
             label: l10n.memberProfileWaterSource,
             value: _codeLabel(water),
           ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.memberProfileCropsTitle,
-          style: GoogleFonts.inter(fontSize: 12, color: cs.onSurfaceVariant),
+      ],
+    );
+  }
+}
+
+class _PrimaryCropsPart extends StatelessWidget {
+  final FarmerProfileModel profile;
+  const _PrimaryCropsPart({required this.profile});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final p = profile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _PartHeading(
+          icon: Icons.eco_outlined,
+          title: l10n.memberProfileCropsTitle,
         ),
-        const SizedBox(height: 8),
         if (p.primaryCrops.isEmpty)
           _MutedText(l10n.farmerDetailsNoCropsYet)
         else

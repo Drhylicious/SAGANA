@@ -1,6 +1,7 @@
 import '../../../core/utils/quantity_utils.dart';
 import 'package:flutter/material.dart';
 import '../../../data/services/hive_service.dart';
+import '../../widgets/congratulations_approval_dialog.dart';
 import '../../../data/services/app_settings_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,9 @@ import '../../../data/repositories/admin_reports_repository.dart';
 import '../../../data/repositories/admin_dashboard_repository.dart';
 import '../../../data/repositories/admin_activity_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
+import '../../../data/services/admin_profile_state_service.dart';
+import '../../../data/services/app_event_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/admin_top_bar.dart';
@@ -52,13 +56,45 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   final Set<_DashSection> _ready = {};
 
   DateTime _calendarMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  TableChangeWatcher? _dashWatcher;
 
   @override
   void initState() {
     super.initState();
     _loadedLocale = AppSettingsService.instance.locale.languageCode;
     AppSettingsService.instance.addListener(_onSettingsChanged);
+    AdminProfileStateService.instance.addListener(_onProfileStateChanged);
+    AppEventService.instance.addListener(_onAppEvent);
     _loadAll();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowWelcomeCongratulations(context, role: 'officer');
+    });
+    _dashWatcher = TableChangeWatcher(
+      tables: const [
+        'orders',
+        'marketplace_listings',
+        'loan_requests',
+        'farmer_loans',
+        'crop_requests',
+        'user_roles',
+      ],
+      onChange: () {
+        if (mounted) _loadAll();
+      },
+    )..start();
+  }
+
+  void _onAppEvent() {
+    if (mounted) _loadAll();
+  }
+
+  void _onProfileStateChanged() {
+    final fullName = AdminProfileStateService.instance.fullName?.trim();
+    if (fullName == null || fullName.isEmpty || !mounted) return;
+    final firstName = fullName.split(RegExp(r'\s+')).first;
+    if (firstName != _adminName) {
+      setState(() => _adminName = firstName);
+    }
   }
 
   // Several dashboard sentences (Priorities, Cooperative Performance...) are written when the
@@ -74,6 +110,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   @override
   void dispose() {
+    _dashWatcher?.dispose();
+    AppEventService.instance.removeListener(_onAppEvent);
+    AdminProfileStateService.instance.removeListener(_onProfileStateChanged);
     AppSettingsService.instance.removeListener(_onSettingsChanged);
     super.dispose();
   }
@@ -221,15 +260,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           goMembersList(context);
         }
       case AdminActivityType.order:
-        context.push(AppRoutes.pendingApprovals).then((_) => _loadAll());
+        context.push(AppRoutes.adminOrders).then((_) => _loadAll());
       case AdminActivityType.price:
-        context.push(AppRoutes.priceManagement);
+        context.push(AppRoutes.priceManagement).then((_) => _loadAll());
       case AdminActivityType.inventory:
-        context.push(AppRoutes.adminInventory);
+        context.push(AppRoutes.adminInventory).then((_) => _loadAll());
       case AdminActivityType.program:
-        context.push(AppRoutes.programManagement);
+        context.push(AppRoutes.programManagement).then((_) => _loadAll());
       case AdminActivityType.cropRequest:
-        context.push(AppRoutes.cropRequestApproval);
+        context.push(AppRoutes.cropRequestApproval).then((_) => _loadAll());
       case AdminActivityType.logged:
         openLoggedAdminActivity(context, item);
     }
@@ -643,12 +682,12 @@ class _PrioritiesHeroCard extends StatelessWidget {
             ),
           ),
           Divider(height: 1, color: cs.outline.withValues(alpha: 0.08)),
-          ...priorities.take(4).toList().asMap().entries.map((entry) {
+          ...priorities.asMap().entries.map((entry) {
             final i = entry.key;
             final p = entry.value;
             final color = _levelColor(p.level);
             final icon = _levelIcon(p.level);
-            final isLast = i == priorities.take(4).length - 1;
+            final isLast = i == priorities.length - 1;
             return Column(
               children: [
                 GestureDetector(
@@ -1251,9 +1290,7 @@ class _ActivityRow extends StatelessWidget {
 
   Color _dotColor() {
     if (item.type == AdminActivityType.listing) {
-      return item.isPrimary
-          ? AppConstants.successGreen
-          : AppConstants.primaryGreen;
+      return item.isPrimary ? AppConstants.successGreen : cs.primary;
     }
     return moduleColor(item.sourceModule, cs);
   }
@@ -1386,7 +1423,7 @@ class _CoopPerformanceCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: cs.surfaceContainerLowest,
+          color: sagana.cardBackground,
           borderRadius: BorderRadius.circular(AppConstants.radiusXl),
           border: Border.all(color: cs.outline.withValues(alpha: 0.12)),
         ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/l10n/localized_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/sub_page_top_bar.dart';
 import '../../widgets/cached_data_notice.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 
 /// Expense Report — Admin.
 /// Pushed above the shell. Route: /admin/reports/expenses
@@ -43,6 +45,8 @@ class _ExpenseReportScreenState extends State<ExpenseReportScreen> {
   String? _categoryFilter; // null = All
   ExpenseReportData _data = ExpenseReportData.empty();
   List<double> _spendingTrend = [];
+  StreamSubscription<bool>? _connectivitySub;
+  TableChangeWatcher? _expenseWatcher;
 
   static final _money0 = NumberFormat.currency(
     locale: 'en_PH',
@@ -58,9 +62,18 @@ class _ExpenseReportScreenState extends State<ExpenseReportScreen> {
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
+    _expenseWatcher = TableChangeWatcher(
+      tables: const ['farmer_expenses'],
+      onChange: () {
+        if (!mounted) return;
+        _load();
+        _loadTrend();
+      },
+    )..start();
     _load();
     _loadTrend();
   }
@@ -73,6 +86,8 @@ class _ExpenseReportScreenState extends State<ExpenseReportScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
+    _expenseWatcher?.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -153,9 +168,6 @@ class _ExpenseReportScreenState extends State<ExpenseReportScreen> {
                   else ...[
                     _buildOverviewCard(l10n),
                     const SizedBox(height: AppConstants.spacingSectionV),
-                    _buildCategoryBreakdown(l10n),
-                    if (_data.categoryBreakdown.isNotEmpty)
-                      const SizedBox(height: AppConstants.spacingSectionV),
                     ReportTrendCard(
                       title: l10n.reportsSpendingTrend,
                       values: _spendingTrend,
@@ -280,44 +292,6 @@ class _ExpenseReportScreenState extends State<ExpenseReportScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryBreakdown(AppLocalizations l10n) {
-    if (_data.categoryBreakdown.isEmpty) return const SizedBox.shrink();
-    final total = _data.totalFarmerFundedAmount;
-
-    return ReportSectionCard(
-      title: l10n.reportsExpensesByCategory,
-      icon: Icons.pie_chart_rounded,
-      child: Column(
-        children: _data.categoryBreakdown.map((c) {
-          final share = total > 0 ? c.total / total * 100 : null;
-          return ReportBarRow(
-            label: localizeBuiltinLabel(
-              AppLocalizations.of(context),
-              c.category,
-            ),
-            valueText: _money0.format(c.total),
-            fraction: c.percentOfMax,
-            color: categoryColor(c.category),
-            leading: Icon(
-              categoryIcon(c.category),
-              size: 14,
-              color: categoryColor(c.category),
-            ),
-            tag: c.hasSubsidy
-                ? ReportStatusPill(
-                    label: l10n.reportsSubsidizedTag,
-                    color: AppConstants.buyerBlue,
-                  )
-                : null,
-            caption: share == null
-                ? null
-                : l10n.rptShareOfTotal(share.toStringAsFixed(0)),
-          );
-        }).toList(),
       ),
     );
   }

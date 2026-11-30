@@ -267,7 +267,9 @@ Future<void> showSuspensionNotice({
   return AppDialog.show<void>(
     context: context,
     barrierDismissible: false,
-    child: Center(
+    child: PopScope(
+      canPop: false,
+      child: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
@@ -335,6 +337,7 @@ Future<void> showSuspensionNotice({
         ),
       ),
     ),
+    ),
   );
 }
 
@@ -368,7 +371,9 @@ Future<void> showSessionReplacedNotice({
   return AppDialog.show<void>(
     context: context,
     barrierDismissible: false,
-    child: Center(
+    child: PopScope(
+      canPop: false,
+      child: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
@@ -434,6 +439,7 @@ Future<void> showSessionReplacedNotice({
           ),
         ),
       ),
+    ),
     ),
   );
 }

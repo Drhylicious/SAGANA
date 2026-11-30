@@ -371,19 +371,25 @@ class _NotificationBroadcastScreenState
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  l10n.broadcastCompose,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w700,
-                                    color: cs.onSurface,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      l10n.broadcastCompose,
+                                      maxLines: 1,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700,
+                                        color: cs.onSurface,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Flexible(child: GestureDetector(
+                              const SizedBox(width: 12),
+                              GestureDetector(
                                 onTap: _showTemplateSheet,
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -394,17 +400,18 @@ class _NotificationBroadcastScreenState
                                       color: cs.primary,
                                     ),
                                     const SizedBox(width: 4),
-                                    Flexible(child: Text(
+                                    Text(
                                       l10n.broadcastUseTemplate,
+                                      maxLines: 1,
                                       style: GoogleFonts.poppins(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w500,
                                         color: cs.primary,
                                       ),
-                                    )),
+                                    ),
                                   ],
                                 ),
-                              )),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 12),

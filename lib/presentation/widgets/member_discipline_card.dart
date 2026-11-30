@@ -24,6 +24,7 @@ class MemberDisciplineCard extends StatefulWidget {
 class _MemberDisciplineCardState extends State<MemberDisciplineCard> {
   final _repo = MemberRestrictionRepository();
   List<DisciplineEntry>? _entries;
+  bool _expanded = false;
 
   @override
   void initState() {
@@ -45,78 +46,107 @@ class _MemberDisciplineCardState extends State<MemberDisciplineCard> {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     final entries = _entries;
+    if (entries == null || entries.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final active = [
-      for (final e in entries ?? const <DisciplineEntry>[])
+      for (final e in entries)
         if (e.isRestriction && e.status == 'active') e,
     ];
 
-    return AddressSectionCard(
-      title: l10n.restrictHistoryTitle,
-      child: entries == null
-          ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            )
-          : entries.isEmpty
-          ? Text(
-              l10n.restrictHistoryEmpty,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                color: cs.onSurfaceVariant,
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final visibleEntries = _expanded ? entries : entries.take(5).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: cs.outline.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+            child: Row(
               children: [
-                if (active.isNotEmpty) ...[
-                  Text(
-                    l10n.restrictCurrentTitle,
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
+                Expanded(
+                  child: Text(
+                    l10n.restrictHistoryTitle,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
-                      color: cs.onSurfaceVariant,
+                      color: cs.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final e in active)
-                        if (e.feature != null)
-                          _pill(
-                            e.feature!.label(l10n),
-                            AppConstants.warningAmber,
-                          ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Divider(height: 1, color: cs.outline.withValues(alpha: 0.12)),
-                  const SizedBox(height: 14),
-                ],
-                for (var i = 0; i < entries.length; i++) ...[
-                  if (i > 0) ...[
-                    const SizedBox(height: 12),
-                    Divider(
-                      height: 1,
-                      color: cs.outline.withValues(alpha: 0.12),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  _EntryRow(
-                    key: ValueKey('discipline-entry-$i'),
-                    entry: entries[i],
-                  ),
-                ],
+                ),
+                Icon(
+                  _expanded ? Icons.expand_less : Icons.expand_more,
+                  size: 22,
+                  color: cs.primary,
+                ),
               ],
             ),
+          ),
+          if (_expanded) ...[
+            const SizedBox(height: 12),
+          if (active.isNotEmpty) ...[
+            Text(
+              l10n.restrictCurrentTitle,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final e in active)
+                  if (e.feature != null)
+                    _pill(
+                      e.feature!.label(l10n),
+                      AppConstants.warningAmber,
+                    ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Divider(height: 1, color: cs.outline.withValues(alpha: 0.12)),
+            const SizedBox(height: 14),
+          ],
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: _expanded ? double.infinity : 360,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < visibleEntries.length; i++) ...[
+                    if (i > 0) ...[
+                      const SizedBox(height: 12),
+                      Divider(
+                        height: 1,
+                        color: cs.outline.withValues(alpha: 0.12),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    _EntryRow(
+                      key: ValueKey('discipline-entry-$i'),
+                      entry: visibleEntries[i],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          ],
+        ],
+      ),
     );
   }
 

@@ -119,11 +119,9 @@ void main() {
       expect(body('Future<void> _download('), isNot(contains('Share.')));
     });
 
-    test('only the Share actions open the share sheet', () {
+    test('only the Share action opens the share sheet', () {
       expect(body('Future<void> _shareLastExport()'), contains('Share.shareXFiles'));
-      expect(body('Future<void> _reshare('), contains('Share.shareXFiles'));
-      // Exactly two places, both behind a Share button.
-      expect('Share.shareXFiles'.allMatches(src).length, 2);
+      expect('Share.shareXFiles'.allMatches(src).length, 1);
     });
 
     test('success is only reported after the file was saved', () {
@@ -149,7 +147,6 @@ void main() {
         'Future<void> _generate()',
         'Future<void> _download(',
         'Future<void> _shareLastExport()',
-        'Future<void> _reshare(',
       ]) {
         expect(body(sig), contains('StaffModule.reports'), reason: sig);
       }

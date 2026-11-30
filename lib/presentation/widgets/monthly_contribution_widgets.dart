@@ -65,6 +65,10 @@ class MonthlyContributionsCard extends StatelessWidget {
   /// Manager / Officer only. Null on the Farmer's screen.
   final Future<void> Function(MonthlyContribution month)? onRecordPayment;
   final Future<void> Function(MonthlyContribution month, bool waive)? onWaiver;
+  final Future<void> Function(
+    MonthlyContribution month,
+    CapitalContributionEvent payment,
+  )? onReversePayment;
 
   /// True when this sits inside another card (no box of its own).
   final bool embedded;
@@ -76,6 +80,7 @@ class MonthlyContributionsCard extends StatelessWidget {
     this.unassigned = 0,
     this.onRecordPayment,
     this.onWaiver,
+    this.onReversePayment,
     this.embedded = false,
   });
 
@@ -177,6 +182,7 @@ class MonthlyContributionsCard extends StatelessWidget {
         month: m,
         onRecordPayment: onRecordPayment,
         onWaiver: onWaiver,
+        onReversePayment: onReversePayment,
       ),
     );
   }
@@ -363,11 +369,16 @@ class _MonthDetailSheet extends StatefulWidget {
   final MonthlyContribution month;
   final Future<void> Function(MonthlyContribution month)? onRecordPayment;
   final Future<void> Function(MonthlyContribution month, bool waive)? onWaiver;
+  final Future<void> Function(
+    MonthlyContribution month,
+    CapitalContributionEvent payment,
+  )? onReversePayment;
 
   const _MonthDetailSheet({
     required this.month,
     this.onRecordPayment,
     this.onWaiver,
+    this.onReversePayment,
   });
 
   @override
@@ -489,65 +500,25 @@ class _MonthDetailSheetState extends State<_MonthDetailSheet> {
                   ),
                 );
               }
+              final reversedIds = {
+                for (final r in rows)
+                  if (r.reversesEventId != null) r.reversesEventId!,
+              };
               return Column(
                 children: [
                   for (final e in rows)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  e.isReversal
-                                      ? l10n.monthlyCancelledPayment
-                                      : dateFmt.format(
-                                          e.paymentDate ??
-                                              e.createdAt.toLocal(),
-                                        ),
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: cs.onSurface,
-                                  ),
-                                ),
-                                if (e.recordedByName != null)
-                                  Text(
-                                    l10n.monthlyRecordedBy(e.recordedByName!),
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: cs.outline,
-                                    ),
-                                  ),
-                                if ((e.note ?? e.reversalReason ?? '')
-                                    .trim()
-                                    .isNotEmpty)
-                                  Text(
-                                    (e.note ?? e.reversalReason)!,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      fontStyle: FontStyle.italic,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            _money.format(e.amount),
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: e.amount < 0
-                                  ? AppConstants.errorRed
-                                  : AppConstants.successGreen,
-                            ),
-                          ),
-                        ],
-                      ),
+                    _PaymentRow(
+                      event: e,
+                      isReversedOriginal: reversedIds.contains(e.id),
+                      dateFmt: dateFmt,
+                      onReverse: (!e.isReversal &&
+                              !reversedIds.contains(e.id) &&
+                              widget.onReversePayment != null)
+                          ? () {
+                              Navigator.of(context).pop();
+                              widget.onReversePayment!(m, e);
+                            }
+                          : null,
                     ),
                 ],
               );
@@ -807,6 +778,278 @@ class _WaiveMonthDialogState extends State<_WaiveMonthDialog> {
         onPrimary: _ctrl.text.trim().length < 3
             ? null
             : () => Navigator.pop(context, _ctrl.text.trim()),
+      ),
+    );
+  }
+}
+
+/// Asks for the reason a payment is reversed (required, 3..500 chars).
+/// Returns null when cancelled.
+Future<String?> showReverseMonthlyPaymentDialog(
+  BuildContext context,
+  MonthlyContribution month,
+  CapitalContributionEvent payment,
+) {
+  return showManagementModal<String>(
+    context: context,
+    builder: (_) => _ReversePaymentDialog(month: month, payment: payment),
+  );
+}
+
+class _ReversePaymentDialog extends StatefulWidget {
+  final MonthlyContribution month;
+  final CapitalContributionEvent payment;
+  const _ReversePaymentDialog({
+    required this.month,
+    required this.payment,
+  });
+
+  @override
+  State<_ReversePaymentDialog> createState() => _ReversePaymentDialogState();
+}
+
+class _ReversePaymentDialogState extends State<_ReversePaymentDialog> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    return ManagementModalShell(
+      title: l10n.monthlyReversePayment,
+      subtitle: monthlyMonthLabel(widget.month.month),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppConstants.errorRed.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+              border: Border.all(
+                color: AppConstants.errorRed.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.monthlyReversePaymentAmountLabel,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Text(
+                  _money.format(widget.payment.amount.abs()),
+                  style: GoogleFonts.poppins(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppConstants.errorRed,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          _FieldLabel(l10n.monthlyReversePaymentReasonLabel),
+          TextField(
+            controller: _ctrl,
+            autofocus: true,
+            maxLength: 500,
+            minLines: 3,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: l10n.monthlyReversePaymentReasonHint,
+            ),
+          ),
+        ],
+      ),
+      footer: ManagementModalActions(
+        primaryLabel: l10n.monthlyReversePaymentConfirm,
+        isDestructive: true,
+        onPrimary: _ctrl.text.trim().length < 3
+            ? null
+            : () => Navigator.pop(context, _ctrl.text.trim()),
+      ),
+    );
+  }
+}
+
+class _PaymentRow extends StatelessWidget {
+  final CapitalContributionEvent event;
+  final bool isReversedOriginal;
+  final DateFormat dateFmt;
+  final VoidCallback? onReverse;
+
+  const _PaymentRow({
+    required this.event,
+    required this.isReversedOriginal,
+    required this.dateFmt,
+    this.onReverse,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final e = event;
+    final staffName = e.recordedByName ?? l10n.farmerDetailsRecordedBySystem;
+    final displayDate = dateFmt.format(
+      e.isReversal
+          ? e.createdAt.toLocal()
+          : (e.paymentDate ?? e.createdAt.toLocal()),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          displayDate,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: isReversedOriginal
+                                ? cs.onSurfaceVariant
+                                : cs.onSurface,
+                          ),
+                        ),
+                        if (e.isReversal)
+                          _TagPill(
+                            label: l10n.monthlyReversalRecordTag,
+                            color: AppConstants.errorRed,
+                          )
+                        else if (isReversedOriginal)
+                          _TagPill(
+                            label: l10n.monthlyReversedTag,
+                            color: AppConstants.warningAmber,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      e.isReversal
+                          ? l10n.monthlyReversedBy(staffName)
+                          : l10n.monthlyRecordedBy(staffName),
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: cs.outline,
+                      ),
+                    ),
+                    if (e.isReversal && (e.reversalReason ?? '').trim().isNotEmpty)
+                      Text(
+                        l10n.farmerDetailsReversalReason(
+                          e.reversalReason!.trim(),
+                        ),
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontStyle: FontStyle.italic,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      )
+                    else if (!e.isReversal && (e.note ?? '').trim().isNotEmpty)
+                      Text(
+                        e.note!.trim(),
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontStyle: FontStyle.italic,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _money.format(e.amount),
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  decoration:
+                      isReversedOriginal ? TextDecoration.lineThrough : null,
+                  color: isReversedOriginal
+                      ? cs.onSurfaceVariant
+                      : (e.amount < 0
+                            ? AppConstants.errorRed
+                            : AppConstants.successGreen),
+                ),
+              ),
+            ],
+          ),
+          if (onReverse != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onReverse,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppConstants.errorRed,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.undo_rounded, size: 15),
+                label: Text(
+                  l10n.monthlyReversePayment,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TagPill extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _TagPill({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppConstants.radiusFull),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.inter(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     );
   }

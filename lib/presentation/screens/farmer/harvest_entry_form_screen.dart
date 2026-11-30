@@ -1,5 +1,7 @@
 import '../../../core/theme/sagana_colors.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -60,20 +62,17 @@ class _HarvestEntryFormScreenState extends State<HarvestEntryFormScreen> {
   String? _errorMessage;
   bool _isOnline = true;
   bool _loadFailed = false;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadCrops();
   }
 
@@ -162,6 +161,7 @@ class _HarvestEntryFormScreenState extends State<HarvestEntryFormScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _quantityController.dispose();
     super.dispose();
   }
@@ -179,15 +179,20 @@ class _HarvestEntryFormScreenState extends State<HarvestEntryFormScreen> {
       // date outside 2000-2099, so the picker starts at 2000.
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: AppConstants.primaryGreen,
-            onPrimary: Colors.white,
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        return Theme(
+          data: theme.copyWith(
+            colorScheme: theme.colorScheme.copyWith(
+              primary: theme.brightness == Brightness.dark
+                  ? AppConstants.lightGreen
+                  : AppConstants.primaryGreen,
+              onPrimary: Colors.white,
+            ),
           ),
-        ),
-        child: child!,
-      ),
+          child: child!,
+        );
+      },
     );
     if (picked != null) setState(() => _harvestDate = picked);
   }
@@ -446,14 +451,15 @@ class _HarvestEntryFormScreenState extends State<HarvestEntryFormScreen> {
     }
 
     if (_selectedCrop == null) {
-      // The crop passed in isn't usable (pending/rejected), but other
-      // approved crops exist — the Crop field is locked on this screen
-      // now (no more in-form reselection), so recovery routes through the
-      // dedicated crop picker instead of an inline dropdown.
-      return _PendingCropBlockedState(
-        cropName: _blockedCrop!.cropName,
-        buttonLabel: AppLocalizations.of(context).enhChooseADifferentCrop,
-        onButtonTap: () => context.pushRoute(AppRoutes.selectCropForHarvest),
+      if (_blockedCrop != null) {
+        return _PendingCropBlockedState(
+          cropName: _blockedCrop!.cropName,
+          buttonLabel: AppLocalizations.of(context).enhChooseADifferentCrop,
+          onButtonTap: () => context.pushRoute(AppRoutes.selectCropForHarvest),
+        );
+      }
+      return _NoCropsEmptyState(
+        onGoToMyCrops: () => context.pushRoute(AppRoutes.selectCropForHarvest),
       );
     }
 
@@ -510,6 +516,12 @@ class _HarvestEntryFormScreenState extends State<HarvestEntryFormScreen> {
                           onUnitChanged: (u) =>
                               setState(() => _selectedUnit = u),
                           onAddUnit: _addUnit,
+                          quantityLabel: AppLocalizations.of(
+                            context,
+                          ).enhQuantityFieldLabel,
+                          unitLabel: AppLocalizations.of(
+                            context,
+                          ).enhUnitFieldLabel,
                           addUnitLabel: AppLocalizations.of(
                             context,
                           ).unitAddCompact,
@@ -1061,10 +1073,7 @@ class _LockedField extends StatelessWidget {
                 ).colorScheme.outline.withValues(alpha: 0.20),
               ),
             ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
+            contentPadding: const EdgeInsets.fromLTRB(16, 14, 40, 14),
           ),
         ),
         Padding(

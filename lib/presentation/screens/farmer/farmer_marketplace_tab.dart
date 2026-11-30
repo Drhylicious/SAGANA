@@ -1,5 +1,6 @@
 import '../../../core/l10n/localized_labels.dart';
 import '../../../core/theme/sagana_colors.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,7 +12,9 @@ import '../../../data/models/buyer_listing_model.dart';
 import '../../../data/models/cooperative_product_model.dart';
 import '../../../data/repositories/buyer_marketplace_repository.dart';
 import '../../../data/repositories/farmer_program_repository.dart';
+import '../../../data/services/app_event_service.dart';
 import '../../../data/services/cart_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 import '../../../routes/app_routes.dart';
 import '../../../data/guest/guest_farmer_sample_data.dart';
 import '../../../data/services/guest_mode_service.dart';
@@ -39,7 +42,8 @@ import '../../widgets/skeleton.dart';
 /// segmented-control panes inside MyListingsScreen, which already owns
 /// the Scaffold/drawer/top bar/scroll container.
 class FarmerMarketplaceTab extends StatefulWidget {
-  const FarmerMarketplaceTab({super.key});
+  final ValueListenable<int>? refreshTrigger;
+  const FarmerMarketplaceTab({super.key, this.refreshTrigger});
 
   @override
   State<FarmerMarketplaceTab> createState() => _FarmerMarketplaceTabState();
@@ -60,12 +64,23 @@ class _FarmerMarketplaceTabState extends State<FarmerMarketplaceTab> {
   String _searchQuery = '';
   String _selectedCategory = 'All';
   int _cartCount = 0;
+  TableChangeWatcher? _watcher;
 
   String? get _currentUserId => Supabase.instance.client.auth.currentUser?.id;
 
   @override
   void initState() {
     super.initState();
+    widget.refreshTrigger?.addListener(_onExternalRefresh);
+    AppEventService.instance.addListener(_onExternalRefresh);
+    if (!GuestModeService.active) {
+      _watcher = TableChangeWatcher(
+        tables: const ['marketplace_listings', 'program_products'],
+        onChange: () {
+          if (mounted) _load();
+        },
+      )..start();
+    }
     _load();
     _loadCartCount();
     _searchController.addListener(() {
@@ -76,9 +91,27 @@ class _FarmerMarketplaceTabState extends State<FarmerMarketplaceTab> {
   }
 
   @override
+  void didUpdateWidget(covariant FarmerMarketplaceTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      oldWidget.refreshTrigger?.removeListener(_onExternalRefresh);
+      widget.refreshTrigger?.addListener(_onExternalRefresh);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.refreshTrigger?.removeListener(_onExternalRefresh);
+    AppEventService.instance.removeListener(_onExternalRefresh);
+    _watcher?.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onExternalRefresh() {
+    if (!mounted) return;
+    _load();
+    _loadCartCount();
   }
 
   Future<void> _load() async {
@@ -215,13 +248,40 @@ class _FarmerMarketplaceTabState extends State<FarmerMarketplaceTab> {
             decoration: InputDecoration(
               hintText: l10n.buyerBrowseSearchHint,
               prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: _searchController.clear,
+                    ),
               filled: true,
               fillColor: context.saganaColors.cardBackground,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+                borderSide: BorderSide(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outline.withValues(alpha: 0.20),
+                ),
               ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 0),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+                borderSide: BorderSide(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outline.withValues(alpha: 0.20),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
             ),
           ),
         ),
@@ -235,6 +295,14 @@ class _FarmerMarketplaceTabState extends State<FarmerMarketplaceTab> {
             size: 24,
           ),
           onPressed: () async {
+            if (GuestModeService.active) {
+              context.promptFarmer(
+                (l) => l.guestOrdersTitle,
+                (l) => l.guestOrdersMessage,
+                icon: Icons.receipt_long_outlined,
+              );
+              return;
+            }
             await context.push(AppRoutes.farmerMyOrders);
             _loadCartCount();
           },

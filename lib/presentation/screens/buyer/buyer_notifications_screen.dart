@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
+import '../../../core/utils/notification_navigation.dart';
 import '../../../data/models/notification_model.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/services/app_event_service.dart';
@@ -30,14 +32,21 @@ class _BuyerNotificationsScreenState extends State<BuyerNotificationsScreen> {
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
   List<NotificationModel> _all = [];
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -53,7 +62,11 @@ class _BuyerNotificationsScreenState extends State<BuyerNotificationsScreen> {
 
   bool _offlineBlocked() {
     if (_isOnline) return false;
-    AppToast.show(context, AppLocalizations.of(context).offlineBuyerBody);
+    AppToast.show(
+      context,
+      AppLocalizations.of(context).offlineBuyerBody,
+      isError: true,
+    );
     return true;
   }
 
@@ -63,8 +76,17 @@ class _BuyerNotificationsScreenState extends State<BuyerNotificationsScreen> {
       final index = _all.indexWhere((x) => x.id == n.id);
       if (index != -1) _all[index] = n.copyWith(isRead: true);
     });
-    await _repository.markAsRead(n.id, queueWhenOffline: false);
-    AppEventService.instance.notify();
+    try {
+      await _repository.markAsRead(n.id, queueWhenOffline: false);
+      AppEventService.instance.notify();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          final index = _all.indexWhere((x) => x.id == n.id);
+          if (index != -1) _all[index] = n;
+        });
+      }
+    }
   }
 
   /// Tap: selects/unselects while selecting; otherwise marks it read and goes
@@ -76,13 +98,7 @@ class _BuyerNotificationsScreenState extends State<BuyerNotificationsScreen> {
     }
     await _markAsRead(n);
     if (!mounted) return;
-    if (n.routeOnTap != null) {
-      if (n.routeExtra != null) {
-        context.push(n.routeOnTap!, extra: n.routeExtra);
-      } else {
-        context.push(n.routeOnTap!);
-      }
-    }
+    openNotification(context, n, role: 'buyer');
   }
 
   /// Applies the one menu action (Mark as Read / Mark as Unread) to the
@@ -97,14 +113,18 @@ class _BuyerNotificationsScreenState extends State<BuyerNotificationsScreen> {
           .toList();
       _selection.clear();
     });
-    await Future.wait(
-      ids.map(
-        (id) => markRead
-            ? _repository.markAsRead(id, queueWhenOffline: false)
-            : _repository.markAsUnread(id, queueWhenOffline: false),
-      ),
-    );
-    AppEventService.instance.notify();
+    try {
+      await Future.wait(
+        ids.map(
+          (id) => markRead
+              ? _repository.markAsRead(id, queueWhenOffline: false)
+              : _repository.markAsUnread(id, queueWhenOffline: false),
+        ),
+      );
+      AppEventService.instance.notify();
+    } catch (_) {
+      if (mounted) _load();
+    }
   }
 
   @override

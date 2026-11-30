@@ -159,7 +159,7 @@ void main() {
     test('the All tab puts everything waiting first and filters both kinds with one set of chips', () {
       expect(src, contains('_decisionOfListing('));
       expect(src, contains('_decisionOfEdit('));
-      expect(src, contains('if (a.pending != b.pending) return a.pending ? -1 : 1;'));
+      expect(src, contains('final byGroup = a.group.compareTo(b.group);'));
     });
   });
 
@@ -321,10 +321,10 @@ void main() {
             ],
           ),
         )));
-        expect(find.text('All · 3'), findsOneWidget);
-        expect(find.text('Decisions · 1'), findsOneWidget);
-        expect(find.text('Edits · 1'), findsOneWidget);
-        await tester.tap(find.text('Edits · 1'));
+        expect(find.text('All (3)'), findsOneWidget);
+        expect(find.text('Approvals (1)'), findsOneWidget);
+        expect(find.text('Edit Requests (1)'), findsOneWidget);
+        await tester.tap(find.text('Edit Requests (1)'));
         await tester.pump();
         expect(find.text('Edit submitted'), findsOneWidget);
         expect(find.text('Listing submitted'), findsNothing);

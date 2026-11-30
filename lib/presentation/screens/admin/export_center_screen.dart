@@ -6,7 +6,6 @@ import '../../widgets/view_only_banner.dart';
 import '../../../data/services/staff_permission_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -58,7 +57,6 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
   bool _isGenerating = false;
   bool _isDownloading = false;
   bool get _isBusy => _isGenerating || _isDownloading;
-  List<ExportHistoryEntry> _history = [];
   List<int> _availableContributionYears = [DateTime.now().year];
   // Files made by the most recent Generate, shown in the "Export ready" card.
   List<String> _lastExportPaths = [];
@@ -84,7 +82,6 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
         _modules.contains(widget.args!.preselectedModule)) {
       _selectedModules.add(widget.args!.preselectedModule!);
     }
-    _loadHistory();
     _loadAvailableContributionYears();
   }
 
@@ -92,11 +89,6 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
     final years = await _reportsRepo.fetchAvailableContributionYears();
     if (!mounted) return;
     setState(() => _availableContributionYears = years);
-  }
-
-  void _loadHistory() {
-    final raw = HiveService.getExportHistory();
-    setState(() => _history = raw.map(ExportHistoryEntry.fromMap).toList());
   }
 
   void _toggleModule(ReportModuleType module) {
@@ -132,7 +124,6 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
         period: _period,
         contributionYear: _contributionYear,
       );
-      _loadHistory();
       AdminActivityRepository().log(
         module: 'reports',
         actionType: 'exported',
@@ -209,27 +200,6 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
       return;
     }
     await Share.shareXFiles(existing.map((p) => XFile(p)).toList());
-  }
-
-  Future<void> _reshare(ExportHistoryEntry entry) async {
-    if (_isBusy || !requireManage(context, StaffModule.reports)) return;
-    final l10n = AppLocalizations.of(context);
-    final file = File(entry.filePath);
-    if (!await file.exists()) {
-      if (!mounted) return;
-      PostActionFeedback.error(context, l10n.exportFileMissing);
-      return;
-    }
-    await Share.shareXFiles([XFile(entry.filePath)]);
-  }
-
-  Future<void> _deleteHistoryEntry(ExportHistoryEntry entry) async {
-    final file = File(entry.filePath);
-    if (await file.exists()) {
-      await file.delete();
-    }
-    await HiveService.removeExportHistoryEntry(entry.id);
-    _loadHistory();
   }
 
   // ─── Wording helpers ──────────────────────────────────────────────────────
@@ -350,8 +320,6 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
                     _buildPeriodCard(l10n, cs),
                     const SizedBox(height: AppConstants.spacingGutter),
                     _buildFormatCard(l10n, cs, sagana),
-                    const SizedBox(height: AppConstants.spacingSectionV),
-                    _buildHistory(l10n, cs, sagana, canManage),
                   ],
                 ),
               ),
@@ -1019,132 +987,4 @@ class _ExportCenterScreenState extends State<ExportCenterScreen> {
     );
   }
 
-  Widget _buildHistory(
-    AppLocalizations l10n,
-    ColorScheme cs,
-    SaganaColors sagana,
-    bool canManage,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.exportRecentExports,
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-            color: cs.onSurface,
-          ),
-        ),
-        const SizedBox(height: AppConstants.spacingSm),
-        if (_history.isEmpty)
-          ReportEmptyState(message: l10n.exportNoHistoryYet)
-        else
-          ..._history.map(
-            (e) => _buildHistoryRow(e, l10n, cs, sagana, canManage),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildHistoryRow(
-    ExportHistoryEntry entry,
-    AppLocalizations l10n,
-    ColorScheme cs,
-    SaganaColors sagana,
-    bool canManage,
-  ) {
-    final isPdf = entry.format == 'pdf';
-    final enabled = canManage && !_isBusy;
-    final actionStyle = TextButton.styleFrom(
-      foregroundColor: Theme.of(context).colorScheme.primary,
-      minimumSize: const Size(0, 36),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      textStyle: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600),
-    );
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppConstants.spacingSm),
-      padding: const EdgeInsets.fromLTRB(
-        AppConstants.spacingMd,
-        AppConstants.spacingMd,
-        AppConstants.spacingSm,
-        AppConstants.spacingSm,
-      ),
-      decoration: BoxDecoration(
-        color: sagana.cardBackground,
-        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-        border: Border.all(color: cs.outline.withValues(alpha: 0.10)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                isPdf
-                    ? Icons.picture_as_pdf_rounded
-                    : Icons.table_chart_rounded,
-                color: Theme.of(context).colorScheme.primary,
-                size: 22,
-              ),
-              const SizedBox(width: AppConstants.spacingMd),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.moduleLabels.join(', '),
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: cs.onSurface,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '${entry.format.toUpperCase()} • ${entry.periodLabel} • '
-                      '${DateFormat('MMM d, h:mm a').format(entry.generatedAt)}',
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Row(
-            children: [
-              TextButton.icon(
-                onPressed: enabled ? () => _download([entry.filePath]) : null,
-                icon: const Icon(Icons.download_rounded, size: 16),
-                label: Text(l10n.exportDownloadButton),
-                style: actionStyle,
-              ),
-              TextButton.icon(
-                onPressed: enabled ? () => _reshare(entry) : null,
-                icon: const Icon(Icons.ios_share_rounded, size: 16),
-                label: Text(l10n.exportShareButton),
-                style: actionStyle,
-              ),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                color: AppConstants.errorRed,
-                tooltip: l10n.exportDeleteButton,
-                visualDensity: VisualDensity.compact,
-                onPressed: _isBusy ? null : () => _deleteHistoryEntry(entry),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

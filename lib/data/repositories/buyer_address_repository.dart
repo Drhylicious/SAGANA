@@ -131,6 +131,13 @@ class BuyerAddressRepository {
     final existingAddresses = await fetchAddresses();
     final effectiveIsDefault = existingAddresses.isEmpty ? true : isDefault;
 
+    if (effectiveIsDefault) {
+      await _client
+          .from('buyer_addresses')
+          .update({'is_default': false})
+          .eq('user_id', _userId);
+    }
+
     final row = await _client
         .from('buyer_addresses')
         .insert({

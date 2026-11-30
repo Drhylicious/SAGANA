@@ -8,8 +8,6 @@ import '../../../data/models/program_model.dart';
 import '../../../data/repositories/program_repository.dart';
 import '../../../data/services/staff_permission_service.dart';
 import '../../widgets/app_dropdown_field.dart';
-import '../../widgets/listing_filter_modal.dart'
-    show MarketplaceFilterBar, MarketplaceFilterOption;
 import '../../widgets/report_summary_widgets.dart' show ReportIconStatCard;
 import '../../../core/utils/app_error_message.dart';
 import '../../../core/utils/quantity_utils.dart';
@@ -121,6 +119,216 @@ class _ProgramProductsScreenState extends State<ProgramProductsScreen> {
 
   // The Add Product form is a modal opened by the floating + button; the page
   // itself stays a clean list.
+  void _openProductDetailModal(ProgramProduct p) {
+    final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final hasDiscount = widget.memberDiscountPercent > 0;
+    final memberPrice = p.unitPrice * (1 - widget.memberDiscountPercent / 100);
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 220),
+      transitionBuilder: (ctx, anim, _, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+      pageBuilder: (ctx, _, __) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: Theme.of(ctx).cardColor,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 440,
+            maxHeight: MediaQuery.of(ctx).size.height * 0.82,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 16, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.itemName,
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${p.unit} • ${p.isAvailable ? l10n.prodOnSale : l10n.prodOffHidden}',
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    style: IconButton.styleFrom(
+                      backgroundColor: cs.primaryContainer.withValues(
+                        alpha: 0.45,
+                      ),
+                    ),
+                    icon: Icon(Icons.close, size: 20, color: cs.onSurface),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (p.imageUrl != null && p.imageUrl!.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.network(
+                          p.imageUrl!,
+                          height: 180,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    _sectionHeader('PRICING', cs),
+                    const SizedBox(height: 8),
+                    _groupedCard(
+                      cs,
+                      [
+                        _detailRow(
+                          'Regular Price',
+                          '₱${p.unitPrice.toStringAsFixed(2)} / ${p.unit}',
+                          cs,
+                        ),
+                        if (hasDiscount)
+                          _detailRow(
+                            'Member Price (${_percentText(widget.memberDiscountPercent)}% off)',
+                            '₱${memberPrice.toStringAsFixed(2)} / ${p.unit}',
+                            cs,
+                          ),
+                        _detailRow(
+                          'Status',
+                          p.isAvailable ? l10n.prodOnSale : l10n.prodOffHidden,
+                          cs,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _sectionHeader('PROGRAM STOCK', cs),
+                    const SizedBox(height: 8),
+                    _groupedCard(
+                      cs,
+                      [
+                        _detailRow(
+                          'Allocated to Program',
+                          '${formatQuantityGrouped(p.stockAllocated)} ${p.unit}',
+                          cs,
+                        ),
+                        _detailRow(
+                          'For Sale',
+                          '${formatQuantityGrouped(p.availableToSell)} ${p.unit}',
+                          cs,
+                        ),
+                        _detailRow(
+                          'Reserved by Open Orders',
+                          '${formatQuantityGrouped(p.stockReserved)} ${p.unit}',
+                          cs,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionHeader(String title, ColorScheme cs) {
+    return Text(
+      title,
+      style: GoogleFonts.inter(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        color: cs.onSurfaceVariant,
+      ),
+    );
+  }
+
+  Widget _groupedCard(ColorScheme cs, List<Widget> rows) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cs.outline.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        children: [
+          for (int i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              Divider(height: 1, color: cs.outline.withValues(alpha: 0.12)),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value, ColorScheme cs) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.inter(fontSize: 13, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _openAddModal() async {
     if (_completed) return;
     if (!requireManage(context, StaffModule.dashboard)) return;
@@ -555,9 +763,12 @@ class _ProgramProductsScreenState extends State<ProgramProductsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // A turned-off product is dimmed; the switch below stays at full strength.
-          Opacity(
-            opacity: p.isAvailable ? 1 : 0.6,
-            child: Row(
+          InkWell(
+            onTap: () => _openProductDetailModal(p),
+            borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+            child: Opacity(
+              opacity: p.isAvailable ? 1 : 0.6,
+              child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
@@ -679,6 +890,7 @@ class _ProgramProductsScreenState extends State<ProgramProductsScreen> {
                 ),
               ],
             ),
+          ),
           ),
           const SizedBox(height: 14),
           Divider(height: 1, color: cs.outline.withValues(alpha: 0.12)),
@@ -814,35 +1026,48 @@ class _ProgramProductsScreenState extends State<ProgramProductsScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        MarketplaceFilterBar<ProductFilter>(
-          selected: _filter,
-          onSelected: (v) => setState(() => _filter = v),
-          options: [
-            MarketplaceFilterOption(
-              value: ProductFilter.all,
-              label: l10n.prodChipAll,
-              count: _products.length,
-              color: cs.primary,
-            ),
-            MarketplaceFilterOption(
-              value: ProductFilter.onSale,
-              label: l10n.prodChipOnSale,
-              count: count(ProductFilter.onSale),
-              color: AppConstants.successGreen,
-            ),
-            MarketplaceFilterOption(
-              value: ProductFilter.outOfStock,
-              label: l10n.prodChipOutOfStock,
-              count: count(ProductFilter.outOfStock),
-              color: AppConstants.errorRed,
-            ),
-            MarketplaceFilterOption(
-              value: ProductFilter.off,
-              label: l10n.prodChipOff,
-              count: count(ProductFilter.off),
-              color: cs.onSurfaceVariant,
-            ),
-          ],
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, opt) in [
+                (ProductFilter.all, l10n.prodChipAll, _products.length, cs.primary),
+                (
+                  ProductFilter.onSale,
+                  l10n.prodChipOnSale,
+                  count(ProductFilter.onSale),
+                  AppConstants.successGreen,
+                ),
+                (
+                  ProductFilter.outOfStock,
+                  l10n.prodChipOutOfStock,
+                  count(ProductFilter.outOfStock),
+                  AppConstants.errorRed,
+                ),
+                (
+                  ProductFilter.off,
+                  l10n.prodChipOff,
+                  count(ProductFilter.off),
+                  cs.onSurfaceVariant,
+                ),
+              ].indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text('${opt.$2} (${opt.$3})'),
+                  selected: _filter == opt.$1,
+                  onSelected: (_) => setState(() => _filter = opt.$1),
+                  selectedColor: opt.$4,
+                  labelStyle: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: _filter == opt.$1 ? Colors.white : cs.onSurface,
+                  ),
+                  shape: const StadiumBorder(),
+                  showCheckmark: false,
+                ),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: 14),
       ],

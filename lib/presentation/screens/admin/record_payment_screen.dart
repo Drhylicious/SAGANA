@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
+import '../../../core/utils/app_error_message.dart';
 import '../../../data/models/admin_loan_model.dart';
 import '../../../data/repositories/admin_loan_repository.dart';
 import '../../../data/services/connectivity_service.dart';
@@ -36,8 +38,9 @@ import '../../widgets/sub_page_top_bar.dart';
 /// queued and synced automatically once connectivity returns.
 class RecordPaymentScreen extends StatefulWidget {
   final String? loanId;
+  final String? initialFarmerId;
 
-  const RecordPaymentScreen({super.key, this.loanId});
+  const RecordPaymentScreen({super.key, this.loanId, this.initialFarmerId});
 
   @override
   State<RecordPaymentScreen> createState() => _RecordPaymentScreenState();
@@ -54,6 +57,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   bool _isLoadingData = true;
   bool _isSubmitting = false;
   bool _directLoanMode = false;
+  StreamSubscription<bool>? _connectivitySub;
 
   /// Whether the farmers with no active loan are listed under the ones who owe.
   bool _showNoLoanFarmers = false;
@@ -74,14 +78,16 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     super.initState();
     _directLoanMode = widget.loanId != null;
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
     _bootstrap();
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _amountController.dispose();
     _notesController.dispose();
     _searchController.dispose();
@@ -96,6 +102,13 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
 
     if (_directLoanMode) {
       await _resolveDirectLoan();
+    } else if (widget.initialFarmerId != null && mounted) {
+      final farmer = _farmerRoster
+          .where((f) => f.id == widget.initialFarmerId)
+          .firstOrNull;
+      if (farmer != null) {
+        _selectFarmer(farmer);
+      }
     }
 
     if (!mounted) return;
@@ -171,6 +184,9 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       ? loan.remainingBalance
       : loan.monthlyPayment;
 
+  String _formatAmountInput(double amount) =>
+      amount % 1 == 0 ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+
   Future<void> _resolveDirectLoan() async {
     AdminLoanSummary? loan;
     if (_isOnline) {
@@ -178,7 +194,10 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     }
     loan ??= _allActiveLoans.where((l) => l.id == widget.loanId).firstOrNull;
 
-    if (loan == null) return;
+    if (loan == null) {
+      if (mounted) setState(() => _directLoanMode = false);
+      return;
+    }
 
     final farmer =
         _farmerRoster.where((f) => f.id == loan!.farmerId).firstOrNull ??
@@ -188,7 +207,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       _selectedFarmer = farmer;
       _farmerLoans = [loan!];
       _selectedLoan = loan;
-      _amountController.text = _defaultAmountFor(loan).toStringAsFixed(0);
+      _amountController.text = _formatAmountInput(_defaultAmountFor(loan));
     });
   }
 
@@ -203,9 +222,9 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       _farmerLoans = loans;
       _selectedLoan = loans.length == 1 ? loans.first : null;
       if (_selectedLoan != null) {
-        _amountController.text = _defaultAmountFor(
-          _selectedLoan!,
-        ).toStringAsFixed(0);
+        _amountController.text = _formatAmountInput(
+          _defaultAmountFor(_selectedLoan!),
+        );
       }
     });
   }
@@ -213,7 +232,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   void _selectLoan(AdminLoanSummary loan) {
     setState(() {
       _selectedLoan = loan;
-      _amountController.text = _defaultAmountFor(loan).toStringAsFixed(0);
+      _amountController.text = _formatAmountInput(_defaultAmountFor(loan));
     });
   }
 
@@ -284,6 +303,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     final l10n = AppLocalizations.of(context);
     final loan = _selectedLoan;
     final farmer = _selectedFarmer;
@@ -334,10 +354,13 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         synced: result.sentToServer,
         confirmedFullyPaid: result.sentToServer ? result.isFullyPaid : null,
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      _showSnack(l10n.paymentErrorGeneric, isError: true);
+      _showSnack(
+        friendlyError(l10n, e, null, l10n.paymentErrorGeneric),
+        isError: true,
+      );
     }
   }
 

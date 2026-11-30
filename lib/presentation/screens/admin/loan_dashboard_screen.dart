@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../data/services/staff_permission_service.dart';
 import '../../widgets/view_only_banner.dart';
@@ -10,11 +12,9 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/bod_schedule_utils.dart';
 import '../../../data/models/admin_loan_model.dart';
-import '../../../data/models/program_assistance_model.dart';
 import '../../../data/repositories/admin_loan_repository.dart';
-import '../../../data/repositories/program_assistance_repository.dart';
-import '../../widgets/assistance_record_card.dart';
 import '../../../data/services/connectivity_service.dart';
+import '../../../data/services/table_change_watcher.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/cached_data_notice.dart';
 import '../../widgets/admin_top_bar.dart';
@@ -39,8 +39,8 @@ class _LoanDashboardScreenState extends State<LoanDashboardScreen> {
   List<AdminLoanSummary> _activeLoans = [];
   (int, int) _paidCountTrend = (0, 0);
   int _pendingRequests = 0;
-  // The latest approved assistance (not a loan), listed before the loans.
-  List<AssistanceRequest> _assistance = [];
+  StreamSubscription<bool>? _connectivitySub;
+  TableChangeWatcher? _loanWatcher;
 
   /// Overdue first (most urgent), topped up with active loans to a max
   /// of 5 cards — replaces the old separate Overdue/Active sections.
@@ -55,10 +55,23 @@ class _LoanDashboardScreenState extends State<LoanDashboardScreen> {
   void initState() {
     super.initState();
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _loadAll();
+    _loanWatcher = TableChangeWatcher(
+      tables: const ['farmer_loans', 'loan_requests', 'farmer_loan_payments'],
+      onChange: () {
+        if (mounted) _loadAll();
+      },
+    )..start();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    _loanWatcher?.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAll() async {
@@ -70,7 +83,6 @@ class _LoanDashboardScreenState extends State<LoanDashboardScreen> {
       _repo.fetchActiveLoans(limit: 5),
       _repo.fetchPaidCountThisVsLastMonth(),
       _repo.fetchPendingLoanRequestCount(),
-      ProgramAssistanceRepository().fetchApprovedAll(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -79,7 +91,6 @@ class _LoanDashboardScreenState extends State<LoanDashboardScreen> {
       _activeLoans = results[2] as List<AdminLoanSummary>;
       _paidCountTrend = results[3] as (int, int);
       _pendingRequests = results[4] as int;
-      _assistance = (results[5] as List<AssistanceRequest>).take(2).toList();
       _isLoading = false;
     });
   }
@@ -134,14 +145,7 @@ class _LoanDashboardScreenState extends State<LoanDashboardScreen> {
                           l10n: l10n,
                         ),
                         const SizedBox(height: AppConstants.spacingMd),
-                        for (final a in _assistance)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppConstants.spacingMd,
-                            ),
-                            child: AssistanceRecordCard(request: a, showFarmer: true),
-                          ),
-                        if (_recentLoans.isEmpty && _assistance.isEmpty)
+                        if (_recentLoans.isEmpty)
                           _buildEmptyState(
                             l10n.loanDashNoRecentActivity,
                             cs,
@@ -193,7 +197,9 @@ class _LoanDashboardScreenState extends State<LoanDashboardScreen> {
   }
 
   void _goToHistory([String? statusFilter]) {
-    context.push(AppRoutes.loanHistory, extra: statusFilter);
+    context
+        .push(AppRoutes.loanHistory, extra: statusFilter)
+        .then((_) => _loadAll());
   }
 
   // Top bar is provided by shared AdminTopBar
@@ -683,8 +689,10 @@ class _LoanDashboardScreenState extends State<LoanDashboardScreen> {
         style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
       ),
       style: OutlinedButton.styleFrom(
-        foregroundColor: highlight ? Colors.white : AppConstants.primaryGreen,
-        backgroundColor: highlight ? AppConstants.primaryGreen : null,
+        foregroundColor:
+            highlight ? Colors.white : Theme.of(context).colorScheme.primary,
+        backgroundColor:
+            highlight ? Theme.of(context).colorScheme.primary : null,
         side: BorderSide(color: Theme.of(context).colorScheme.primary),
         minimumSize: const Size(double.infinity, 44),
         shape: RoundedRectangleBorder(

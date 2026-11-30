@@ -108,6 +108,7 @@ void main() {
       email: 'f@example.com',
       role: 'farmer',
     );
+    await HiveService.saveMemberStatus('active');
     await Supabase.initialize(
       url: 'http://localhost:54321',
       publishableKey: 'test-key',

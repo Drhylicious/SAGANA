@@ -1,5 +1,7 @@
 import '../../../core/utils/life_duration.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
@@ -39,27 +41,25 @@ class _CropListingScreenState extends State<CropListingScreen> {
   String _searchQuery = '';
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     AppEventService.instance.addListener(_onHarvestRecorded);
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _searchController.addListener(_onSearchChanged);
     _loadCrops();
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     AppEventService.instance.removeListener(_onHarvestRecorded);
     _searchController.dispose();
     super.dispose();

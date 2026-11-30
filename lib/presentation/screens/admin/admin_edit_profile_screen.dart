@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -57,6 +59,13 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
   final _phoneController = TextEditingController();
   final _dobController = TextEditingController();
   final _emailController = TextEditingController();
+  Timer? _emailDebounce;
+  Timer? _phoneDebounce;
+  bool _isCheckingEmail = false;
+  bool? _emailAvailable;
+  bool _isCheckingPhone = false;
+  bool? _phoneAvailable;
+  String _originalPhone = '';
 
   // The email can be changed by both. The Officer's is a contact email (their
   // sign-in address is a generated username and is never touched). The Manager's
@@ -80,6 +89,7 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
     verifiedEmail: _verifiedEmail,
   );
 
+  bool _hasLoginEmail = false;
   bool _isLoading = true;
   bool _isSaving = false;
   bool _isUploadingPhoto = false;
@@ -102,6 +112,8 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _emailDebounce?.cancel();
+    _phoneDebounce?.cancel();
     _phoneController.dispose();
     _dobController.dispose();
     _emailController.dispose();
@@ -120,10 +132,15 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
         suffixValue: profile?.suffix,
       );
       _phoneController.text = profile?.phoneNumber ?? '';
+      _originalPhone = profile?.phoneNumber?.trim() ?? '';
       _photoUrl = profile?.profilePhotoUrl;
       _activeEmail = _isOfficer
           ? profile?.contactEmail
           : (profile?.verifiableEmail ?? profile?.email);
+      final signInEmail = profile?.email.trim() ?? '';
+      _hasLoginEmail =
+          signInEmail.isNotEmpty &&
+          !signInEmail.toLowerCase().endsWith('@sagana.local');
       final pending = profile?.pendingContactEmail?.trim() ?? '';
       _pendingEmail = pending.isEmpty ? null : pending;
       _verifiedEmail = profile?.verifiedContactEmail;
@@ -335,6 +352,49 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
       );
       return;
     }
+    if (phoneText.isNotEmpty && phoneText != _originalPhone) {
+      final phoneTaken = _phoneAvailable == false
+          ? true
+          : _phoneAvailable == true
+          ? false
+          : await AuthService.isPhoneTaken(
+              phoneText,
+              excludeUserId: AuthService.currentUser?.id,
+            );
+      if (!mounted) return;
+      if (phoneTaken) {
+        setState(() => _phoneAvailable = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.registerPhoneTaken),
+            backgroundColor: AppConstants.errorRed,
+          ),
+        );
+        return;
+      }
+    }
+    if (email.isNotEmpty &&
+        email.toLowerCase() != (_savedEmail ?? '').toLowerCase()) {
+      final emailTaken = _emailAvailable == false
+          ? true
+          : _emailAvailable == true
+          ? false
+          : await AuthService.isEmailTaken(
+              email,
+              excludeUserId: AuthService.currentUser?.id,
+            );
+      if (!mounted) return;
+      if (emailTaken) {
+        setState(() => _emailAvailable = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.registerEmailTaken),
+            backgroundColor: AppConstants.errorRed,
+          ),
+        );
+        return;
+      }
+    }
 
     setState(() => _isSaving = true);
     try {
@@ -446,7 +506,9 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
                             ProfileAvatar(
                               photoUrl: _photoUrl,
                               displayName: _name.displayName(
-                                AppLocalizations.of(context).staffRoleManager,
+                                _isOfficer
+                                    ? AppLocalizations.of(context).staffRoleOfficer
+                                    : AppLocalizations.of(context).staffRoleManager,
                               ),
                               radius: 56,
                             ),
@@ -525,6 +587,75 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
                         label: l10n.emailAddress,
                         prefixIcon: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
+                        errorText: _emailAvailable == false ? l10n.registerEmailTaken : null,
+                        suffixIcon: _isCheckingEmail
+                            ? Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              )
+                            : _emailAvailable == null
+                            ? null
+                            : Icon(
+                                _emailAvailable!
+                                    ? Icons.check_circle_rounded
+                                    : Icons.cancel_rounded,
+                                color: _emailAvailable!
+                                    ? AppConstants.successGreen
+                                    : AppConstants.errorRed,
+                              ),
+                        validator: (_) => _emailAvailable == false
+                            ? l10n.registerEmailTaken
+                            : null,
+                        onChanged: (v) {
+                          _emailDebounce?.cancel();
+                          final t = v.trim();
+                          if (t.isEmpty ||
+                              !isValidEmailFormat(t) ||
+                              t.toLowerCase() ==
+                                  (_savedEmail ?? '').toLowerCase()) {
+                            setState(() {
+                              _isCheckingEmail = false;
+                              _emailAvailable = null;
+                            });
+                            return;
+                          }
+                          setState(() {
+                            _isCheckingEmail = true;
+                            _emailAvailable = null;
+                          });
+                          _emailDebounce = Timer(
+                            const Duration(milliseconds: 700),
+                            () async {
+                              try {
+                                final taken = await AuthService.isEmailTaken(
+                                  t,
+                                  excludeUserId: AuthService.currentUser?.id,
+                                );
+                                if (!mounted ||
+                                    _emailController.text.trim() != t) {
+                                  return;
+                                }
+                                setState(() {
+                                  _isCheckingEmail = false;
+                                  _emailAvailable = !taken;
+                                });
+                              } catch (_) {
+                                if (!mounted) return;
+                                setState(() {
+                                  _isCheckingEmail = false;
+                                  _emailAvailable = null;
+                                });
+                              }
+                            },
+                          );
+                        },
                       ),
                       ContactEmailVerification(
                         emailController: _emailController,
@@ -532,9 +663,11 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
                         verified: _emailVerified,
                         activeEmail: _activeEmail,
                         activeVerified: _activeVerified,
-                        // A Manager signs in with this address.
-                        signInEmail: !_isOfficer,
-                        requiresPasswordWhenChanged: !_isOfficer,
+                        // A Manager signs in with this address; an Officer may
+                        // also have a real login email if they promoted one.
+                        signInEmail: !_isOfficer || _hasLoginEmail,
+                        requiresPasswordWhenChanged:
+                            !_isOfficer || _hasLoginEmail,
                         isOnline: ConnectivityService.instance.isOnline,
                         verifier: _verifier,
                         saveEmail: _saveEmailForVerification,
@@ -561,6 +694,86 @@ class _AdminEditProfileScreenState extends State<AdminEditProfileScreen> {
                         hint: '09XXXXXXXXX',
                         prefixIcon: Icons.phone_outlined,
                         keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(11),
+                        ],
+                        errorText: _phoneAvailable == false ? l10n.registerPhoneTaken : null,
+                        suffixIcon: _isCheckingPhone
+                            ? Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              )
+                            : _phoneAvailable == null
+                            ? null
+                            : Icon(
+                                _phoneAvailable!
+                                    ? Icons.check_circle_rounded
+                                    : Icons.cancel_rounded,
+                                color: _phoneAvailable!
+                                    ? AppConstants.successGreen
+                                    : AppConstants.errorRed,
+                              ),
+                        onChanged: (v) {
+                          _phoneDebounce?.cancel();
+                          final t = v.trim();
+                          if (t.length != 11 ||
+                              !t.startsWith('09') ||
+                              t == _originalPhone) {
+                            setState(() {
+                              _isCheckingPhone = false;
+                              _phoneAvailable = null;
+                            });
+                            return;
+                          }
+                          setState(() {
+                            _isCheckingPhone = true;
+                            _phoneAvailable = null;
+                          });
+                          _phoneDebounce = Timer(
+                            const Duration(milliseconds: 700),
+                            () async {
+                              try {
+                                final taken = await AuthService.isPhoneTaken(
+                                  t,
+                                  excludeUserId: AuthService.currentUser?.id,
+                                );
+                                if (!mounted ||
+                                    _phoneController.text.trim() != t) {
+                                  return;
+                                }
+                                setState(() {
+                                  _isCheckingPhone = false;
+                                  _phoneAvailable = !taken;
+                                });
+                              } catch (_) {
+                                if (!mounted) return;
+                                setState(() {
+                                  _isCheckingPhone = false;
+                                  _phoneAvailable = null;
+                                });
+                              }
+                            },
+                          );
+                        },
+                        validator: (v) {
+                          final t = v?.trim() ?? '';
+                          if (t.isEmpty) return null;
+                          if (t.length != 11 || !t.startsWith('09')) {
+                            return l10n.registerInvalidPhone;
+                          }
+                          if (_phoneAvailable == false) {
+                            return l10n.registerPhoneTaken;
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
                       Row(

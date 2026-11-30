@@ -20,7 +20,7 @@ Color orderStatusColor(String status) {
     case 'delivered':
       return AppConstants.midGreen;
     case 'completed':
-      return AppConstants.primaryGreen;
+      return AppConstants.successGreen;
     case 'cancelled':
     case 'rejected': // legacy stored value, shown as cancelled
       return AppConstants.errorRed;

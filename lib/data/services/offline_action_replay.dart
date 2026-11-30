@@ -1,6 +1,10 @@
 import 'dart:typed_data';
 
+import '../repositories/add_member_repository.dart';
 import '../repositories/admin_profile_repository.dart';
+import 'admin_profile_state_service.dart';
+import 'auth_service.dart';
+import 'membership_document_service.dart';
 import '../repositories/buyer_address_repository.dart';
 import '../repositories/buyer_profile_repository.dart';
 import '../repositories/capital_contribution_repository.dart';
@@ -9,6 +13,7 @@ import '../repositories/farmer_profile_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../../core/utils/person_name.dart';
 import 'offline_actions.dart';
+import 'profile_state_service.dart';
 
 /// Sends one queued action to the server. Called only by SyncService.
 ///
@@ -32,6 +37,7 @@ class OfflineActionReplay {
           clearDateOfBirth: p['clearDateOfBirth'] as bool? ?? false,
           clearGender: p['clearGender'] as bool? ?? false,
         );
+        await FarmerProfileStateService.instance.refresh();
       case 'farmer_farm_details':
         await FarmerProfileRepository().updateFarmDetailsOnline(
           farmName: p['farmName'] as String?,
@@ -46,12 +52,75 @@ class OfflineActionReplay {
           farmOwnershipType: p['farmOwnershipType'] as String?,
           soilType: p['soilType'] as String?,
           waterSource: p['waterSource'] as String?,
+          clearLandArea: p['clearLandArea'] as bool? ?? false,
+          clearYearsFarming: p['clearYearsFarming'] as bool? ?? false,
+          clearOwnershipType: p['clearOwnershipType'] as bool? ?? false,
         );
+        await FarmerProfileStateService.instance.refresh();
       case 'farmer_photo':
         await FarmerProfileRepository().updatePhotoOnline(
           imageBytes: p['imageBytes'] as Uint8List,
           fileExtension: p['fileExtension'] as String,
         );
+        await FarmerProfileStateService.instance.refresh();
+      case 'farmer_resubmit_application':
+        await AuthService.updatePendingFarmerApplicationOnline(
+          farmName: p['farmName'] as String,
+          street: p['street'] as String,
+          building: p['building'] as String?,
+          houseNo: p['houseNo'] as String,
+          landAreaHectares: (p['landAreaHectares'] as num).toDouble(),
+          yearsFarming: p['yearsFarming'] as int,
+          farmOwnershipType: p['farmOwnershipType'] as String,
+          primaryCrops: (p['primaryCrops'] as List?)?.cast<String>() ?? const [],
+          residencyDoc: p['residencyDoc'] != null
+              ? MembershipDocumentPick.fromMap(p['residencyDoc'] as Map)
+              : null,
+          farmingDoc: p['farmingDoc'] != null
+              ? MembershipDocumentPick.fromMap(p['farmingDoc'] as Map)
+              : null,
+          validIdDoc: p['validIdDoc'] != null
+              ? MembershipDocumentPick.fromMap(p['validIdDoc'] as Map)
+              : null,
+          bylawsAgreed: p['bylawsAgreed'] as bool? ?? true,
+          orientationAgreed: p['orientationAgreed'] as bool? ?? true,
+        );
+        await FarmerProfileStateService.instance.refresh();
+      case 'admin_create_farmer':
+        final res = await AddMemberRepository().createMember(
+          username: p['username'] as String,
+          password: p['password'] as String,
+          surname: p['surname'] as String,
+          firstName: p['firstName'] as String,
+          middleInitial: p['middleInitial'] as String?,
+          suffix: p['suffix'] as String?,
+          phoneNumber: p['phoneNumber'] as String?,
+          contactEmail: p['contactEmail'] as String?,
+          dateOfBirth: decodeDate(p['dateOfBirth']),
+          gender: p['gender'] as String?,
+          farmName: p['farmName'] as String,
+          street: p['street'] as String,
+          building: p['building'] as String?,
+          houseNo: p['houseNo'] as String,
+          landAreaHectares: (p['landAreaHectares'] as num).toDouble(),
+          yearsFarming: p['yearsFarming'] as int,
+          farmOwnershipType: p['farmOwnershipType'] as String,
+          primaryCrops: (p['primaryCrops'] as List?)?.cast<String>() ?? const [],
+          residencyDoc: p['residencyDoc'] != null
+              ? MembershipDocumentPick.fromMap(p['residencyDoc'] as Map)
+              : null,
+          farmingDoc: p['farmingDoc'] != null
+              ? MembershipDocumentPick.fromMap(p['farmingDoc'] as Map)
+              : null,
+          validIdDoc: p['validIdDoc'] != null
+              ? MembershipDocumentPick.fromMap(p['validIdDoc'] as Map)
+              : null,
+          bylawsAgreed: p['bylawsAgreed'] as bool? ?? true,
+          orientationAgreed: p['orientationAgreed'] as bool? ?? true,
+        );
+        if (!res.isSuccess) {
+          throw Exception(res.message ?? 'Could not create farmer account.');
+        }
       case 'buyer_profile':
         await BuyerProfileRepository().updateProfileOnline(
           name: NameParts.fromRow(p['name'] as Map?),
@@ -70,13 +139,16 @@ class OfflineActionReplay {
           dateOfBirth: decodeDate(p['dateOfBirth']),
           gender: p['gender'] as String?,
         );
+        await AdminProfileStateService.instance.refresh();
       case 'admin_photo':
         await AdminProfileRepository().updatePhotoOnline(
           imageBytes: p['imageBytes'] as Uint8List,
           fileExtension: p['fileExtension'] as String,
         );
+        await AdminProfileStateService.instance.refresh();
       case 'admin_photo_remove':
         await AdminProfileRepository().removePhotoOnline();
+        await AdminProfileStateService.instance.refresh();
       case 'address_add':
         await BuyerAddressRepository().addAddressOnline(
           id: p['id'] as String,

@@ -55,7 +55,7 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
   String? _contactError;
   String? _loadError;
 
-  bool get _canEdit => signedInIsManager();
+  bool get _canEdit => StaffPermissions.instance.isManager;
 
   @override
   void initState() {
@@ -125,42 +125,60 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
   }
 
   Future<void> _save() async {
-    if (!signedInIsManager()) return;
+    if (!_canEdit) return;
     final l10n = AppLocalizations.of(context);
     final err = _validateContact(l10n);
     setState(() => _contactError = err);
     if (err != null || _busy) return;
+
+    final d = _details;
+    final contactTrimmed = _contact.text.trim();
+    final contactChanged = contactTrimmed != (d?.contactNumber ?? '').trim();
+    final needsContactVerify =
+        contactTrimmed.isNotEmpty &&
+        (!(d?.contactVerified ?? false) || contactChanged);
+    if (needsContactVerify) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text(
+            'Confirm Contact Number',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+          ),
+          content: Text(
+            'Please confirm that $contactTrimmed is correct and active. '
+            'Farmers, buyers, and cooperative members may use this number to '
+            'contact the cooperative through calls or text messages.',
+            style: GoogleFonts.inter(fontSize: 13, height: 1.45),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: Text(l10n.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              child: const Text('Confirm & Save'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
     setState(() => _busy = true);
     try {
       await _repo.saveDetails(
         latitude: _pin?.latitude,
         longitude: _pin?.longitude,
-        contactNumber: _contact.text.trim(),
+        contactNumber: contactTrimmed,
       );
+      if (needsContactVerify) {
+        await _repo.verifyContact();
+      }
       if (!mounted) return;
       AppToast.show(context, l10n.cdSaved);
       CooperativeAddressService.instance.invalidate();
-      await _load();
-    } catch (e, st) {
-      if (!mounted) return;
-      AppToast.show(context, friendlyError(l10n, e, st), isError: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _verify() async {
-    final l10n = AppLocalizations.of(context);
-    if (_dirty) {
-      AppToast.show(context, l10n.cdUnsaved, isError: true);
-      return;
-    }
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await _repo.verifyContact();
-      if (!mounted) return;
-      AppToast.show(context, l10n.cdVerifiedToast);
       await _load();
     } catch (e, st) {
       if (!mounted) return;
@@ -188,14 +206,15 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     final d = _details;
-    final canEdit = _canEdit;
     return Scaffold(
       backgroundColor: context.saganaColors.scaffoldBackground,
-      body: Column(
-        children: [
-          SubPageTopBar(title: l10n.cdTitle, onBack: () => context.pop()),
-          const ViewOnlyBanner(module: StaffModule.marketplace),
-          Expanded(
+      body: StaffAccessBuilder(
+        builder: (context, access) {
+          final canEdit = access.isManager;
+          return Column(
+            children: [
+              SubPageTopBar(title: l10n.cdTitle, onBack: () => context.pop()),
+              Expanded(
             child: _loading
                 ? const Padding(
                     padding: EdgeInsets.all(16),
@@ -358,21 +377,39 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
                                 errorText: _contactError,
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            _contactStatus(d, l10n),
+                            const SizedBox(height: 8),
+                            Text(
+                              'This number may be used by farmers, buyers, and members to reach the cooperative by call or text.',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.5,
+                                height: 1.4,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
                             if (canEdit &&
                                 d.hasRealContact &&
                                 !d.contactVerified) ...[
                               const SizedBox(height: 8),
-                              _help(l10n.cdVerifyHelp, cs),
-                              OutlinedButton.icon(
-                                key: const Key('cdVerify'),
-                                onPressed: _busy ? null : _verify,
-                                icon: const Icon(
-                                  Icons.verified_outlined,
-                                  size: 18,
-                                ),
-                                label: Text(l10n.cdVerify),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 16,
+                                    color: AppConstants.warningAmber,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'This contact number is not verified yet. Tap Save Changes to confirm and verify it.',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11.5,
+                                        height: 1.35,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppConstants.warningAmber,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ],
@@ -394,7 +431,9 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
                           label: l10n.cdSave,
                           isLoading: _busy,
                           onPressed:
-                              (_dirty &&
+                              ((_dirty ||
+                                      (d.hasRealContact &&
+                                          !d.contactVerified)) &&
                                   ConnectivityService.instance.isOnline &&
                                   !_busy)
                               ? _save
@@ -403,58 +442,10 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
                       ],
                     ],
                   ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Under the number: a yellow warning while it is not set, "not verified" while it is not
-  /// confirmed, a green tick once it is.
-  Widget _contactStatus(CooperativeDetails d, AppLocalizations l10n) {
-    final (text, color, icon) = !d.hasRealContact
-        ? (
-            l10n.cdContactPlaceholder,
-            AppConstants.warningAmber,
-            Icons.warning_amber_rounded,
-          )
-        : d.contactVerified
-        ? (
-            l10n.cdContactVerified,
-            AppConstants.successGreen,
-            Icons.verified_rounded,
-          )
-        : (
-            l10n.cdContactNotVerified,
-            AppConstants.warningAmber,
-            Icons.help_outline_rounded,
-          );
-    return Container(
-      key: const Key('cdContactStatus'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: GoogleFonts.inter(
-                fontSize: 12.5,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
-                color: color,
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

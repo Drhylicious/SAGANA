@@ -5,14 +5,18 @@ import 'package:latlong2/latlong.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/farmer_registration_address.dart';
-import '../../../core/utils/db_error_utils.dart';
+import '../../../core/utils/app_error_message.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../data/models/buyer_address_model.dart';
 import '../../../data/repositories/buyer_address_repository.dart';
 import '../../../data/repositories/buyer_profile_repository.dart';
+import '../../../data/repositories/farmer_profile_repository.dart';
+import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/device_location_service.dart';
+import '../../../data/services/hive_service.dart';
 import '../../../data/services/nominatim_service.dart';
+import '../../../data/services/profile_state_service.dart';
 import '../../widgets/address_map_widgets.dart';
 import '../../widgets/fixed_farmer_address_fields.dart';
 import '../../widgets/map_attribution_links.dart';
@@ -91,17 +95,37 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
     super.dispose();
   }
 
+  bool get _usesFarmerProfile {
+    try {
+      return HiveService.getUserRole() == 'farmer';
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _load() async {
     // Contact info is always the user's CURRENT profile — never a per-address
     // snapshot that can drift out of sync by editing here. Still written into
     // the address row's own columns on save (schema unchanged), just never
     // edited from this screen.
-    final profile = await _profileRepo.fetchProfile();
+    String fullName = '';
+    String phone = '';
+    if (_usesFarmerProfile) {
+      final fp =
+          FarmerProfileStateService.instance.profile ??
+          await FarmerProfileRepository().fetchProfile();
+      fullName = fp?.fullName ?? '';
+      phone = fp?.phoneNumber ?? '';
+    } else {
+      final profile = await _profileRepo.fetchProfile();
+      fullName = profile?.fullName ?? '';
+      phone = profile?.phoneNumber ?? '';
+    }
     final existing = widget.existing;
     if (!mounted) return;
     setState(() {
-      _profileFullName = profile?.fullName ?? '';
-      _profilePhone = profile?.phoneNumber ?? '';
+      _profileFullName = fullName;
+      _profilePhone = phone;
       if (existing != null) {
         _selectedLabel = existing.label;
         _notesCtrl.text = existing.notes ?? '';
@@ -193,6 +217,10 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
+    if (!ConnectivityService.instance.isOnline) {
+      setState(() => _error = l10n.errOffline);
+      return;
+    }
     if (_selectedLabel == null ||
         _pinnedLocation == null ||
         _notesCtrl.text.trim().isEmpty) {
@@ -252,7 +280,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
           await _repo.setDefaultAddress(existing.id);
         }
       } else {
-        final newId = await _repo.addAddress(
+        await _repo.addAddress(
           label: _selectedLabel!,
           recipientName: _profileFullName,
           contactNumber: _profilePhone,
@@ -263,12 +291,6 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
           isDefault: _isDefault,
           structure: structure,
         );
-        if (_isDefault) {
-          // Implicit consequence of adding this address, not a distinct
-          // "Set as default" tap — addAddress() already logged "Added
-          // address"; avoid a redundant second entry for one action.
-          await _repo.setDefaultAddress(newId, logActivity: false);
-        }
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -276,7 +298,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _error = friendlyErrorMessage(e);
+        _error = friendlyError(AppLocalizations.of(context), e);
       });
     }
   }
@@ -299,7 +321,9 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
           ),
           OfflineStatusCard(
             title: l10n.offlineStatusTitle,
-            message: l10n.offlineBuyerBody,
+            message: _usesFarmerProfile
+                ? l10n.offlineFarmerBody
+                : l10n.offlineBuyerBody,
           ),
           Expanded(
             child: _isLoading
@@ -504,45 +528,56 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.radiusLg,
                         ),
-                        decoration: BoxDecoration(
-                          color: sagana.cardBackground,
-                          borderRadius: BorderRadius.circular(
-                            AppConstants.radiusLg,
+                        onTap: widget.existing?.isDefault == true
+                            ? null
+                            : () => setState(() => _isDefault = !_isDefault),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
                           ),
-                          border: AppConstants.cardBorder,
-                          boxShadow: AppConstants.cardShadow,
-                        ),
-                        child: Row(
-                          children: [
-                            Transform.translate(
-                              offset: const Offset(-6, 0),
-                              child: Checkbox(
-                                value: _isDefault,
-                                activeColor: AppConstants.primaryGreen,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                visualDensity: VisualDensity.compact,
-                                onChanged: (v) =>
-                                    setState(() => _isDefault = v ?? false),
-                              ),
+                          decoration: BoxDecoration(
+                            color: sagana.cardBackground,
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.radiusLg,
                             ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                l10n.buyerAddressSetDefaultCheckbox,
-                                style: GoogleFonts.inter(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                            border: AppConstants.cardBorder,
+                            boxShadow: AppConstants.cardShadow,
+                          ),
+                          child: Row(
+                            children: [
+                              Transform.translate(
+                                offset: const Offset(-6, 0),
+                                child: Checkbox(
+                                  value: _isDefault,
+                                  activeColor: AppConstants.primaryGreen,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
+                                  onChanged: widget.existing?.isDefault == true
+                                      ? null
+                                      : (v) => setState(
+                                          () => _isDefault = v ?? false,
+                                        ),
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  l10n.buyerAddressSetDefaultCheckbox,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       if (_error != null) ...[

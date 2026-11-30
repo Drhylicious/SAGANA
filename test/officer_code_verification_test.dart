@@ -13,6 +13,7 @@ import 'package:sagana/data/models/farmer_member_model.dart';
 import 'package:sagana/data/repositories/account_management_repository.dart';
 import 'package:sagana/data/repositories/farmer_details_repository.dart';
 import 'package:sagana/data/services/hive_service.dart';
+import 'package:sagana/data/services/membership_document_service.dart';
 import 'package:sagana/data/services/staff_permission_service.dart';
 import 'package:sagana/presentation/navigation/app_router.dart';
 import 'package:sagana/presentation/screens/admin/add_new_member_screen.dart';
@@ -20,6 +21,7 @@ import 'package:sagana/presentation/screens/admin/buyer_management_screen.dart';
 import 'package:sagana/presentation/screens/admin/create_officer_account_screen.dart';
 import 'package:sagana/presentation/screens/admin/manage_accounts_screen.dart';
 import 'package:sagana/presentation/screens/admin/staff_accountability_screen.dart';
+import 'package:sagana/presentation/widgets/farmer_application_steps.dart';
 import 'package:sagana/presentation/widgets/officer_approval_notice.dart';
 import 'package:sagana/presentation/widgets/view_only_banner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -57,6 +59,12 @@ void main() {
       publishableKey: 'test-key',
       httpClient: fake,
     );
+    FarmerApplicationLookups.debugOwnershipOverride = const [
+      'Owned',
+      'Leased',
+      'Communal',
+    ];
+    FarmerApplicationLookups.debugCropsOverride = const ['Avocado', 'Tomato'];
   });
 
   setUp(() {
@@ -333,7 +341,7 @@ void main() {
   });
 
   // ──────────────────── Create Farmer Account: three steps ────────────────────
-  group('Create Farmer Account (Personal, Address, Summary)', () {
+  group('Create Farmer Account (5-step flow)', () {
     Future<void> fillPersonal(
       WidgetTester t, {
       String username = 'juan.reyes',
@@ -368,50 +376,112 @@ void main() {
       await settle(t);
     }
 
-    Future<void> fillAddress(WidgetTester t) async {
+    Future<void> fillFarm(WidgetTester t) async {
       await t.enterText(
-        find.widgetWithText(TextFormField, 'Street *'),
+        find.widgetWithText(TextFormField, 'Farm Name *'),
+        'Reyes Farm',
+      );
+      await t.enterText(
+        find.widgetWithText(TextFormField, 'Land Area (hectares) *'),
+        '1.5',
+      );
+      await t.enterText(
+        find.widgetWithText(TextFormField, 'Years of Farming *'),
+        '5',
+      );
+      await t.ensureVisible(find.text('Select ownership type'));
+      await t.tap(find.text('Select ownership type'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.text('Owned').last);
+      await t.pump(const Duration(milliseconds: 300));
+      await t.enterText(
+        find.widgetWithText(TextFormField, 'Street / Sitio / Purok *'),
         'Rizal St.',
       );
       await t.enterText(
-        find.widgetWithText(TextFormField, 'House No. *'),
+        find.widgetWithText(TextFormField, 'House / Lot Number *'),
         '12',
       );
+      await t.ensureVisible(find.text('Select primary crops'));
+      await t.tap(find.text('Select primary crops'));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.text('Avocado').last);
+      await t.pump(const Duration(milliseconds: 200));
+      // Tap outside the overlay to close the multi-select dropdown.
+      await t.tapAt(const Offset(10, 10));
+      await t.pump(const Duration(milliseconds: 200));
+    }
+
+    Future<void> fillDocuments(WidgetTester t) async {
+      MembershipDocumentService.debugPickOverride = (_) async =>
+          MembershipDocumentPick(
+            fileName: 'doc.pdf',
+            extension: 'pdf',
+            bytes: Uint8List.fromList([1, 2, 3]),
+          );
+      MembershipDocumentService.debugUploadOverride = (folder, docKey, doc) async =>
+          'https://example.com/$folder/$docKey.${doc.extension}';
+      addTearDown(() {
+        MembershipDocumentService.debugPickOverride = null;
+        MembershipDocumentService.debugUploadOverride = null;
+      });
+      for (var i = 0; i < 3; i++) {
+        final btn = find.text('Upload File').first;
+        await t.ensureVisible(btn);
+        await t.tap(btn);
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> fillAgreement(WidgetTester t) async {
+      final boxes = find.byType(Checkbox);
+      for (var i = 0; i < 3; i++) {
+        await t.ensureVisible(boxes.at(i));
+        await t.tap(boxes.at(i));
+        await t.pump();
+      }
     }
 
     ftest(
-      'step 1 has no Cooperative Membership or Initial Crops; Next opens the Address step',
+      'step 1 has no Cooperative Membership or Initial Crops; Next opens Farm Information',
       (t) async {
         await setRole(t, 'admin');
         await pumpRouted(t, const AddNewMemberScreen());
-        expect(find.text('Step 1 of 3'), findsOneWidget);
+        expect(find.text('Step 1 of 5'), findsOneWidget);
         expect(find.text('Personal Information'), findsWidgets);
         expect(find.text('Cooperative Membership'), findsNothing);
         expect(find.text('Initial Crops'), findsNothing);
         await fillPersonal(t);
         await next(t);
-        expect(find.text('Step 2 of 3'), findsOneWidget);
-        expect(find.text('Address Information'), findsWidgets);
-        expect(find.widgetWithText(TextFormField, 'Street *'), findsOneWidget);
-        // The fixed service area is shown, locked.
-        expect(find.text('Payanas'), findsOneWidget);
+        expect(find.text('Step 2 of 5'), findsOneWidget);
+        expect(find.text('Farm Information'), findsWidgets);
+        expect(
+          find.widgetWithText(TextFormField, 'Street / Sitio / Purok *'),
+          findsOneWidget,
+        );
+        // The fixed service area is shown as a single displayed address.
+        expect(find.textContaining('Payanas'), findsOneWidget);
       },
     );
 
-    ftest('the Address step will not continue with a blank street', (t) async {
+    ftest('the Farm Information step will not continue with a blank street', (t) async {
       await setRole(t, 'admin');
       await pumpRouted(t, const AddNewMemberScreen());
       await fillPersonal(t);
       await next(t);
       await t.enterText(
-        find.widgetWithText(TextFormField, 'House No. *'),
+        find.widgetWithText(TextFormField, 'Farm Name *'),
+        'Reyes Farm',
+      );
+      await t.enterText(
+        find.widgetWithText(TextFormField, 'House / Lot Number *'),
         '12',
       );
       await next(t);
       expect(
-        find.text('Step 2 of 3'),
+        find.text('Step 2 of 5'),
         findsOneWidget,
-        reason: 'stays on the address step',
+        reason: 'stays on the farm information step',
       );
     });
 
@@ -420,11 +490,11 @@ void main() {
       await pumpRouted(t, const AddNewMemberScreen());
       await fillPersonal(t);
       await next(t);
-      await fillAddress(t);
+      await fillFarm(t);
       await t.ensureVisible(find.text('Back'));
       await t.tap(find.text('Back'));
       await settle(t);
-      expect(find.text('Step 1 of 3'), findsOneWidget);
+      expect(find.text('Step 1 of 5'), findsOneWidget);
       expect(find.text('juan.reyes'), findsOneWidget);
     });
 
@@ -438,19 +508,24 @@ void main() {
           .map((w) => w.controller?.text ?? '')
           .firstWhere((v) => v.length >= 8 && v != 'juan.reyes');
       await next(t);
-      await fillAddress(t);
+      await fillFarm(t);
       await next(t);
-      expect(find.text('Step 3 of 3'), findsOneWidget);
+      await fillDocuments(t);
+      await next(t);
+      await fillAgreement(t);
+      await next(t);
+      expect(find.text('Step 5 of 5'), findsOneWidget);
       expect(find.text('Review and Confirm'), findsWidgets);
       expect(find.text('Ana Reyes'), findsOneWidget);
       expect(find.text('juan.reyes'), findsOneWidget);
+      expect(find.text('Reyes Farm'), findsOneWidget);
       expect(find.textContaining('Rizal St.'), findsOneWidget);
       expect(find.textContaining(password), findsNothing);
       expect(find.text('Create Farmer Account'), findsOneWidget);
     });
 
     ftest(
-      'Manager: creating sends the address, no membership fields, then shows the username',
+      'Manager: creating sends farm, documents, and agreement, then shows the username',
       (t) async {
         await setRole(t, 'admin');
         fake.on(
@@ -460,7 +535,11 @@ void main() {
         await pumpRouted(t, const AddNewMemberScreen());
         await fillPersonal(t);
         await next(t);
-        await fillAddress(t);
+        await fillFarm(t);
+        await next(t);
+        await fillDocuments(t);
+        await next(t);
+        await fillAgreement(t);
         await next(t);
         await t.ensureVisible(find.text('Create Farmer Account'));
         await t.tap(find.text('Create Farmer Account'));
@@ -470,28 +549,23 @@ void main() {
         expect(sent.length, 1);
         final b = sent.single.jsonMap;
         expect(b['p_username'], 'juan.reyes');
-        expect(b['p_street'], 'Rizal St.');
-        expect(b['p_house_no'], '12');
-        expect(b['p_building'], isNull);
-        for (final removed in [
-          'p_initial_contribution',
-          'p_initial_crops',
-          'p_share_value_per_unit',
-          'p_membership_year',
-        ]) {
-          expect(
-            b.containsKey(removed),
-            isFalse,
-            reason: '$removed is no longer sent',
-          );
-        }
+        expect(b['p_farm_name'], 'Reyes Farm');
+        expect(b['p_farm_street'], 'Rizal St.');
+        expect(b['p_farm_house_no'], '12');
+        expect(b['p_farm_building'], isNull);
+        expect(b['p_land_area_hectares'], 1.5);
+        expect(b['p_years_farming'], 5);
+        expect(b['p_farm_ownership_type'], 'Owned');
+        expect(b['p_initial_crops'], ['Avocado']);
+        expect(b['p_bylaws_agreed'], isTrue);
+        expect(b['p_orientation_agreed'], isTrue);
         expect(
-          find.byType(AlertDialog),
+          find.byType(Dialog),
           findsOneWidget,
           reason: 'the Manager is not asked first; the result dialog shows',
         );
         expect(find.text('Account Created'), findsOneWidget);
-        final dialog = find.byType(AlertDialog);
+        final dialog = find.byType(Dialog);
         expect(
           find.descendant(
             of: dialog,
@@ -533,7 +607,11 @@ void main() {
         await pumpRouted(t, const AddNewMemberScreen());
         await fillPersonal(t, username: 'maria.cruz');
         await next(t);
-        await fillAddress(t);
+        await fillFarm(t);
+        await next(t);
+        await fillDocuments(t);
+        await next(t);
+        await fillAgreement(t);
         await next(t);
         await t.ensureVisible(find.text('Create Farmer Account'));
         await t.tap(find.text('Create Farmer Account'));
@@ -554,7 +632,7 @@ void main() {
         await settle(t);
         expect(fake.calls('POST /rest/v1/rpc/create_farmer_account').length, 1);
         expect(find.text('Account Created'), findsOneWidget);
-        final dialog = find.byType(AlertDialog);
+        final dialog = find.byType(Dialog);
         expect(
           find.descendant(
             of: dialog,
@@ -580,7 +658,7 @@ void main() {
       await t.enterText(find.byType(TextFormField).at(0), 'juan.reyes2');
       await settle(t, 800);
       await next(t);
-      expect(find.text('Step 1 of 3'), findsOneWidget);
+      expect(find.text('Step 1 of 5'), findsOneWidget);
     });
   });
 
@@ -1279,17 +1357,17 @@ void main() {
           'GET /rest/v1/member_status_events',
           (_) => [
             {
-              'from_status': 'pending',
-              'to_status': 'active',
-              'reason': 'Application approved',
+              'from_status': 'draft',
+              'to_status': 'pending',
+              'reason': 'Submitted',
               'created_at': '2026-11-03T01:00:00Z',
               'actor_name': 'Olivia One',
               'actor_role': 'officer',
             },
             {
-              'from_status': 'active',
-              'to_status': 'suspended',
-              'reason': 'Late',
+              'from_status': 'pending',
+              'to_status': 'rejected',
+              'reason': 'Incomplete',
               'created_at': '2026-11-04T01:00:00Z',
               'actor_name': 'The Manager',
               'actor_role': 'admin',
@@ -1808,7 +1886,7 @@ void main() {
         );
         expect(find.byKey(const ValueKey('log-feature-prices')), findsNothing);
         await tap('log-feature-orders');
-        expect(last()['table_name'], 'in.("orders")');
+        expect(last()['table_name'], 'in.("orders","program_product_purchases")');
 
         await tap('log-chip-loans');
         expect(
@@ -1931,8 +2009,8 @@ void main() {
       );
       final tl = lookupAppLocalizations(const Locale('tl'));
       expect(find.text(tl.registerStepPersonal), findsWidgets);
-      expect(find.text(tl.registerStepIndicator(1, 3)), findsOneWidget);
-      expect(find.text('Step 1 of 3'), findsNothing);
+      expect(find.text(tl.registerStepIndicator(1, 5)), findsOneWidget);
+      expect(find.text('Step 1 of 5'), findsNothing);
     });
 
     ftest(

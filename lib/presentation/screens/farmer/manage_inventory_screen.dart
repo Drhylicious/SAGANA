@@ -1,6 +1,7 @@
+import 'dart:async';
 import '../../../core/l10n/localized_labels.dart';
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -83,27 +84,25 @@ class _ManageInventoryScreenState extends State<ManageInventoryScreen> {
   bool _isLoading = true;
   bool _isOnline = true;
   String _searchQuery = '';
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     AppEventService.instance.addListener(_onHarvestRecorded);
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _loadData();
     _searchController.addListener(_onSearchChanged);
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     AppEventService.instance.removeListener(_onHarvestRecorded);
     _searchController.dispose();
     super.dispose();
@@ -115,32 +114,38 @@ class _ManageInventoryScreenState extends State<ManageInventoryScreen> {
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
-    // Bring shelf-life state up to date first (reminder, expiry-day discount,
-    // unavailable listings). The database also does this on a schedule; this
-    // call is harmless when there is nothing to do, and does nothing offline.
-    await _shelfRepo.process();
-    final results = await Future.wait([
-      _repo.fetchBatches(),
-      _repo.fetchSummary(),
-      _cropRepo.fetchCrops(),
-      _offerRepo.fetchBatchIdsWithPendingOffers(),
-      _marketLinkingRepo.fetchMyActiveSubmissionBatchIds(),
-      _marketLinkingRepo.fetchMyEnrollment(),
-    ]);
-    if (!mounted) return;
-    final crops = results[2] as List<FarmerCropModel>;
-    setState(() {
-      _allBatches = results[0] as List<InventoryBatchModel>;
-      _summary = results[1] as Map<String, double>;
-      _hasCrops = crops.isNotEmpty;
-      _cropsById = {for (final c in crops) c.id: c};
-      _pendingOfferBatchIds = results[3] as Set<String>;
-      _activeMarketLinkingBatchIds = results[4] as Set<String>;
-      _gingerEnrollmentStatus = (results[5] as DaAmadEnrollmentModel?)?.status;
-      _applyFilters();
-      _isLoading = false;
-    });
-    _openRequestedCheck();
+    try {
+      await _shelfRepo.process();
+      final results = await Future.wait([
+        _repo.fetchBatches(),
+        _repo.fetchSummary(),
+        _cropRepo.fetchCrops(),
+        _offerRepo.fetchBatchIdsWithPendingOffers(),
+        _marketLinkingRepo.fetchMyActiveSubmissionBatchIds(),
+        _marketLinkingRepo.fetchMyEnrollment(),
+      ]);
+      if (!mounted) return;
+      final crops = results[2] as List<FarmerCropModel>;
+      setState(() {
+        _allBatches = results[0] as List<InventoryBatchModel>;
+        _summary = results[1] as Map<String, double>;
+        _hasCrops = crops.isNotEmpty;
+        _cropsById = {for (final c in crops) c.id: c};
+        _pendingOfferBatchIds = results[3] as Set<String>;
+        _activeMarketLinkingBatchIds = results[4] as Set<String>;
+        _gingerEnrollmentStatus = (results[5] as DaAmadEnrollmentModel?)?.status;
+        _applyFilters();
+        _isLoading = false;
+      });
+      _openRequestedCheck();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      PostActionFeedback.error(
+        context,
+        AppLocalizations.of(context).enhCouldNotSubmitRequestPleaseTryAgain,
+      );
+    }
   }
 
   /// Opens the produce check a shelf-life notification pointed at.
@@ -362,8 +367,19 @@ class _ManageInventoryScreenState extends State<ManageInventoryScreen> {
                 return;
               }
               Navigator.pop(context);
-              await _repo.updateQuantity(batch.id, roundQuantity(newQty));
-              _loadData();
+              try {
+                await _repo.updateQuantity(batch.id, roundQuantity(newQty));
+                if (mounted) _loadData();
+              } catch (_) {
+                if (mounted) {
+                  PostActionFeedback.error(
+                    context,
+                    AppLocalizations.of(
+                      context,
+                    ).enhCouldNotSubmitRequestPleaseTryAgain,
+                  );
+                }
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppConstants.primaryGreen,
@@ -535,6 +551,11 @@ class _ManageInventoryScreenState extends State<ManageInventoryScreen> {
       case DisposalAction.informal:
         if (!await ensureFeatureAvailable(context, RestrictableFeature.informalSale)) return;
         if (!mounted) return;
+        if (batch.shelfLife?.hold == true ||
+            batch.shelfLife?.stage == ShelfLifeStage.expired) {
+          await _checkProduce(batch);
+          break;
+        }
         final result = await showRecordInformalSaleDialog(
           context,
           batch: batch,
@@ -971,42 +992,26 @@ class _BatchCard extends StatelessWidget {
     // A batch reported as rotten is greyed out: it is a record, not stock.
     return Opacity(
       opacity: isRottenLost ? 0.55 : 1,
-      child: ClipRRect(
-      borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color:
-                context
-                    .adaptiveSurface(
-                      batch.isSoldOut || isRottenLost
-                          ? const Color(0xFFF1F5F9)
-                          : Colors.white,
-                    )
-                    .withValues(alpha: 0.70),
-            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
-            boxShadow: [
-              BoxShadow(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurfaceVariant.withValues(alpha: 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: (batch.isSoldOut || isRottenLost)
+              ? context.adaptiveSurface(const Color(0xFFF1F5F9))
+              : context.saganaColors.cardBackground,
+          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.24),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header row
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _BatchCropImage(crop: crop, category: crop?.category ?? ''),
-                  const SizedBox(width: 12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header row
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _BatchCropImage(crop: crop, category: crop?.category ?? ''),
+                const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1301,8 +1306,6 @@ class _BatchCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-      ),
     );
   }
 

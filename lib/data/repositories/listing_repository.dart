@@ -262,7 +262,7 @@ class ListingRepository {
       if (row == null) return null;
       final priceUpdates = await ShelfLifeRepository()
           .fetchPriceUpdateRequired();
-      return _hydrate({...row, 'price_update_rule': priceUpdates[listingId]});
+      return await _hydrate({...row, 'price_update_rule': priceUpdates[listingId]});
     } catch (_) {
       return null;
     }
@@ -317,6 +317,7 @@ class ListingRepository {
   // listing (reservation already released either way) can be deleted, so
   // this is safe regardless of which UI caller invokes it.
   Future<void> deleteListing(String listingId) async {
+    await ServerOnly.ensureOnline();
     await _client.rpc('delete_listing', params: {'p_listing_id': listingId});
     AppEventService.instance.notify();
   }

@@ -459,7 +459,9 @@ class BuyerMarketplaceRepository {
   // change that. It exists so a future UI step (not part of this phase) can
   // show the buyer an accurate "still available" number before they commit,
   // in one query instead of one round-trip per cart item.
-  Future<Map<String, double>> fetchCurrentRemainingKg(
+  /// Returns `null` when the live stock lookup fails (offline/network error) so
+  /// the caller never mistakes a failed query for sold-out items.
+  Future<Map<String, double>?> fetchCurrentRemainingKg(
     List<String> listingIds,
   ) async {
     if (listingIds.isEmpty) return {};
@@ -473,7 +475,7 @@ class BuyerMarketplaceRepository {
       debugPrint(
         'BuyerMarketplaceRepository.fetchCurrentRemainingKg failed: $e',
       );
-      return {};
+      return null;
     }
   }
 
@@ -487,7 +489,13 @@ class BuyerMarketplaceRepository {
   ) async {
     if (listingIds.isEmpty) return {};
     try {
-      final rows = await chunkedIn(listingIds, (slice) => _client.from('marketplace_listings').select('id, status, remaining_kg, crop_type, farmer_id').inFilter('id', slice));
+      final rows = await chunkedIn(
+        listingIds,
+        (slice) => _client
+            .from('marketplace_listings')
+            .select('id, status, remaining_kg, price_per_kg, crop_type, farmer_id')
+            .inFilter('id', slice),
+      );
       return {for (final r in rows) r['id'] as String: r};
     } catch (e) {
       debugPrint('BuyerMarketplaceRepository.fetchCartListingRows failed: $e');
@@ -526,29 +534,25 @@ class BuyerMarketplaceRepository {
   }) async {
     await ServerOnly.ensureOnline();
     await AuthService.requireActiveMembership();
-    try {
-      final result = await _client.rpc(
-        'place_order',
-        params: {
-          'p_listing_id': listingId,
-          // Rounded to the 2 decimals the database stores (a cart total built
-          // from 0.1 + 0.2 must not travel as 0.30000000000000004).
-          'p_quantity_kg': roundQuantity(quantityKg),
-          'p_fulfillment_method': fulfillmentMethod,
-          'p_delivery_address': deliveryAddress,
-          'p_delivery_latitude': deliveryLatitude,
-          'p_delivery_longitude': deliveryLongitude,
-          'p_delivery_contact_number': deliveryContactNumber,
-          'p_delivery_notes': deliveryNotes,
-          'p_delivery_recipient_name': deliveryRecipientName,
-          'p_delivery_label': deliveryLabel,
-          if (requestId != null) 'p_request_id': requestId,
-          if (groupId != null) 'p_group_id': groupId,
-        },
-      );
-      return result as String;
-    } on PostgrestException catch (e) {
-      throw Exception(e.message);
-    }
+    final result = await _client.rpc(
+      'place_order',
+      params: {
+        'p_listing_id': listingId,
+        // Rounded to the 2 decimals the database stores (a cart total built
+        // from 0.1 + 0.2 must not travel as 0.30000000000000004).
+        'p_quantity_kg': roundQuantity(quantityKg),
+        'p_fulfillment_method': fulfillmentMethod,
+        'p_delivery_address': deliveryAddress,
+        'p_delivery_latitude': deliveryLatitude,
+        'p_delivery_longitude': deliveryLongitude,
+        'p_delivery_contact_number': deliveryContactNumber,
+        'p_delivery_notes': deliveryNotes,
+        'p_delivery_recipient_name': deliveryRecipientName,
+        'p_delivery_label': deliveryLabel,
+        if (requestId != null) 'p_request_id': requestId,
+        if (groupId != null) 'p_group_id': groupId,
+      },
+    );
+    return result as String;
   }
 }

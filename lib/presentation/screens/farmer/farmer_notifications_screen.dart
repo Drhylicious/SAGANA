@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/sagana_colors.dart';
+import '../../../core/utils/notification_navigation.dart';
 import '../../../data/models/notification_model.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/services/app_event_service.dart';
@@ -35,12 +36,7 @@ class _FarmerNotificationsScreenState extends State<FarmerNotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
     ConnectivityService.instance.onConnectivityChanged.listen((online) {
       if (mounted) setState(() => _isOnline = online);
@@ -89,13 +85,7 @@ class _FarmerNotificationsScreenState extends State<FarmerNotificationsScreen> {
       AppEventService.instance.notify();
     }
     if (!mounted) return;
-    if (n.routeOnTap != null) {
-      if (n.routeExtra != null) {
-        context.push(n.routeOnTap!, extra: n.routeExtra);
-      } else {
-        context.push(n.routeOnTap!);
-      }
-    }
+    openNotification(context, n, role: 'farmer');
   }
 
   /// The crop a shelf-life notice is about, read from its title ("Check Your

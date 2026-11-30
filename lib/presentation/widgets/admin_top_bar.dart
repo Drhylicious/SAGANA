@@ -185,7 +185,7 @@ class AdminTopBar extends StatelessWidget {
                                   color: AppConstants.errorRed,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: Colors.white,
+                                    color: sagana.glassBackground,
                                     width: 1.5,
                                   ),
                                 ),

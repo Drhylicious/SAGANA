@@ -294,6 +294,12 @@ class _CoopInventoryRepository {
         'delete_inventory_item',
         params: {'p_inventory_id': id},
       );
+      AdminActivityRepository().log(
+        module: 'inventory',
+        actionType: 'deleted',
+        message: const AdminLogMessage('adminLogInventoryDeleted'),
+        referenceId: id,
+      );
       return true;
     } catch (_) {
       return false;
@@ -743,6 +749,7 @@ class _AdminInventoryScreenState extends State<AdminInventoryScreen> {
     bool isSaving = false;
     Uint8List? pickedImageBytes;
     String? pickedImageExt;
+    FormFieldState<Uint8List?>? photoFieldState;
     // Local copy so the sheet's own dropdown updates immediately when a
     // category is added inline, without waiting for the screen behind it
     // to rebuild (it isn't listening to this already-open dialog route).
@@ -773,6 +780,7 @@ class _AdminInventoryScreenState extends State<AdminInventoryScreen> {
                     ? picked.name.split('.').last.toLowerCase()
                     : 'jpg';
               });
+              photoFieldState?.didChange(bytes);
             }
 
             Future<void> submit() async {
@@ -909,59 +917,90 @@ class _AdminInventoryScreenState extends State<AdminInventoryScreen> {
                       ),
                     const SizedBox(height: 12),
                     Text(
-                      l10n.adminInvItemPhotoLabel,
+                      '${l10n.adminInvItemPhotoLabel} *',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    GestureDetector(
-                      onTap: pickImage,
-                      child: Container(
-                        height: 120,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Theme.of(ctx)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(
-                            AppConstants.radiusMd,
-                          ),
-                          border: Border.all(
-                            color: Theme.of(
-                              ctx,
-                            ).colorScheme.outline.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: pickedImageBytes != null
-                            ? Image.memory(pickedImageBytes!, fit: BoxFit.cover)
-                            : Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.add_photo_alternate_outlined,
-                                    color: Theme.of(
-                                      ctx,
-                                    ).colorScheme.onSurfaceVariant,
+                    FormField<Uint8List?>(
+                      initialValue: pickedImageBytes,
+                      validator: (v) => v == null ? l10n.cropMgmtImageRequired : null,
+                      builder: (field) {
+                        photoFieldState = field;
+                        final cs = Theme.of(ctx).colorScheme;
+                        final hasError = field.hasError;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GestureDetector(
+                              onTap: pickImage,
+                              child: Container(
+                                height: 120,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: cs.surfaceContainerHighest.withValues(
+                                    alpha: 0.3,
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    ).enhTapToAddAPhoto,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      color: Theme.of(
-                                        ctx,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppConstants.radiusMd,
                                   ),
-                                ],
+                                  border: Border.all(
+                                    color: hasError
+                                        ? cs.error
+                                        : cs.outline.withValues(alpha: 0.2),
+                                    width: hasError ? 1.5 : 1,
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: pickedImageBytes != null
+                                    ? Image.memory(
+                                        pickedImageBytes!,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.add_photo_alternate_outlined,
+                                            color: hasError
+                                                ? cs.error
+                                                : cs.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            AppLocalizations.of(
+                                              context,
+                                            ).enhTapToAddAPhoto,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12,
+                                              color: hasError
+                                                  ? cs.error
+                                                  : cs.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                               ),
-                      ),
+                            ),
+                            if (hasError && field.errorText != null) ...[
+                              const SizedBox(height: 6),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 12),
+                                child: Text(
+                                  field.errorText!,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: cs.error,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -2763,12 +2802,48 @@ class _AdminInventoryScreenState extends State<AdminInventoryScreen> {
                                                         enabled:
                                                             _isOnline &&
                                                             !_showArchived,
-                                                        child: _menuRow(
-                                                          Icons.edit_outlined,
-                                                          AppLocalizations.of(
-                                                            context,
-                                                          ).enhEditItem,
-                                                          cs.onSurface,
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Expanded(
+                                                              child: _menuRow(
+                                                                Icons
+                                                                    .edit_outlined,
+                                                                AppLocalizations.of(
+                                                                  context,
+                                                                ).enhEditItem,
+                                                                cs.onSurface,
+                                                              ),
+                                                            ),
+                                                            if (!_showArchived &&
+                                                                ((item.imageUrl ==
+                                                                        null ||
+                                                                    item.imageUrl!
+                                                                        .trim()
+                                                                        .isEmpty) ||
+                                                                    (item.unitCost ==
+                                                                        null ||
+                                                                    item.unitCost! <=
+                                                                        0) ||
+                                                                    item.reorderLevel <=
+                                                                        0))
+                                                              Container(
+                                                                width: 8,
+                                                                height: 8,
+                                                                margin:
+                                                                    const EdgeInsets.only(
+                                                                      left: 8,
+                                                                    ),
+                                                                decoration:
+                                                                    const BoxDecoration(
+                                                                      color: AppConstants
+                                                                          .errorRed,
+                                                                      shape: BoxShape
+                                                                          .circle,
+                                                                    ),
+                                                              ),
+                                                          ],
                                                         ),
                                                       ),
                                                       PopupMenuItem(

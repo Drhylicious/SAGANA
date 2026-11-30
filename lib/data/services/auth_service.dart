@@ -16,6 +16,8 @@ import 'device_name_service.dart';
 import 'guest_mode_service.dart';
 import 'hive_service.dart';
 import 'market_types_service.dart';
+import 'membership_document_service.dart';
+import 'offline_actions.dart';
 import 'push_notification_service.dart';
 import 'staff_permission_service.dart';
 import 'offline_preload.dart';
@@ -71,7 +73,7 @@ class AuthService {
   static final ActivityThrottle _activity = ActivityThrottle();
 
   static void touchLastActive({bool force = false}) {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || HiveService.isPasswordResetPending) return;
     final now = DateTime.now();
     if (!_activity.shouldStamp(now, force: force)) return;
     _activity.markStamped(now);
@@ -83,6 +85,19 @@ class AuthService {
         _activity.markFailed();
       }
     }());
+  }
+
+  // ── Welcome Congratulations ───────────────────────────────────────────────────
+  /// True exactly once for a newly onboarded Buyer, Officer or approved Farmer
+  /// (see supabase_schema_welcome_congrats.sql). False for everyone else and on
+  /// any error, so a failure never shows the dialog by mistake.
+  static Future<bool> claimWelcomeCongratulations() async {
+    try {
+      final r = await _client.rpc('claim_welcome_congrats');
+      return r == true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // ── Login ─────────────────────────────────────────────────────────────────────
@@ -277,11 +292,20 @@ class AuthService {
     String? contactEmail, // optional; stored as a contact address, not verified
     DateTime? dateOfBirth, // farmers — 18+ enforced here and by the database
     String? gender, // male | female | prefer_not_to_say
-    // Farmers only. Region, province, city, barangay and postal code are fixed
-    // by the database, so only these three are sent.
+    // Farmers only: 5-step application fields.
+    String? farmName,
     String? street,
     String? building,
     String? houseNo,
+    double? landAreaHectares,
+    int? yearsFarming,
+    String? farmOwnershipType,
+    List<String> primaryCrops = const [],
+    MembershipDocumentPick? residencyDoc,
+    MembershipDocumentPick? farmingDoc,
+    MembershipDocumentPick? validIdDoc,
+    bool bylawsAgreed = false,
+    bool orientationAgreed = false,
   }) async {
     final cleanSurname = PersonName.clean(surname);
     final cleanFirstName = PersonName.clean(firstName);
@@ -293,17 +317,18 @@ class AuthService {
 
     // Checked before any sign-in identity exists, so a mistyped name never
     // creates (and then has to roll back) an account.
+    final l = currentL10n();
     if (PersonName.checkPart(cleanSurname, required: true) != null) {
-      throw const AuthException('Please enter a valid surname.');
+      throw AuthException(l.authErrSurname);
     }
     if (PersonName.checkPart(cleanFirstName, required: true) != null) {
-      throw const AuthException('Please enter a valid first name.');
+      throw AuthException(l.authErrFirstName);
     }
     if (!PersonName.isValidInitial(middleInitial)) {
-      throw const AuthException('Middle initial must be a single letter.');
+      throw AuthException(l.authErrMiddleInitial);
     }
     if ((suffix ?? '').trim().isNotEmpty && cleanSuffix == null) {
-      throw const AuthException('Please choose a valid suffix.');
+      throw AuthException(l.authErrSuffix);
     }
     final fullName = PersonName.compose(
       firstName: cleanFirstName,
@@ -312,10 +337,7 @@ class AuthService {
       suffix: cleanSuffix,
     );
     if (!isValidUsernameFormat(normalizedUsername)) {
-      throw const AuthException(
-        'Username must be 3 to 30 characters: letters, numbers, dots, '
-        'underscores or hyphens.',
-      );
+      throw AuthException(l.authErrUsernameFormat);
     }
 
     // 18+ membership rule (farmers only — not Buyers).
@@ -327,9 +349,7 @@ class AuthService {
         dateOfBirth.day,
       );
       if (eighteenthBirthday.isAfter(now)) {
-        throw const AuthException(
-          'You must be at least 18 years old to register as a cooperative member.',
-        );
+        throw AuthException(l.dlAuthAge18);
       }
     }
 
@@ -337,14 +357,12 @@ class AuthService {
     if (trimmedPhone != null && trimmedPhone.isNotEmpty) {
       normalizedPhone = normalizePhilippineMobile(trimmedPhone);
       if (normalizedPhone == null) {
-        throw const AuthException(
-          'Please enter a valid Philippine mobile number.',
-        );
+        throw AuthException(l.registerInvalidPhone);
       }
     }
     if (trimmedContactEmail != null && trimmedContactEmail.isNotEmpty) {
       if (!isValidEmailFormat(trimmedContactEmail)) {
-        throw const AuthException('Please enter a valid email address.');
+        throw AuthException(l.registerInvalidEmail);
       }
     }
 
@@ -390,6 +408,37 @@ class AuthService {
     final userId = response.user!.id;
 
     try {
+      String? residencyUrl = residencyDoc?.uploadedUrl;
+      String? farmingUrl = farmingDoc?.uploadedUrl;
+      String? validIdUrl = validIdDoc?.uploadedUrl;
+
+      if (role == AppConstants.roleFarmer) {
+        if (residencyDoc != null && residencyDoc.bytes != null) {
+          residencyUrl = await MembershipDocumentService.uploadDocument(
+            client: _client,
+            folder: userId,
+            docKey: 'residency',
+            doc: residencyDoc,
+          );
+        }
+        if (farmingDoc != null && farmingDoc.bytes != null) {
+          farmingUrl = await MembershipDocumentService.uploadDocument(
+            client: _client,
+            folder: userId,
+            docKey: 'farming',
+            doc: farmingDoc,
+          );
+        }
+        if (validIdDoc != null && validIdDoc.bytes != null) {
+          validIdUrl = await MembershipDocumentService.uploadDocument(
+            client: _client,
+            folder: userId,
+            docKey: 'valid_id',
+            doc: validIdDoc,
+          );
+        }
+      }
+
       final result = await _client.rpc(
         'register_account',
         params: {
@@ -408,17 +457,46 @@ class AuthService {
               ? dateOfBirth?.toIso8601String().split('T').first
               : null,
           'p_gender': role == AppConstants.roleFarmer ? gender : null,
-          'p_street': role == AppConstants.roleFarmer ? street?.trim() : null,
-          'p_building': role == AppConstants.roleFarmer
-              ? building?.trim()
-              : null,
-          'p_house_no': role == AppConstants.roleFarmer
-              ? houseNo?.trim()
-              : null,
+          'p_farm_name':
+              role == AppConstants.roleFarmer ? farmName?.trim() : null,
+          'p_farm_street':
+              role == AppConstants.roleFarmer ? street?.trim() : null,
+          'p_farm_building':
+              role == AppConstants.roleFarmer ? building?.trim() : null,
+          'p_farm_house_no':
+              role == AppConstants.roleFarmer ? houseNo?.trim() : null,
+          'p_land_area_hectares':
+              role == AppConstants.roleFarmer ? landAreaHectares : null,
+          'p_years_farming':
+              role == AppConstants.roleFarmer ? yearsFarming : null,
+          'p_farm_ownership_type':
+              role == AppConstants.roleFarmer ? farmOwnershipType?.trim() : null,
+          'p_primary_crops':
+              role == AppConstants.roleFarmer ? primaryCrops : const <String>[],
+          'p_proof_of_residency_url':
+              role == AppConstants.roleFarmer ? residencyUrl : null,
+          'p_proof_of_residency_name':
+              role == AppConstants.roleFarmer ? residencyDoc?.fileName : null,
+          'p_proof_of_farming_url':
+              role == AppConstants.roleFarmer ? farmingUrl : null,
+          'p_proof_of_farming_name':
+              role == AppConstants.roleFarmer ? farmingDoc?.fileName : null,
+          'p_valid_id_url': role == AppConstants.roleFarmer ? validIdUrl : null,
+          'p_valid_id_name':
+              role == AppConstants.roleFarmer ? validIdDoc?.fileName : null,
+          'p_bylaws_agreed':
+              role == AppConstants.roleFarmer ? bylawsAgreed : false,
+          'p_orientation_agreed':
+              role == AppConstants.roleFarmer ? orientationAgreed : false,
         },
       );
 
       final data = result is Map ? result : const <String, dynamic>{};
+      // End the temporary sign-up session so the applicant signs in cleanly
+      // via the Login screen (which routes Pending Applicants to Pending Home).
+      try {
+        await _client.auth.signOut();
+      } catch (_) {}
       return UserModel(
         id: userId,
         email: authEmail,
@@ -433,7 +511,9 @@ class AuthService {
       // Roll back the account created above, so its username and email are
       // freed and no unusable account is left behind.
       final rolledBack = await _cancelFailedRegistration();
-      await _client.auth.signOut();
+      try {
+        await _client.auth.signOut();
+      } catch (_) {}
       if (!rolledBack) throw const RegistrationNotCancelledException();
       // The database's own validation messages (raised with RAISE EXCEPTION,
       // SQLSTATE P0001) are written for people; anything else is not.
@@ -618,12 +698,20 @@ class AuthService {
     required String token,
   }) async {
     await _discardLocalSession();
-    await _client.auth.verifyOTP(
-      email: email.trim(),
-      token: token.trim(),
-      type: OtpType.recovery,
-    );
+    // Mark the reset BEFORE the recovery session exists: verifyOTP fires the
+    // signed-in auth event immediately, and every listener that reacts to it
+    // (activity stamp, single-device watcher) must already know this is a reset.
     await HiveService.setPasswordResetPending(true);
+    try {
+      await _client.auth.verifyOTP(
+        email: email.trim(),
+        token: token.trim(),
+        type: OtpType.recovery,
+      );
+    } catch (_) {
+      await HiveService.setPasswordResetPending(false);
+      rethrow;
+    }
   }
 
   /// Sets the new password for the account that passed the code check, then ends that
@@ -632,6 +720,11 @@ class AuthService {
   /// can say exactly what to fix; the session stays open so they can try again.
   static Future<void> finishPasswordReset(String newPassword) async {
     await _client.auth.updateUser(UserAttributes(password: newPassword));
+    // Clear any admin-issued temp-password flag so OTP recovery doesn't loop
+    // back into ForcePasswordChangeScreen on the next login.
+    try {
+      await _client.rpc('clear_must_change_password');
+    } catch (_) {}
     await _discardLocalSession();
   }
 
@@ -821,7 +914,9 @@ class AuthService {
   /// accurate copy rather than one generic message.
   static Future<void> requireActiveMembership() async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw Exception('Not authenticated.');
+    if (userId == null) {
+      throw Exception(currentL10n().authErrNotAuthenticated);
+    }
 
     // Previously, the status-fetch and the active/inactive enforcement were
     // both inside one try block, and the catch distinguished "real" status
@@ -879,27 +974,22 @@ class AuthService {
   }
 
   static String _statusMessage(String status, String? reason) {
+    final l = currentL10n();
     final r = (reason != null && reason.trim().isNotEmpty)
-        ? ' Reason: ${reason.trim()}'
+        ? l.authReasonPrefix(reason.trim())
         : '';
     switch (status) {
       case 'suspended':
-        return 'Your account has been suspended by the SP3 Manager.$r '
-            'Please contact the cooperative for assistance.';
+        return l.authErrSuspended(r);
       case 'rejected':
-        return 'Your membership application was disapproved.$r '
-            'Open the app to review your details and resubmit.';
+        return l.authErrRejected(r);
       case 'draft':
-        return 'Please finish and submit your membership application first. '
-            'Open the app and tap "Submit Application".';
+        return l.authErrDraft;
       case 'active':
         // Only reached when pending_acknowledgement is still true.
-        return 'Please open the app and tap "Continue" to activate your '
-            'SP3 farmer access.';
+        return l.authErrPendingAck;
       default: // 'pending'
-        return 'Your membership is pending approval. '
-            'This feature will be available once the SP3 Manager '
-            'approves your application.';
+        return l.authErrPending;
     }
   }
 
@@ -914,6 +1004,131 @@ class AuthService {
     final used = (result as num?)?.toInt() ?? 1;
     await HiveService.saveMemberStatus('pending');
     return used;
+  }
+
+  /// Updates a pending/disapproved applicant's 5-step application fields
+  /// (queues offline via [OfflineActions] when there is no connection).
+  static Future<SaveOutcome> updatePendingFarmerApplication({
+    required String farmName,
+    required String street,
+    String? building,
+    required String houseNo,
+    required double landAreaHectares,
+    required int yearsFarming,
+    required String farmOwnershipType,
+    List<String> primaryCrops = const [],
+    MembershipDocumentPick? residencyDoc,
+    MembershipDocumentPick? farmingDoc,
+    MembershipDocumentPick? validIdDoc,
+    required bool bylawsAgreed,
+    required bool orientationAgreed,
+  }) {
+    return OfflineActions.run(
+      kind: 'farmer_resubmit_application',
+      queueWhenOffline: false,
+      payload: {
+        'farmName': farmName.trim(),
+        'street': street.trim(),
+        'building': building?.trim(),
+        'houseNo': houseNo.trim(),
+        'landAreaHectares': landAreaHectares,
+        'yearsFarming': yearsFarming,
+        'farmOwnershipType': farmOwnershipType.trim(),
+        'primaryCrops': primaryCrops,
+        if (residencyDoc != null) 'residencyDoc': residencyDoc.toMap(),
+        if (farmingDoc != null) 'farmingDoc': farmingDoc.toMap(),
+        if (validIdDoc != null) 'validIdDoc': validIdDoc.toMap(),
+        'bylawsAgreed': bylawsAgreed,
+        'orientationAgreed': orientationAgreed,
+      },
+      online: () => updatePendingFarmerApplicationOnline(
+        farmName: farmName,
+        street: street,
+        building: building,
+        houseNo: houseNo,
+        landAreaHectares: landAreaHectares,
+        yearsFarming: yearsFarming,
+        farmOwnershipType: farmOwnershipType,
+        primaryCrops: primaryCrops,
+        residencyDoc: residencyDoc,
+        farmingDoc: farmingDoc,
+        validIdDoc: validIdDoc,
+        bylawsAgreed: bylawsAgreed,
+        orientationAgreed: orientationAgreed,
+      ),
+    );
+  }
+
+  static Future<void> updatePendingFarmerApplicationOnline({
+    required String farmName,
+    required String street,
+    String? building,
+    required String houseNo,
+    required double landAreaHectares,
+    required int yearsFarming,
+    required String farmOwnershipType,
+    List<String> primaryCrops = const [],
+    MembershipDocumentPick? residencyDoc,
+    MembershipDocumentPick? farmingDoc,
+    MembershipDocumentPick? validIdDoc,
+    required bool bylawsAgreed,
+    required bool orientationAgreed,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception(currentL10n().authErrNotAuthenticated);
+    }
+    String? residencyUrl = residencyDoc?.uploadedUrl;
+    if (residencyDoc != null && residencyDoc.bytes != null) {
+      residencyUrl = await MembershipDocumentService.uploadDocument(
+        client: _client,
+        folder: userId,
+        docKey: 'residency',
+        doc: residencyDoc,
+      );
+    }
+    String? farmingUrl = farmingDoc?.uploadedUrl;
+    if (farmingDoc != null && farmingDoc.bytes != null) {
+      farmingUrl = await MembershipDocumentService.uploadDocument(
+        client: _client,
+        folder: userId,
+        docKey: 'farming',
+        doc: farmingDoc,
+      );
+    }
+    String? validIdUrl = validIdDoc?.uploadedUrl;
+    if (validIdDoc != null && validIdDoc.bytes != null) {
+      validIdUrl = await MembershipDocumentService.uploadDocument(
+        client: _client,
+        folder: userId,
+        docKey: 'valid_id',
+        doc: validIdDoc,
+      );
+    }
+    await _client.rpc(
+      'update_pending_farmer_application',
+      params: {
+        'p_farm_name': farmName.trim(),
+        'p_farm_street': street.trim(),
+        'p_farm_building':
+            (building != null && building.trim().isNotEmpty)
+                ? building.trim()
+                : null,
+        'p_farm_house_no': houseNo.trim(),
+        'p_land_area_hectares': landAreaHectares,
+        'p_years_farming': yearsFarming,
+        'p_farm_ownership_type': farmOwnershipType.trim(),
+        'p_primary_crops': primaryCrops,
+        'p_proof_of_residency_url': residencyUrl,
+        'p_proof_of_residency_name': residencyDoc?.fileName,
+        'p_proof_of_farming_url': farmingUrl,
+        'p_proof_of_farming_name': farmingDoc?.fileName,
+        'p_valid_id_url': validIdUrl,
+        'p_valid_id_name': validIdDoc?.fileName,
+        'p_bylaws_agreed': bylawsAgreed,
+        'p_orientation_agreed': orientationAgreed,
+      },
+    );
   }
 
   /// Approved member taps "Continue" — clears the acknowledgement gate so
@@ -941,6 +1156,71 @@ class AuthService {
   /// the RPC fails for any reason: a transient failure here must
   /// degrade to "promoted-email users temporarily can't log in by
   /// email" rather than blocking login for everyone.
+  /// Returns true if [email] is already used by another account.
+  static Future<bool> isEmailTaken(
+    String email, {
+    String? excludeUserId,
+  }) async {
+    final trimmed = email.trim().toLowerCase();
+    if (trimmed.isEmpty) return false;
+    try {
+      final res = await _client.rpc(
+        'check_email_availability',
+        params: {
+          'p_email': trimmed,
+          if (excludeUserId != null) 'p_exclude_user_id': excludeUserId,
+        },
+      );
+      if (res == false) return true;
+      if (res == true) return false;
+    } catch (_) {}
+    try {
+      var query = _client
+          .from('user_information')
+          .select('user_id')
+          .ilike('contact_email', trimmed);
+      if (excludeUserId != null) {
+        query = query.neq('user_id', excludeUserId);
+      }
+      final rows = await query.limit(1);
+      if ((rows as List).isNotEmpty) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  /// Returns true if [phone] is already used by another account.
+  static Future<bool> isPhoneTaken(
+    String phone, {
+    String? excludeUserId,
+  }) async {
+    final trimmed = phone.trim();
+    if (trimmed.isEmpty) return false;
+    try {
+      final res = await _client.rpc(
+        'check_phone_availability',
+        params: {
+          'p_phone': trimmed,
+          if (excludeUserId != null) 'p_exclude_user_id': excludeUserId,
+        },
+      );
+      if (res == false) return true;
+      if (res == true) return false;
+    } catch (_) {}
+    try {
+      var query = _client
+          .from('user_information')
+          .select('user_id')
+          .eq('phone_number', trimmed);
+      if (excludeUserId != null) {
+        query = query.neq('user_id', excludeUserId);
+      }
+      final rows = await query.limit(1);
+      return (rows as List).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<String> _resolveLoginEmail(String identifier) async {
     try {
       final result = await _client.rpc(
@@ -948,6 +1228,13 @@ class AuthService {
         params: {'p_identifier': identifier},
       );
       if (result is String && result.isNotEmpty) return result;
+    } on PostgrestException catch (e) {
+      // Do not fall back to lowercased toAuthEmail() when a username does not
+      // match case-sensitively in resolve_login_email.
+      if (!identifier.contains('@') &&
+          e.message.toLowerCase().contains('account not found')) {
+        throw const AuthException('Invalid login credentials');
+      }
     } catch (_) {}
     return toAuthEmail(identifier);
   }

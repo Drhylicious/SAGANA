@@ -28,7 +28,15 @@ final _dateFmt = DateFormat('yyyy-MM-dd');
 /// string reaching a PDF page is routed through this first.
 /// Confirmed via a runtime smoke test during Phase 15 verification,
 /// not just a theoretical concern.
-String _safe(String s) => s.replaceAll('—', '-').replaceAll('–', '-');
+String _safe(String s) => s
+    .replaceAll('—', '-')
+    .replaceAll('–', '-')
+    .replaceAll('₱', 'PHP ')
+    .replaceAll('“', '"')
+    .replaceAll('”', '"')
+    .replaceAll('’', "'")
+    .replaceAll('‘', "'")
+    .replaceAll('…', '...');
 
 List<String> _safeRow(List<String> row) => row.map(_safe).toList();
 

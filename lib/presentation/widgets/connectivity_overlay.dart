@@ -128,18 +128,29 @@ class _ConnectivityOverlayState extends State<ConnectivityOverlay> {
                 ]),
                 builder: (context, _) {
                   final l10n = AppLocalizations.of(context);
+                  final role = HiveService.getUserRole();
+                  final isPendingApplicant =
+                      HiveService.isLoggedIn() &&
+                      !GuestModeService.active &&
+                      role == 'farmer' &&
+                      HiveService.getMemberStatus() != 'active';
+                  final isApprovedFarmer =
+                      role == 'farmer' &&
+                      HiveService.getMemberStatus() == 'active';
                   final supportsRecords =
                       HiveService.isLoggedIn() &&
                       !GuestModeService.active &&
-                      const [
-                        'admin',
-                        'officer',
-                        'farmer',
-                      ].contains(HiveService.getUserRole());
+                      (role == 'admin' ||
+                          role == 'officer' ||
+                          isApprovedFarmer);
                   final message = _online
-                      ? supportsRecords
+                      ? isPendingApplicant
+                            ? l10n.connectivityOnlinePending
+                            : supportsRecords
                             ? l10n.connectivityOnlineRecords
                             : l10n.connectivityOnlineBuyer
+                      : isPendingApplicant
+                      ? l10n.connectivityOfflinePending
                       : supportsRecords && _missingData
                       ? l10n.offlineNotSavedBody
                       : supportsRecords

@@ -215,8 +215,8 @@ void main() {
       expect(history, contains('loansNewestFirst(loans)'));
       expect(history, contains('LoanStatusChips('));
       expect(history, contains('counts: {'));
-      expect(history, contains('FarmerLoanCard(')); // the full card (approved assistance is listed first, as its own card)
-      expect(history, contains('visible[i - visibleAssistance.length]'));
+      expect(history, contains('FarmerLoanCard('));
+      expect(history, contains('FarmerLoanCard(loan: visible[i])'));
       for (final k in [
         'l10n.loanHistoryFilterAll',
         'l10n.loanDashActiveLoans',
@@ -457,9 +457,8 @@ void main() {
     });
 
     test('counts and the list come from the same searched requests', () {
-      // The chip numbers count the searched loan requests plus the searched assistance requests.
       expect(src, contains('_searched.where((r) => status == null || r.status == status).length'));
-      expect(src, contains('_searchedAssistance'));
+      expect(src, isNot(contains('_searchedAssistance')));
       expect(src, contains('for (final r in _searched)'));
       expect(src, contains('if (_statusFilter == null || r.status == _statusFilter)'));
       // A request the Farmer withdrew is not listed (nothing to decide).

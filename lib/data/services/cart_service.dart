@@ -103,6 +103,32 @@ class CartService {
     await box.put(key, item.toMap());
   }
 
+  Future<bool> updateItemSnapshot(
+    String listingId, {
+    double? pricePerKg,
+    double? availableKgSnapshot,
+  }) async {
+    final box = await EncryptedBox.open(AppConstants.hiveBoxCart);
+    final key = _key(listingId);
+    final raw = box.get(key);
+    if (raw == null) return false;
+    final item = CartItemModel.fromMap(Map<String, dynamic>.from(raw as Map));
+    var changed = false;
+    if (pricePerKg != null && item.pricePerKg != pricePerKg) {
+      item.pricePerKg = pricePerKg;
+      changed = true;
+    }
+    if (availableKgSnapshot != null &&
+        item.availableKgSnapshot != availableKgSnapshot) {
+      item.availableKgSnapshot = availableKgSnapshot;
+      changed = true;
+    }
+    if (changed) {
+      await box.put(key, item.toMap());
+    }
+    return changed;
+  }
+
   Future<void> removeItem(String listingId) async {
     final box = await EncryptedBox.open(AppConstants.hiveBoxCart);
     await box.delete(_key(listingId));

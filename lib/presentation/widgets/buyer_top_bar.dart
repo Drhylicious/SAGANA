@@ -78,7 +78,7 @@ class BuyerTopBar extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(
             20,
             MediaQuery.paddingOf(context).top,
-            20,
+            12,
             0,
           ),
           decoration: BoxDecoration(

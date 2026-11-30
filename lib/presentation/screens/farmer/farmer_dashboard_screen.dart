@@ -9,6 +9,7 @@ import '../../../core/l10n/system_notification_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/activity_navigation.dart';
+import '../../../core/utils/notification_navigation.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../core/utils/navigation_utils.dart';
 import '../../../data/models/dashboard_summary_model.dart';
@@ -22,6 +23,7 @@ import '../../../data/repositories/loan_repository.dart';
 import '../../../data/repositories/listing_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/services/app_event_service.dart';
+import '../../../data/services/app_settings_service.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/profile_state_service.dart';
 import '../../../data/services/sync_service.dart';
@@ -35,6 +37,7 @@ import '../../../routes/app_routes.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/cached_data_notice.dart';
+import '../../widgets/congratulations_approval_dialog.dart';
 
 // Shared compact-number formatter — kg and currency figures on Home all
 // use the same "1.2k" shorthand above 1000; kept as one definition rather
@@ -65,26 +68,41 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   List<FarmerMarketRateModel> _marketRates = [];
   List<ActivityItem> _activity = [];
   List<PriorityItem> _priorityItems = [];
-  int _unreadCount = 0;
   bool _isLoading = true;
+  bool _loadFailed = false;
   bool _isOnline = true;
+  String _loadedLocale = '';
   StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
+    _loadedLocale = AppSettingsService.instance.locale.languageCode;
+    AppSettingsService.instance.addListener(_onSettingsChanged);
     AppEventService.instance.addListener(_onHarvestRecorded);
     _profileState.addListener(_onProfileStateChanged);
     _loadData();
     _listenConnectivity();
+    // One-time welcome for a newly onboarded Farmer; the database decides.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowWelcomeCongratulations(context, role: 'farmer');
+    });
   }
 
   @override
   void dispose() {
     _connectivitySub?.cancel();
+    AppSettingsService.instance.removeListener(_onSettingsChanged);
     AppEventService.instance.removeListener(_onHarvestRecorded);
     _profileState.removeListener(_onProfileStateChanged);
     super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    final code = AppSettingsService.instance.locale.languageCode;
+    if (code == _loadedLocale) return;
+    _loadedLocale = code;
+    if (mounted) _loadData();
   }
 
   void _onHarvestRecorded() {
@@ -141,14 +159,16 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           ),
         ),
       ];
-      _unreadCount = 0;
       _isLoading = false;
     });
   }
 
   Future<void> _loadData() async {
     if (GuestModeService.active) return _loadGuestData();
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
     try {
       final results = await Future.wait([
         _dashRepo.fetchSummary(),
@@ -157,16 +177,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
         _loanRepo.fetchLoans(),
         _listingRepo.fetchListings(),
         _notifRepo.fetchNotifications(),
-        _notifRepo.fetchUnreadCount(),
       ]);
       await _profileState.refresh();
       if (!mounted) return;
-      // AppLocalizations.of(context) must not be called before this
-      // widget's initState()/first build completes — _loadData() is
-      // invoked directly from initState(), so this lookup has to wait
-      // until after the first async gap above, not sit at the top of
-      // this method (that crashed with "dependOnInheritedWidgetOfExactType
-      // ... called before initState() completed").
       final l10n = AppLocalizations.of(context);
 
       final summary = results[0] as DashboardSummaryModel;
@@ -178,10 +191,6 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
       setState(() {
         _summary = summary;
         _marketRates = results[1] as List<FarmerMarketRateModel>;
-        // Loan-due entries live in the Priority section, not here — now
-        // excluded server-side (before the 5-item cap is applied) instead
-        // of filtered out of an already-capped list, which previously
-        // could silently show fewer than 5 items on Home.
         _activity = activity;
         _priorityItems = _buildPriorityItems(
           l10n: l10n,
@@ -190,11 +199,15 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           unsyncedCount: summary.unsyncedCount,
           notifications: notifications,
         );
-        _unreadCount = results[6] as int;
         _isLoading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _loadFailed = true;
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -234,6 +247,25 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           icon: Icons.warning_amber_rounded,
           severity: PrioritySeverity.critical,
           onTap: () => context.pushRoute(AppRoutes.myLoans),
+        ),
+      );
+    }
+
+    for (final listing in listings.where(
+      (l) => l.status == 'changes_required' || l.priceUpdateRequired,
+    )) {
+      items.add(
+        PriorityItem(
+          title: listing.priceUpdateRequired
+              ? l10n.farmerDashListingPriceUpdateTitle
+              : l10n.farmerDashListingChangesTitle,
+          subtitle: l10n.farmerDashListingChangesSubtitle(listing.cropName),
+          icon: Icons.edit_note_rounded,
+          severity: PrioritySeverity.warning,
+          onTap: () => context.pushRoute(
+            AppRoutes.myListingDetail,
+            extra: listing,
+          ),
         ),
       );
     }
@@ -300,7 +332,20 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           ),
           icon: Icons.campaign_outlined,
           severity: PrioritySeverity.info,
-          onTap: () => context.pushRoute(AppRoutes.farmerNotifications),
+          onTap: () async {
+            final target = resolveNotificationTarget(
+              recentBroadcast,
+              role: 'farmer',
+            );
+            await _notifRepo.markAsRead(recentBroadcast.id);
+            AppEventService.instance.notify();
+            if (!mounted) return;
+            if (target.route == AppRoutes.farmerDashboard) {
+              await context.pushRoute(AppRoutes.farmerNotifications);
+            } else {
+              openNotification(context, recentBroadcast, role: 'farmer');
+            }
+          },
         ),
       );
     }
@@ -308,10 +353,13 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
     return items;
   }
 
-  /// Runs after a manual Sync. A tap with nothing queued isn't a meaningful
-  /// action to record in Recent Activity.
+  bool _isSyncingManual = false;
+
+  /// Runs after a manual Sync. Only log to Recent Activity when at least one
+  /// queued record actually synced to the server.
   Future<void> _handleSyncCompleted(int queuedBefore) async {
-    if (queuedBefore > 0) {
+    final syncedCount = queuedBefore - SyncService.queuedCount;
+    if (queuedBefore > 0 && syncedCount > 0) {
       await _dashRepo.logSyncCompleted();
     }
     await _loadData();
@@ -320,16 +368,32 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   /// Priority-banner entry point. The Sync card runs its own sync and reports
   /// back through _handleSyncCompleted.
   Future<void> _handleSync() async {
-    final queuedBefore = SyncService.queuedCount;
-    await SyncService.syncPending();
-    final failed = SyncService.failedRecordCount;
-    if (mounted && failed > 0) {
-      PostActionFeedback.error(
-        context,
-        AppLocalizations.of(context).syncRecordsFailed(failed),
-      );
+    if (_isSyncingManual) return;
+    final online = await ConnectivityService.instance.checkConnectivity();
+    if (!online) {
+      if (mounted) {
+        PostActionFeedback.error(
+          context,
+          AppLocalizations.of(context).errOffline,
+        );
+      }
+      return;
     }
-    await _handleSyncCompleted(queuedBefore);
+    _isSyncingManual = true;
+    try {
+      final queuedBefore = SyncService.queuedCount;
+      await SyncService.syncPending();
+      final failed = SyncService.failedRecordCount;
+      if (mounted && failed > 0) {
+        PostActionFeedback.error(
+          context,
+          AppLocalizations.of(context).syncRecordsFailed(failed),
+        );
+      }
+      await _handleSyncCompleted(queuedBefore);
+    } finally {
+      _isSyncingManual = false;
+    }
   }
 
   String _greeting(AppLocalizations l10n) {
@@ -364,13 +428,6 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           Expanded(
             child: Stack(
               children: [
-                const TopBarSpacer(height: 72),
-                CachedDataNotice(
-                  screen: DashboardRepository.activityCacheScreen(limit: 5),
-                  otherScreens: DashboardRepository.summaryCacheScreens(),
-                  isOnline: _isOnline,
-                  offlineMessage: l10n.farmerDashOfflineBanner,
-                ),
                 Column(
                   children: [
                     Expanded(
@@ -381,6 +438,17 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                           slivers: [
                             const SliverToBoxAdapter(
                               child: TopBarSpacer(height: 72),
+                            ),
+                            SliverToBoxAdapter(
+                              child: CachedDataNotice(
+                                screen: DashboardRepository.activityCacheScreen(
+                                  limit: 5,
+                                ),
+                                otherScreens:
+                                    DashboardRepository.summaryCacheScreens(),
+                                isOnline: _isOnline,
+                                offlineMessage: l10n.farmerDashOfflineBanner,
+                              ),
                             ),
 
                             if (GuestModeService.active)
@@ -411,6 +479,55 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                                 ),
                               ),
                             ),
+
+                            if (_loadFailed && !_isLoading)
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    14,
+                                    20,
+                                    0,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    decoration: flatCardDecoration(
+                                      context,
+                                    ).copyWith(
+                                      color: AppConstants.errorRed
+                                          .withValues(alpha: 0.08),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.error_outline_rounded,
+                                          color: AppConstants.errorRed,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            l10n.farmerDashLoadError,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: _loadData,
+                                          child: Text(l10n.retry),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
 
                             // Priority section — "Today's Priorities" header +
                             // count badge shown only when there's something to
@@ -551,7 +668,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                   right: 0,
                   child: FarmerTopBar(
                     title: l10n.navHome,
-                    unreadCount: _unreadCount,
+                    unreadCount: 0,
                     hideProfileAvatar: true,
                     onProfileTap: () => context.goTab(AppRoutes.farmerProfile),
                     onNotificationTap: () => GuestModeService.active
@@ -621,11 +738,13 @@ class _WelcomeSection extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 6),
-            Text(
-              date,
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            Flexible(
+              child: Text(
+                date,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -822,35 +941,37 @@ class _YieldCard extends StatelessWidget {
                   ],
                 ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(
-                summary.yieldTrendUp
-                    ? Icons.trending_up_rounded
-                    : Icons.trending_down_rounded,
-                size: 16,
-                color: summary.yieldTrendUp
-                    ? AppConstants.successGreen
-                    : AppConstants.errorRed,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  l10n.farmerDashVsLastMonth(
-                    summary.yieldChangePercent.abs().toStringAsFixed(0),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 10,
-                    color: summary.yieldTrendUp
-                        ? AppConstants.successGreen
-                        : AppConstants.errorRed,
-                  ),
+          isLoading
+              ? const SkeletonBlock(width: 90, height: 14)
+              : Row(
+                  children: [
+                    Icon(
+                      summary.yieldTrendUp
+                          ? Icons.trending_up_rounded
+                          : Icons.trending_down_rounded,
+                      size: 16,
+                      color: summary.yieldTrendUp
+                          ? AppConstants.successGreen
+                          : AppConstants.errorRed,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        l10n.farmerDashVsLastMonth(
+                          summary.yieldChangePercent.abs().toStringAsFixed(0),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          color: summary.yieldTrendUp
+                              ? AppConstants.successGreen
+                              : AppConstants.errorRed,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -910,44 +1031,55 @@ class _EarningsCard extends StatelessWidget {
                       ),
               ),
               const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppConstants.amber.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  l10n.farmerDashGoalPercent('${summary.earningsGoalPercent}'),
-                  style: GoogleFonts.poppins(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    color: AppConstants.amber,
-                  ),
-                ),
-              ),
+              isLoading
+                  ? const SkeletonBlock(width: 44, height: 16)
+                  : Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppConstants.amber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        l10n.farmerDashGoalPercent(
+                          '${summary.earningsGoalPercent}',
+                        ),
+                        style: GoogleFonts.poppins(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: AppConstants.amber,
+                        ),
+                      ),
+                    ),
             ],
           ),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: summary.earningsProgressPercent,
-              minHeight: 6,
-              backgroundColor: AppConstants.amber.withValues(alpha: 0.15),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppConstants.secondaryContainer,
-              ),
-            ),
-          ),
+          isLoading
+              ? const SkeletonBlock(width: double.infinity, height: 6)
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: summary.earningsProgressPercent,
+                    minHeight: 6,
+                    backgroundColor: AppConstants.amber.withValues(alpha: 0.15),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppConstants.secondaryContainer,
+                    ),
+                  ),
+                ),
           const SizedBox(height: 4),
-          Text(
-            '₱${_formatCompact(summary.monthlyEarnings)} / ₱${_formatCompact(summary.earningsGoal)}',
-            style: GoogleFonts.inter(
-              fontSize: 9,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.right,
-          ),
+          isLoading
+              ? const SkeletonBlock(width: 72, height: 12)
+              : Text(
+                  '₱${_formatCompact(summary.monthlyEarnings)} / ₱${_formatCompact(summary.earningsGoal)}',
+                  style: GoogleFonts.inter(
+                    fontSize: 9,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.right,
+                ),
         ],
       ),
     );
@@ -1035,7 +1167,7 @@ class _MarketRatesCarousel extends StatelessWidget {
           )
         else
           SizedBox(
-            height: 188,
+            height: 200,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
@@ -1233,13 +1365,20 @@ class _RecentActivitySection extends StatelessWidget {
             Expanded(child: _FarmerSectionHeader(label: l10n.recentActivity)),
             const SizedBox(width: 8),
             GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: onViewAll,
-              child: Text(
-                l10n.farmerDashActivityViewAll,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).colorScheme.primary,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    l10n.farmerDashActivityViewAll,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1508,11 +1647,6 @@ class _ActivityIcon extends StatelessWidget {
         break;
       case ActivityType.loanRequested:
         icon = Icons.account_balance_wallet_outlined;
-        bg = AppConstants.primaryGreen.withValues(alpha: 0.10);
-        fg = Theme.of(context).colorScheme.primary;
-        break;
-      case ActivityType.outcomeReported:
-        icon = Icons.assignment_turned_in_outlined;
         bg = AppConstants.primaryGreen.withValues(alpha: 0.10);
         fg = Theme.of(context).colorScheme.primary;
         break;

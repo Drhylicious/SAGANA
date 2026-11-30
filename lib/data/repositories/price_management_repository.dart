@@ -38,11 +38,13 @@ class PriceManagementRepository {
       // stores its own copy. Left-join semantics (crop_id is nullable on
       // very old rows) mean a row with no linked crop just gets nulls
       // rather than being excluded.
+      final nowUtc = DateTime.now().toUtc().toIso8601String();
       final loaded = await OfflineCache.load(
         screen: 'latest_prices',
         fetch: () => _client
             .from('price_records')
             .select('*, crop_master(image_url, category)')
+            .lte('recorded_at', nowUtc)
             .order('recorded_at', ascending: false),
       );
       // Live rows are already limited by the database (a Buyer is never sent a
@@ -101,13 +103,14 @@ class PriceManagementRepository {
     String cropId, {
     int days = 30,
     String? priceType,
+    String? unit,
   }) async {
     try {
       final guest = GuestModeService.active;
       final rows = await OfflineCache.load(
         screen: guest
-            ? 'guest_price_trend_${cropId}_${priceType ?? 'all'}_$days'
-            : 'price_trend_${cropId}_${priceType ?? 'all'}_$days',
+            ? 'guest_price_trend_${cropId}_${priceType ?? 'all'}_${unit ?? 'all'}_$days'
+            : 'price_trend_${cropId}_${priceType ?? 'all'}_${unit ?? 'all'}_$days',
         fetch: () async => guest
             ? _rpcRows(
                 await _client.rpc(
@@ -119,9 +122,12 @@ class PriceManagementRepository {
                   },
                 ),
               )
-            : await _fetchTrendRows(cropId, days, priceType),
+            : await _fetchTrendRows(cropId, days, priceType, unit),
       );
-      return rows.map((r) => PriceRecordModel.fromMap(r)).toList();
+      return rows
+          .map((r) => PriceRecordModel.fromMap(r))
+          .where((p) => unit == null || p.unit == unit)
+          .toList();
     } catch (e) {
       debugPrint('PriceManagementRepository.fetchTrendForCrop failed: $e');
       return [];
@@ -132,12 +138,14 @@ class PriceManagementRepository {
     String cropId,
     int days,
     String? priceType,
+    String? unit,
   ) async {
     final cutoff = DateTime.now()
         .subtract(Duration(days: days))
         .toIso8601String();
     var recent = _client.from('price_records').select().eq('crop_id', cropId);
     if (priceType != null) recent = recent.eq('price_type', priceType);
+    if (unit != null) recent = recent.eq('unit', unit);
     final rows = await recent
         .gte('recorded_at', cutoff)
         .order('recorded_at', ascending: true);
@@ -149,10 +157,27 @@ class PriceManagementRepository {
     // a crop that genuinely has data, just outside this window.
     var older = _client.from('price_records').select().eq('crop_id', cropId);
     if (priceType != null) older = older.eq('price_type', priceType);
+    if (unit != null) older = older.eq('unit', unit);
     final fallbackRows = await older
         .order('recorded_at', ascending: false)
         .limit(10);
     return List<Map<String, dynamic>>.from(fallbackRows.reversed);
+  }
+
+  // ─── Check if an entry already exists for (crop, price_type, unit) ────────
+  Future<bool> hasActivePriceEntry({
+    required String cropId,
+    required String priceType,
+    required String unit,
+  }) async {
+    final existing = await _client
+        .from('price_records')
+        .select('id')
+        .eq('crop_id', cropId)
+        .eq('price_type', priceType)
+        .ilike('unit', unit.trim())
+        .limit(1);
+    return existing.isNotEmpty;
   }
 
   // ─── Insert new price record ───────────────────────────────────────────────
@@ -203,7 +228,9 @@ class PriceManagementRepository {
           'price_type': priceType,
           'unit': unit,
           'previous_price': previousPrice,
-          'recorded_at': (effectiveDate ?? DateTime.now()).toIso8601String(),
+          'recorded_at': (effectiveDate ?? DateTime.now())
+              .toUtc()
+              .toIso8601String(),
           'recorded_by': adminId,
           if (source != null && source.isNotEmpty) 'source': source.trim(),
           // Sent only for a range, so a Fixed Price still saves on a database

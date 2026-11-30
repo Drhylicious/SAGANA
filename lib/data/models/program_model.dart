@@ -841,6 +841,7 @@ class ProgramSaleShare {
   final DateTime? paidAt;
   final String? notes;
   final DateTime createdAt;
+  final String? photoUrl;
 
   const ProgramSaleShare({
     required this.id,
@@ -860,9 +861,31 @@ class ProgramSaleShare {
     this.paidAt,
     this.notes,
     required this.createdAt,
+    this.photoUrl,
   });
 
   bool get isPaid => status == 'paid';
+
+  ProgramSaleShare copyWith({String? photoUrl}) => ProgramSaleShare(
+    id: id,
+    programId: programId,
+    programMemberId: programMemberId,
+    farmerId: farmerId,
+    farmerName: farmerName,
+    batchId: batchId,
+    cropName: cropName,
+    unit: unit,
+    saleChannel: saleChannel,
+    quantitySold: quantitySold,
+    grossAmount: grossAmount,
+    sharePercent: sharePercent,
+    amountOwed: amountOwed,
+    status: status,
+    paidAt: paidAt,
+    notes: notes,
+    createdAt: createdAt,
+    photoUrl: photoUrl ?? this.photoUrl,
+  );
 
   factory ProgramSaleShare.fromMap(Map<String, dynamic> m) => ProgramSaleShare(
     id: m['id'] as String,
@@ -882,6 +905,7 @@ class ProgramSaleShare {
     paidAt: _ppDate(m['paid_at']),
     notes: m['notes'] as String?,
     createdAt: _ppDate(m['created_at']) ?? DateTime.now(),
+    photoUrl: m['photo_url'] as String?,
   );
 }
 
@@ -900,6 +924,7 @@ class ProgramMemberOutcome {
   final double rottenQty;
   final double listedQty;
   final bool marketLinkingActive;
+  final String? photoUrl;
 
   const ProgramMemberOutcome({
     required this.programMemberId,
@@ -916,6 +941,7 @@ class ProgramMemberOutcome {
     this.rottenQty = 0,
     this.listedQty = 0,
     this.marketLinkingActive = false,
+    this.photoUrl,
   });
 
   bool get isAvailableOnMarketplace => listedQty > 0 || marketLinkingActive;
@@ -923,6 +949,24 @@ class ProgramMemberOutcome {
   bool get hasRotten => rottenQty > 0;
   bool get isNotYetListed =>
       !isAvailableOnMarketplace && availableQty > 0 && soldQty <= 0;
+
+  ProgramMemberOutcome copyWith({String? photoUrl}) => ProgramMemberOutcome(
+    programMemberId: programMemberId,
+    farmerId: farmerId,
+    farmerName: farmerName,
+    batchId: batchId,
+    batchNumber: batchNumber,
+    cropName: cropName,
+    unit: unit,
+    distributedQty: distributedQty,
+    availableQty: availableQty,
+    reservedQty: reservedQty,
+    soldQty: soldQty,
+    rottenQty: rottenQty,
+    listedQty: listedQty,
+    marketLinkingActive: marketLinkingActive,
+    photoUrl: photoUrl ?? this.photoUrl,
+  );
 
   factory ProgramMemberOutcome.fromMap(Map<String, dynamic> m) =>
       ProgramMemberOutcome(
@@ -940,6 +984,7 @@ class ProgramMemberOutcome {
         rottenQty: (m['rotten_qty'] as num?)?.toDouble() ?? 0,
         listedQty: (m['listed_qty'] as num?)?.toDouble() ?? 0,
         marketLinkingActive: m['market_linking_active'] as bool? ?? false,
+        photoUrl: m['photo_url'] as String?,
       );
 }
 

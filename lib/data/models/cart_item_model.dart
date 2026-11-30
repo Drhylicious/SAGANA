@@ -15,7 +15,7 @@ class CartItemModel {
   final String listingId;
   final String cropName;
   final String? variety;
-  final double pricePerKg;
+  double pricePerKg;
 
   /// The unit this line is sold in; pricePerKg is the price of one of them.
   final String unit;
@@ -28,7 +28,7 @@ class CartItemModel {
 
   /// Stock at the moment this was added — a display hint only.
   /// place_order() re-checks real stock at checkout regardless.
-  final double availableKgSnapshot;
+  double availableKgSnapshot;
 
   double quantityKg;
 

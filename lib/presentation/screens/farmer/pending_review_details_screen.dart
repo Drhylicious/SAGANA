@@ -1,29 +1,33 @@
+import 'dart:async';
+
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/constants/farmer_registration_address.dart';
 import '../../../core/utils/db_error_utils.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../core/utils/input_validation_utils.dart';
-import '../../../data/models/buyer_address_model.dart';
 import '../../../data/models/farmer_profile_model.dart';
-import '../../../data/repositories/buyer_address_repository.dart';
 import '../../../data/repositories/farmer_profile_repository.dart';
 import '../../../data/services/auth_service.dart';
+import '../../../data/services/connectivity_service.dart';
+import '../../../data/services/membership_document_service.dart';
+import '../../../data/services/offline_actions.dart';
 import '../../widgets/app_dropdown_field.dart';
 import '../../widgets/auth_visuals.dart';
-import '../../widgets/fixed_farmer_address_fields.dart';
+import '../../widgets/farmer_application_steps.dart';
+import '../../widgets/member_profile_cards.dart';
 import '../../widgets/person_name_fields.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/sub_page_top_bar.dart';
 
-/// Dedicated screen for an applicant to review and edit the personal and
-/// address information they submitted. Each card edits in place, so the
-/// address fields get the full width of the screen.
+/// Dedicated screen for an applicant to review and edit their personal,
+/// farm, document, and membership agreement information.
 class PendingReviewDetailsScreen extends StatefulWidget {
   const PendingReviewDetailsScreen({super.key});
 
@@ -35,60 +39,125 @@ class PendingReviewDetailsScreen extends StatefulWidget {
 class _PendingReviewDetailsScreenState
     extends State<PendingReviewDetailsScreen> {
   final _profileRepo = FarmerProfileRepository();
-  final _addressRepo = BuyerAddressRepository();
 
   // Personal information
   final _personalKey = GlobalKey<FormState>();
   final _name = PersonNameInput();
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
+  Timer? _emailDebounce;
+  Timer? _phoneDebounce;
+  bool _isCheckingEmail = false;
+  bool? _emailAvailable;
+  bool _isCheckingPhone = false;
+  bool? _phoneAvailable;
   DateTime? _dob;
   String? _gender;
   bool _editingPersonal = false;
   bool _savingPersonal = false;
   String? _personalError;
 
-  // Address information. Region, province, city, barangay and postal code
-  // are fixed to the cooperative's service area; only street, building and
-  // house number can be changed.
-  final _addressKey = GlobalKey<FormState>();
+  // Farm, documents & membership agreement
+  final _applicationKey = GlobalKey<FormState>();
+  final _farmNameCtrl = TextEditingController();
   final _streetCtrl = TextEditingController();
   final _buildingCtrl = TextEditingController();
   final _houseNoCtrl = TextEditingController();
-  BuyerAddressModel? _address;
-  bool _editingAddress = false;
-  bool _savingAddress = false;
-  String? _addressError;
+  final _landAreaCtrl = TextEditingController();
+  final _yearsFarmingCtrl = TextEditingController();
+  String? _ownershipType;
+  List<String> _ownershipOptions = const ['Owned', 'Leased', 'Communal'];
+  List<String> _availableCrops = const [];
+  final List<String> _selectedCrops = [];
+  MembershipDocumentPick? _residencyDoc;
+  MembershipDocumentPick? _farmingDoc;
+  MembershipDocumentPick? _validIdDoc;
+  bool _editingFarm = false;
+  bool _editingDocs = false;
+  bool _savingApplication = false;
+  String? _applicationError;
 
   FarmerProfileModel? _profile;
   bool _loading = true;
+  bool _loadFailed = false;
+  bool _isOnline = ConnectivityService.instance.isOnline;
+  StreamSubscription<bool>? _connSub;
 
   @override
   void initState() {
     super.initState();
+    _connSub = ConnectivityService.instance.onConnectivityChanged.listen((
+      online,
+    ) {
+      if (!mounted) return;
+      final wasOffline = !_isOnline;
+      setState(() => _isOnline = online);
+      if (online && (wasOffline || _loadFailed || _profile == null)) {
+        _reload();
+      }
+    });
     _reload();
   }
 
   @override
   void dispose() {
+    _connSub?.cancel();
     _name.dispose();
+    _emailDebounce?.cancel();
+    _phoneDebounce?.cancel();
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
+    _farmNameCtrl.dispose();
     _streetCtrl.dispose();
     _buildingCtrl.dispose();
     _houseNoCtrl.dispose();
+    _landAreaCtrl.dispose();
+    _yearsFarmingCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _reload() async {
-    final profile = await _profileRepo.fetchProfile();
-    final address = await _addressRepo.fetchDefaultAddress();
-    if (!mounted) return;
-    setState(() {
-      _profile = profile;
-      _address = address;
-      _loading = false;
-    });
+    final online = ConnectivityService.instance.isOnline;
+    if (!online) {
+      if (!mounted) return;
+      setState(() {
+        _isOnline = false;
+        _loading = false;
+        _loadFailed = true;
+      });
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _isOnline = true;
+        _loading = true;
+        _loadFailed = false;
+      });
+    }
+
+    try {
+      final results = await Future.wait([
+        _profileRepo.fetchProfile(),
+        FarmerApplicationLookups.fetchOwnershipTypes(),
+        FarmerApplicationLookups.fetchAvailableCrops(),
+      ]);
+      if (!mounted) return;
+      final profile = results[0] as FarmerProfileModel?;
+      setState(() {
+        _profile = profile;
+        _ownershipOptions = results[1] as List<String>;
+        _availableCrops = results[2] as List<String>;
+        _loadFailed = profile == null;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadFailed = true;
+        _loading = false;
+      });
+    }
   }
 
   void _toast(String msg, {bool ok = false}) {
@@ -192,94 +261,188 @@ class _PendingReviewDetailsScreenState
     }
   }
 
-  // ── Address information ────────────────────────────────────────────────────
+  // ── Farm, documents & membership agreement ────────────────────────────────
 
-  void _startAddressEdit() {
-    final address = _address;
-    _streetCtrl.text = address?.street ?? '';
-    _buildingCtrl.text = address?.building ?? '';
-    _houseNoCtrl.text = address?.houseNo ?? '';
+  void _startFarmEdit() {
+    final p = _profile;
+    _farmNameCtrl.text = p?.farmName ?? '';
+    _streetCtrl.text = p?.farmStreet ?? '';
+    _buildingCtrl.text = p?.farmBuilding ?? '';
+    _houseNoCtrl.text = p?.farmHouseNo ?? '';
+    _landAreaCtrl.text =
+        p?.landAreaHectares != null ? p!.landAreaHectares.toString() : '';
+    _yearsFarmingCtrl.text =
+        p?.yearsFarming != null ? p!.yearsFarming.toString() : '';
+    _selectedCrops
+      ..clear()
+      ..addAll(p?.primaryCrops ?? const []);
     setState(() {
-      _editingAddress = true;
-      _addressError = null;
+      _ownershipType = p?.farmOwnershipType;
+      _residencyDoc = null;
+      _farmingDoc = null;
+      _validIdDoc = null;
+      _editingFarm = true;
+      _editingDocs = false;
+      _applicationError = null;
     });
   }
 
-  void _cancelAddress() {
+  void _cancelFarm() {
     setState(() {
-      _editingAddress = false;
-      _addressError = null;
+      _editingFarm = false;
+      _applicationError = null;
     });
   }
 
-  Future<void> _saveAddress() async {
+  void _startDocsEdit() {
+    setState(() {
+      _residencyDoc = null;
+      _farmingDoc = null;
+      _validIdDoc = null;
+      _editingDocs = true;
+      _editingFarm = false;
+      _applicationError = null;
+    });
+  }
+
+  void _cancelDocs() {
+    setState(() {
+      _editingDocs = false;
+      _applicationError = null;
+    });
+  }
+
+  Future<void> _pickDoc(ValueChanged<MembershipDocumentPick> onPicked) async {
     final l10n = AppLocalizations.of(context);
-    if (!(_addressKey.currentState?.validate() ?? false)) return;
-    setState(() {
-      _savingAddress = true;
-      _addressError = null;
-    });
-    final fullName = _profile?.fullName ?? '';
-    final phone = _profile?.phoneNumber;
-    final building = _buildingCtrl.text.trim();
-    final structure = BuyerAddressStructure(
-      regionCode: FarmerRegistrationAddress.regionCode,
-      regionName: FarmerRegistrationAddress.regionName,
-      provinceCode: FarmerRegistrationAddress.provinceCode,
-      provinceName: FarmerRegistrationAddress.provinceName,
-      cityMunicipalityCode: FarmerRegistrationAddress.cityCode,
-      cityMunicipalityName: FarmerRegistrationAddress.cityName,
-      barangayCode: FarmerRegistrationAddress.barangayCode,
-      barangayName: FarmerRegistrationAddress.barangayName,
-      postalCode: FarmerRegistrationAddress.postalCode,
-      street: _streetCtrl.text.trim(),
-      building: building.isEmpty ? null : building,
-      houseNo: _houseNoCtrl.text.trim(),
-    );
-    final addressLine = FarmerRegistrationAddress.composeLine(
-      houseNo: _houseNoCtrl.text,
-      building: building,
-      street: _streetCtrl.text,
-    );
     try {
-      final existing = _address;
-      if (existing != null) {
-        await _addressRepo.updateAddress(
-          id: existing.id,
-          label: existing.label,
-          recipientName: fullName,
-          contactNumber: phone,
-          addressLine: addressLine,
-          latitude: existing.latitude,
-          longitude: existing.longitude,
-          notes: existing.notes,
-          structure: structure,
-          // The whole structure is replaced, so a cleared optional field is
-          // saved as NULL.
-          replaceStructure: true,
-        );
-      } else {
-        await _addressRepo.addAddress(
-          label: AppLocalizations.of(context).navHome,
-          recipientName: fullName,
-          contactNumber: phone,
-          addressLine: addressLine,
-          structure: structure,
-          isDefault: true,
+      final doc = await MembershipDocumentService.pickDocument(l10n);
+      if (doc != null && mounted) {
+        setState(() {
+          onPicked(doc);
+          _applicationError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _applicationError = e.toString().replaceFirst('Exception: ', ''),
         );
       }
-      await _reload();
+    }
+  }
+
+  Future<void> _saveFarm() async {
+    final l10n = AppLocalizations.of(context);
+    if (!(_applicationKey.currentState?.validate() ?? false)) return;
+    final area = double.tryParse(_landAreaCtrl.text.trim());
+    final years = int.tryParse(_yearsFarmingCtrl.text.trim());
+    if (area == null ||
+        area <= 0 ||
+        years == null ||
+        years < 0 ||
+        (_ownershipType?.trim().isEmpty ?? true)) {
+      setState(() => _applicationError = l10n.registerFixHighlightedFields);
+      return;
+    }
+    if (!_hasAllRequiredDocs()) {
+      setState(() => _applicationError = l10n.appDocMissingError);
+      return;
+    }
+    await _submitApplicationUpdate(
+      farmName: _farmNameCtrl.text.trim(),
+      street: _streetCtrl.text.trim(),
+      building: _buildingCtrl.text.trim(),
+      houseNo: _houseNoCtrl.text.trim(),
+      landAreaHectares: area,
+      yearsFarming: years,
+      farmOwnershipType: _ownershipType!,
+      primaryCrops: List<String>.from(_selectedCrops),
+    );
+  }
+
+  Future<void> _saveDocs() async {
+    final l10n = AppLocalizations.of(context);
+    final p = _profile;
+    if (p == null) return;
+    if (!_hasAllRequiredDocs()) {
+      setState(() => _applicationError = l10n.appDocMissingError);
+      return;
+    }
+    await _submitApplicationUpdate(
+      farmName: p.farmName ?? '',
+      street: p.farmStreet ?? '',
+      building: p.farmBuilding,
+      houseNo: p.farmHouseNo ?? '',
+      landAreaHectares: p.landAreaHectares ?? 1,
+      yearsFarming: p.yearsFarming ?? 0,
+      farmOwnershipType: p.farmOwnershipType ?? _ownershipOptions.first,
+      primaryCrops: p.primaryCrops,
+    );
+  }
+
+  bool _hasAllRequiredDocs() {
+    final hasResidency =
+        _residencyDoc != null ||
+        (_profile?.proofOfResidencyUrl?.isNotEmpty ?? false);
+    final hasFarming =
+        _farmingDoc != null ||
+        (_profile?.proofOfFarmingUrl?.isNotEmpty ?? false);
+    final hasValidId =
+        _validIdDoc != null || (_profile?.validIdUrl?.isNotEmpty ?? false);
+    return hasResidency && hasFarming && hasValidId;
+  }
+
+  Future<void> _submitApplicationUpdate({
+    required String farmName,
+    required String street,
+    String? building,
+    required String houseNo,
+    required double landAreaHectares,
+    required int yearsFarming,
+    required String farmOwnershipType,
+    required List<String> primaryCrops,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _savingApplication = true;
+      _applicationError = null;
+    });
+    try {
+      final outcome = await AuthService.updatePendingFarmerApplication(
+        farmName: farmName,
+        street: street,
+        building: building,
+        houseNo: houseNo,
+        landAreaHectares: landAreaHectares,
+        yearsFarming: yearsFarming,
+        farmOwnershipType: farmOwnershipType,
+        primaryCrops: primaryCrops,
+        residencyDoc: _residencyDoc,
+        farmingDoc: _farmingDoc,
+        validIdDoc: _validIdDoc,
+        bylawsAgreed: _profile?.bylawsAgreedAt != null,
+        orientationAgreed: _profile?.orientationAgreedAt != null,
+      );
+      if (outcome == SaveOutcome.saved) {
+        await _reload();
+      }
       if (!mounted) return;
       setState(() {
-        _savingAddress = false;
-        _editingAddress = false;
+        _savingApplication = false;
+        _editingFarm = false;
+        _editingDocs = false;
       });
-      _toast(l10n.pendingDetailsUpdatedToast, ok: true);
+      _toast(
+        outcome == SaveOutcome.queued
+            ? l10n.savedOnDeviceSyncLater
+            : l10n.pendingDetailsUpdatedToast,
+        ok: true,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _savingAddress = false;
-        _addressError = friendlyErrorMessage(e);
+        _savingApplication = false;
+        _applicationError = friendlyErrorMessage(e);
       });
     }
   }
@@ -307,6 +470,58 @@ class _PendingReviewDetailsScreenState
                     padding: EdgeInsets.all(16),
                     child: SkeletonList(),
                   )
+                : (!_isOnline || _loadFailed || _profile == null)
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: cs.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: cs.outlineVariant.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.cloud_off_rounded,
+                              size: 44,
+                              color: cs.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              l10n.youAreOffline,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.pendingOfflineProfileBody,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.inter(
+                                fontSize: 13.5,
+                                height: 1.5,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              onPressed: _reload,
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: Text(l10n.retry),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
                     children: [
@@ -325,20 +540,51 @@ class _PendingReviewDetailsScreenState
                             : _personalView(l10n, cs),
                       ),
                       const SizedBox(height: 16),
-                      _card(
-                        cs: cs,
-                        sagana: sagana,
-                        title: l10n.pendingAddressInfoTitle,
-                        trailing: _editingAddress
-                            ? null
-                            : _editButton(
-                                l10n.buyerAddressesEdit,
-                                _startAddressEdit,
-                              ),
-                        child: _editingAddress
-                            ? _addressForm(l10n, cs)
-                            : _addressView(l10n, cs),
-                      ),
+                      if (_profile != null) ...[
+                        _card(
+                          cs: cs,
+                          sagana: sagana,
+                          title: l10n.appStepFarmInfo,
+                          trailing: _editingFarm
+                              ? null
+                              : _editButton(
+                                  l10n.buyerAddressesEdit,
+                                  _startFarmEdit,
+                                ),
+                          child: _editingFarm
+                              ? _farmAndDocsForm(l10n, cs)
+                              : MemberFarmSection(profile: _profile!),
+                        ),
+                        if (!_editingFarm) ...[
+                          const SizedBox(height: 16),
+                          _card(
+                            cs: cs,
+                            sagana: sagana,
+                            title: l10n.appSummaryDocuments,
+                            trailing: _editingDocs
+                                ? null
+                                : _editButton(
+                                    l10n.buyerAddressesEdit,
+                                    _startDocsEdit,
+                                  ),
+                            child: _editingDocs
+                                ? _docsForm(l10n, cs)
+                                : ApplicantDocumentsAndAgreementCard(
+                                    residencyUrl: _profile!.proofOfResidencyUrl,
+                                    residencyName:
+                                        _profile!.proofOfResidencyName,
+                                    farmingUrl: _profile!.proofOfFarmingUrl,
+                                    farmingName: _profile!.proofOfFarmingName,
+                                    validIdUrl: _profile!.validIdUrl,
+                                    validIdName: _profile!.validIdName,
+                                    bylawsAgreedAt: _profile!.bylawsAgreedAt,
+                                    orientationAgreedAt:
+                                        _profile!.orientationAgreedAt,
+                                    showAgreement: false,
+                                  ),
+                          ),
+                        ],
+                      ],
                     ],
                   ),
           ),
@@ -483,34 +729,164 @@ class _PendingReviewDetailsScreenState
           ),
           const SizedBox(height: 12),
           TextFormField(
-            controller: _phoneCtrl,
-            keyboardType: TextInputType.phone,
-            decoration: authFieldDecoration(
-              context: context,
-              label: l10n.pendingPhoneFieldLabel,
-              icon: Icons.phone_outlined,
-            ),
-            validator: (v) {
-              final t = v?.trim() ?? '';
-              if (t.isEmpty) return null;
-              return normalizePhilippineMobile(t) != null
-                  ? null
-                  : l10n.pendingPhoneInvalid;
-            },
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
             controller: _emailCtrl,
             keyboardType: TextInputType.emailAddress,
+            onChanged: (v) {
+              _emailDebounce?.cancel();
+              final t = v.trim();
+              if (t.isEmpty || !isValidEmailFormat(t)) {
+                setState(() {
+                  _isCheckingEmail = false;
+                  _emailAvailable = null;
+                });
+                return;
+              }
+              setState(() {
+                _isCheckingEmail = true;
+                _emailAvailable = null;
+              });
+              _emailDebounce = Timer(
+                const Duration(milliseconds: 700),
+                () async {
+                  try {
+                    final taken = await AuthService.isEmailTaken(
+                      t,
+                      excludeUserId: AuthService.currentUser?.id,
+                    );
+                    if (!mounted || _emailCtrl.text.trim() != t) return;
+                    setState(() {
+                      _isCheckingEmail = false;
+                      _emailAvailable = !taken;
+                    });
+                  } catch (_) {
+                    if (!mounted) return;
+                    setState(() {
+                      _isCheckingEmail = false;
+                      _emailAvailable = null;
+                    });
+                  }
+                },
+              );
+            },
             decoration: authFieldDecoration(
               context: context,
               label: l10n.pendingEmailFieldLabel,
               icon: Icons.mail_outline_rounded,
+              suffix: _isCheckingEmail
+                  ? Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: cs.primary,
+                        ),
+                      ),
+                    )
+                  : _emailAvailable == null
+                  ? null
+                  : Icon(
+                      _emailAvailable!
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_rounded,
+                      color: _emailAvailable!
+                          ? AppConstants.successGreen
+                          : AppConstants.errorRed,
+                    ),
+            ).copyWith(
+              errorText: _emailAvailable == false ? l10n.registerEmailTaken : null,
             ),
             validator: (v) {
               final t = v?.trim() ?? '';
               if (t.isEmpty) return null;
-              return isValidEmailFormat(t) ? null : l10n.registerInvalidEmail;
+              if (!isValidEmailFormat(t)) return l10n.registerInvalidEmail;
+              if (_emailAvailable == false) return l10n.registerEmailTaken;
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _phoneCtrl,
+            keyboardType: TextInputType.phone,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(11),
+            ],
+            onChanged: (v) {
+              _phoneDebounce?.cancel();
+              final t = v.trim();
+              if (t.length != 11 || !t.startsWith('09')) {
+                setState(() {
+                  _isCheckingPhone = false;
+                  _phoneAvailable = null;
+                });
+                return;
+              }
+              setState(() {
+                _isCheckingPhone = true;
+                _phoneAvailable = null;
+              });
+              _phoneDebounce = Timer(
+                const Duration(milliseconds: 700),
+                () async {
+                  try {
+                    final taken = await AuthService.isPhoneTaken(
+                      t,
+                      excludeUserId: AuthService.currentUser?.id,
+                    );
+                    if (!mounted || _phoneCtrl.text.trim() != t) return;
+                    setState(() {
+                      _isCheckingPhone = false;
+                      _phoneAvailable = !taken;
+                    });
+                  } catch (_) {
+                    if (!mounted) return;
+                    setState(() {
+                      _isCheckingPhone = false;
+                      _phoneAvailable = null;
+                    });
+                  }
+                },
+              );
+            },
+            decoration: authFieldDecoration(
+              context: context,
+              label: l10n.pendingPhoneFieldLabel,
+              icon: Icons.phone_outlined,
+              suffix: _isCheckingPhone
+                  ? Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: cs.primary,
+                        ),
+                      ),
+                    )
+                  : _phoneAvailable == null
+                  ? null
+                  : Icon(
+                      _phoneAvailable!
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_rounded,
+                      color: _phoneAvailable!
+                          ? AppConstants.successGreen
+                          : AppConstants.errorRed,
+                    ),
+            ).copyWith(
+              errorText: _phoneAvailable == false ? l10n.registerPhoneTaken : null,
+            ),
+            validator: (v) {
+              final t = v?.trim() ?? '';
+              if (t.isEmpty) return null;
+              if (t.length != 11 || !t.startsWith('09')) {
+                return l10n.registerInvalidPhone;
+              }
+              if (_phoneAvailable == false) return l10n.registerPhoneTaken;
+              return null;
             },
           ),
           const SizedBox(height: 12),
@@ -571,77 +947,48 @@ class _PendingReviewDetailsScreenState
     );
   }
 
-  Widget _addressView(AppLocalizations l10n, ColorScheme cs) {
-    final a = _address;
-    if (a == null) {
-      return Text(
-        l10n.pendingNoAddressYet,
-        style: GoogleFonts.inter(fontSize: 13, color: cs.onSurfaceVariant),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          a.addressLine,
-          style: GoogleFonts.inter(fontSize: 14, height: 1.5),
-        ),
-        const SizedBox(height: 14),
-        _infoRow(
-          cs,
-          l10n.registerRegionLabel,
-          a.regionName ?? l10n.pendingNotSet,
-        ),
-        _infoRow(
-          cs,
-          l10n.registerProvinceLabel,
-          a.provinceName ?? l10n.pendingNotSet,
-        ),
-        _infoRow(
-          cs,
-          l10n.registerCityLabel,
-          a.cityMunicipalityName ?? l10n.pendingNotSet,
-        ),
-        _infoRow(
-          cs,
-          l10n.registerBarangayLabel,
-          a.barangayName ?? l10n.pendingNotSet,
-        ),
-        _infoRow(
-          cs,
-          l10n.registerPostalLabel,
-          a.postalCode ?? l10n.pendingNotSet,
-        ),
-        _infoRow(cs, l10n.registerStreetLabel, a.street ?? l10n.pendingNotSet),
-        _infoRow(
-          cs,
-          l10n.registerBuildingLabel,
-          a.building ?? l10n.pendingNotSet,
-        ),
-        _infoRow(
-          cs,
-          l10n.registerHouseNoLabel,
-          a.houseNo ?? l10n.pendingNotSet,
-        ),
-      ],
-    );
-  }
-
-  Widget _addressForm(AppLocalizations l10n, ColorScheme cs) {
+  Widget _farmAndDocsForm(AppLocalizations l10n, ColorScheme cs) {
     return Form(
-      key: _addressKey,
+      key: _applicationKey,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FixedFarmerAddressFields(
-            streetController: _streetCtrl,
-            buildingController: _buildingCtrl,
-            houseNoController: _houseNoCtrl,
+          FarmInformationStepSection(
+            farmNameCtrl: _farmNameCtrl,
+            streetCtrl: _streetCtrl,
+            buildingCtrl: _buildingCtrl,
+            houseNoCtrl: _houseNoCtrl,
+            landAreaCtrl: _landAreaCtrl,
+            yearsFarmingCtrl: _yearsFarmingCtrl,
+            ownershipType: _ownershipType,
+            ownershipOptions: _ownershipOptions,
+            onOwnershipChanged: (v) => setState(() => _ownershipType = v),
+            availableCrops: _availableCrops,
+            selectedCrops: _selectedCrops,
+            onToggleCrop: (crop) => setState(() {
+              if (_selectedCrops.contains(crop)) {
+                _selectedCrops.remove(crop);
+              } else {
+                _selectedCrops.add(crop);
+              }
+            }),
           ),
-          if (_addressError != null) ...[
+          const SizedBox(height: 20),
+          UploadDocumentsStepSection(
+            residencyDoc: _residencyDoc,
+            farmingDoc: _farmingDoc,
+            validIdDoc: _validIdDoc,
+            existingResidencyName: _profile?.proofOfResidencyName,
+            existingFarmingName: _profile?.proofOfFarmingName,
+            existingValidIdName: _profile?.validIdName,
+            onPickResidency: () => _pickDoc((d) => _residencyDoc = d),
+            onPickFarming: () => _pickDoc((d) => _farmingDoc = d),
+            onPickValidId: () => _pickDoc((d) => _validIdDoc = d),
+          ),
+          if (_applicationError != null) ...[
             const SizedBox(height: 10),
             Text(
-              _addressError!,
+              _applicationError!,
               style: GoogleFonts.inter(
                 fontSize: 12,
                 color: AppConstants.errorRed,
@@ -651,12 +998,48 @@ class _PendingReviewDetailsScreenState
           const SizedBox(height: 16),
           _editActions(
             l10n: l10n,
-            saving: _savingAddress,
-            onCancel: _cancelAddress,
-            onSave: _saveAddress,
+            saving: _savingApplication,
+            onCancel: _cancelFarm,
+            onSave: _saveFarm,
           ),
         ],
       ),
+    );
+  }
+
+  Widget _docsForm(AppLocalizations l10n, ColorScheme cs) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        UploadDocumentsStepSection(
+          residencyDoc: _residencyDoc,
+          farmingDoc: _farmingDoc,
+          validIdDoc: _validIdDoc,
+          existingResidencyName: _profile?.proofOfResidencyName,
+          existingFarmingName: _profile?.proofOfFarmingName,
+          existingValidIdName: _profile?.validIdName,
+          onPickResidency: () => _pickDoc((d) => _residencyDoc = d),
+          onPickFarming: () => _pickDoc((d) => _farmingDoc = d),
+          onPickValidId: () => _pickDoc((d) => _validIdDoc = d),
+        ),
+        if (_applicationError != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            _applicationError!,
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              color: AppConstants.errorRed,
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _editActions(
+          l10n: l10n,
+          saving: _savingApplication,
+          onCancel: _cancelDocs,
+          onSave: _saveDocs,
+        ),
+      ],
     );
   }
 

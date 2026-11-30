@@ -1,6 +1,7 @@
 import '../../../core/theme/sagana_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../data/models/shelf_life_model.dart';
@@ -91,12 +92,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
     ConnectivityService.instance.onConnectivityChanged.listen((online) {
       if (mounted) setState(() => _isOnline = online);
@@ -167,6 +163,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       // The whole stock, exactly: 0.45 stays 0.45 (it used to be rounded to a
       // whole number, which made a small batch show "0").
       _quantityController.text = formatQuantity(batch.availableKg);
+      _priceController.clear();
       _marketPrice = null;
       _priceRule = null;
       _priceRuleChecked = false;

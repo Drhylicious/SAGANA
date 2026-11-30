@@ -321,10 +321,11 @@ class _CropMasterRepository {
           .from('crop_master')
           .select('id')
           .ilike('crop_name', trimmedName)
+          .eq('crop_type', cropType)
           .maybeSingle();
       if (existing != null) {
         throw CropDuplicateException(
-          'A crop named "$trimmedName" already exists.',
+          'A crop named "$trimmedName" already exists for this market type.',
         );
       }
       final row = {
@@ -714,6 +715,7 @@ class _CropManagementScreenState extends State<CropManagementScreen> {
     Uint8List? pickedImageBytes;
     String? pickedImageExt;
     bool isSaving = false;
+    FormFieldState<bool>? imageFieldState;
     var categoryOptions = List<String>.of(_categories);
 
     showManagementModal(
@@ -740,16 +742,11 @@ class _CropManagementScreenState extends State<CropManagementScreen> {
                     ? picked.name.split('.').last.toLowerCase()
                     : 'jpg';
               });
+              imageFieldState?.didChange(true);
             }
 
             Future<void> submit() async {
               if (!formKey.currentState!.validate()) return;
-              // A crop image is required (a new one, or the one it has).
-              if (pickedImageBytes == null &&
-                  (existingImageUrl ?? '').trim().isEmpty) {
-                AppToast.show(ctx, l10n.cropMgmtImageRequired, isError: true);
-                return;
-              }
 
               final trimmedName = nameCtrl.text.trim();
 
@@ -759,12 +756,14 @@ class _CropManagementScreenState extends State<CropManagementScreen> {
               // below instead.
               if (existing == null) {
                 final newLower = trimmedName.toLowerCase();
-                final nearDuplicate = _crops.where((c) => c.isActive).any((c) {
-                  final existingLower = c.cropName.trim().toLowerCase();
-                  if (existingLower == newLower) return false;
-                  return existingLower.contains(newLower) ||
-                      newLower.contains(existingLower);
-                });
+                final nearDuplicate = _crops
+                    .where((c) => c.isActive && c.cropType == selectedCropType)
+                    .any((c) {
+                      final existingLower = c.cropName.trim().toLowerCase();
+                      if (existingLower == newLower) return false;
+                      return existingLower.contains(newLower) ||
+                          newLower.contains(existingLower);
+                    });
 
                 if (nearDuplicate) {
                   final proceed = await showDialog<bool>(
@@ -1096,63 +1095,97 @@ class _CropManagementScreenState extends State<CropManagementScreen> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      l10n.cropMgmtCropImageLabel,
+                      '${l10n.cropMgmtCropImageLabel} *',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    GestureDetector(
-                      onTap: pickImage,
-                      child: Container(
-                        height: 120,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Theme.of(ctx)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(
-                            AppConstants.radiusMd,
-                          ),
-                          border: Border.all(
-                            color: Theme.of(
-                              ctx,
-                            ).colorScheme.outline.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: pickedImageBytes != null
-                            ? Image.memory(pickedImageBytes!, fit: BoxFit.cover)
-                            : (existingImageUrl != null
-                                  ? Image.network(
-                                      existingImageUrl,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.add_photo_alternate_outlined,
-                                          color: Theme.of(
-                                            ctx,
-                                          ).colorScheme.onSurfaceVariant,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          l10n.cropMgmtTapToAddPhoto,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 12,
-                                            color: Theme.of(
-                                              ctx,
-                                            ).colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    )),
-                      ),
+                    FormField<bool>(
+                      initialValue:
+                          pickedImageBytes != null ||
+                          (existingImageUrl ?? '').trim().isNotEmpty,
+                      validator: (v) =>
+                          v == true ? null : l10n.cropMgmtImageRequired,
+                      builder: (field) {
+                        imageFieldState = field;
+                        final cs = Theme.of(ctx).colorScheme;
+                        final hasError = field.hasError;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GestureDetector(
+                              onTap: pickImage,
+                              child: Container(
+                                height: 120,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: cs.surfaceContainerHighest.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppConstants.radiusMd,
+                                  ),
+                                  border: Border.all(
+                                    color: hasError
+                                        ? cs.error
+                                        : cs.outline.withValues(alpha: 0.2),
+                                    width: hasError ? 1.5 : 1,
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: pickedImageBytes != null
+                                    ? Image.memory(
+                                        pickedImageBytes!,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : (existingImageUrl != null
+                                          ? Image.network(
+                                              existingImageUrl,
+                                              fit: BoxFit.cover,
+                                            )
+                                          : Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  Icons
+                                                      .add_photo_alternate_outlined,
+                                                  color: hasError
+                                                      ? cs.error
+                                                      : cs.onSurfaceVariant,
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  l10n.cropMgmtTapToAddPhoto,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 12,
+                                                    color: hasError
+                                                        ? cs.error
+                                                        : cs.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
+                                            )),
+                              ),
+                            ),
+                            if (hasError && field.errorText != null) ...[
+                              const SizedBox(height: 6),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 12),
+                                child: Text(
+                                  field.errorText!,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: cs.error,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
                     ),
                     // Archive: only for a crop that exists and is live. It goes
                     // through the same confirmation the card menu uses.

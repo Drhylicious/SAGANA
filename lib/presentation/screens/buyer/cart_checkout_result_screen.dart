@@ -154,11 +154,28 @@ class CartCheckoutResultScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: color),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 16, color: color),
+          ),
           const SizedBox(width: 8),
-          Expanded(child: Text(title, style: GoogleFonts.inter(fontSize: 13))),
-          Text(subtitle, style: GoogleFonts.inter(fontSize: 12, color: color)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: GoogleFonts.inter(fontSize: 13)),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(fontSize: 12, color: color),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

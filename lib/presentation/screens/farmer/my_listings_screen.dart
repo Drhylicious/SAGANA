@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -64,21 +66,19 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   // landing on this tab keeps showing what a farmer previously saw first.
   int _selectedTab = 1;
   TableChangeWatcher? _stockWatcher;
+  StreamSubscription<bool>? _connectivitySub;
+  final ValueNotifier<int> _marketplaceRefresh = ValueNotifier<int>(0);
 
   @override
   void initState() {
     super.initState();
     AppEventService.instance.addListener(_onDataChanged);
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
-      if (mounted) setState(() => _isOnline = online);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((online) {
+          if (mounted) setState(() => _isOnline = online);
+        });
     _searchController.addListener(_onSearchChanged);
     _loadData();
     // The quantity left on each of the Farmer's listings drops as orders come
@@ -95,10 +95,20 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _stockWatcher?.dispose();
+    _marketplaceRefresh.dispose();
     AppEventService.instance.removeListener(_onDataChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onRefresh() async {
+    if (_selectedTab == 0) {
+      _marketplaceRefresh.value++;
+    } else {
+      await _loadData();
+    }
   }
 
   void _onDataChanged() {
@@ -360,7 +370,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                     Expanded(
                       child: RefreshIndicator(
                         color: Theme.of(context).colorScheme.primary,
-                        onRefresh: _loadData,
+                        onRefresh: _onRefresh,
                         child: ListView(
                           padding: const EdgeInsets.fromLTRB(0, 16, 0, 100),
                           children: [
@@ -476,13 +486,9 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                                       ),
                               ),
                             ] else
-                              // Marketplace (Phase 9) — farmer-as-buyer browsing
-                              // of every approved listing on the platform
-                              // (including this farmer's own, shown but not
-                              // purchasable). Replaces the old read-only "Live
-                              // Listings" browse of just this farmer's own
-                              // listings, per the approved redesign proposal.
-                              const FarmerMarketplaceTab(),
+                              FarmerMarketplaceTab(
+                                refreshTrigger: _marketplaceRefresh,
+                              ),
                           ],
                         ),
                       ),
@@ -851,49 +857,64 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      style: GoogleFonts.inter(
-        fontSize: 14,
-        color: Theme.of(context).colorScheme.onSurface,
-      ),
-      decoration: InputDecoration(
-        hintText: AppLocalizations.of(context).enhSearchYourListings,
-        hintStyle: GoogleFonts.inter(
-          fontSize: 14,
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.60),
-        ),
-        prefixIcon: Icon(
-          Icons.search_rounded,
-          color: Theme.of(context).colorScheme.outline,
-        ),
-        filled: true,
-        fillColor: context.saganaColors.cardBackground,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-          borderSide: BorderSide(
-            color: Theme.of(
-              context,
-            ).colorScheme.outline.withValues(alpha: 0.20),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        return TextField(
+          controller: controller,
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-          borderSide: BorderSide(
-            color: Theme.of(
-              context,
-            ).colorScheme.outline.withValues(alpha: 0.20),
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).enhSearchYourListings,
+            hintStyle: GoogleFonts.inter(
+              fontSize: 14,
+              color: Theme.of(
+                context,
+              ).colorScheme.outline.withValues(alpha: 0.60),
+            ),
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+            suffixIcon: value.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: controller.clear,
+                  ),
+            filled: true,
+            fillColor: context.saganaColors.cardBackground,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              borderSide: BorderSide(
+                color: Theme.of(
+                  context,
+                ).colorScheme.outline.withValues(alpha: 0.20),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              borderSide: BorderSide(
+                color: Theme.of(
+                  context,
+                ).colorScheme.outline.withValues(alpha: 0.20),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
           ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-      ),
+        );
+      },
     );
   }
 }

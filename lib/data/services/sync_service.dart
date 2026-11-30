@@ -50,14 +50,15 @@ class SyncService {
   static Timer? _retryTimer;
   static String? _syncOwner;
 
-  static bool get _eligible =>
-      const [
-        'admin',
-        'officer',
-        'farmer',
-      ].contains(HiveService.getUserRole()) &&
-      HiveService.getUserId() != null &&
-      Supabase.instance.client.auth.currentUser?.id == HiveService.getUserId();
+  static bool get _eligible {
+    final role = HiveService.getUserRole();
+    final isApprovedFarmer =
+        role == 'farmer' && HiveService.getMemberStatus() == 'active';
+    return (role == 'admin' || role == 'officer' || isApprovedFarmer) &&
+        HiveService.getUserId() != null &&
+        Supabase.instance.client.auth.currentUser?.id ==
+            HiveService.getUserId();
+  }
 
   static bool get _sameSession =>
       _eligible && HiveService.getUserId() == _syncOwner;

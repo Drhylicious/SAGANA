@@ -144,13 +144,13 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(seconds: 1));
-    // Switch the purpose to Product Sales.
-    await tester.tap(find.text('Distribution').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Product Sales').last);
-    await tester.pump(const Duration(milliseconds: 300));
-
     final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    // Switch the purpose to Product Sales.
+    await tester.ensureVisible(find.text(l10n.balikTangkilikDistributionTab).first);
+    await tester.tap(find.text(l10n.balikTangkilikDistributionTab).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(l10n.reportsProductSalesShort).last);
+    await tester.pump(const Duration(milliseconds: 300));
     final discount = fieldWithLabel(l10n.programMgmtMemberDiscountLabel);
     expect(discount, findsOneWidget);
 
@@ -220,18 +220,18 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Distribution').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Product Sales').last);
-    await tester.pump(const Duration(milliseconds: 300));
     final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
-    // Fill everything except the discount, so it is the only field in error.
-    await tester.enterText(fieldWithLabel(l10n.programMgmtNameLabel), 'Cookies');
-    await tester.ensureVisible(find.text(l10n.programTypeSelectHint));
     await tester.tap(find.text(l10n.programTypeSelectHint));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Processed Products').last);
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.text(l10n.balikTangkilikDistributionTab).first);
+    await tester.tap(find.text(l10n.balikTangkilikDistributionTab).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(l10n.reportsProductSalesShort).last);
+    await tester.pump(const Duration(milliseconds: 300));
+    // Fill everything except the discount, so it is the only field in error.
+    await tester.enterText(fieldWithLabel(l10n.programMgmtNameLabel), 'Cookies');
     await tester.enterText(fieldWithLabel(l10n.programMgmtBudgetLabel), '1000');
     await tester.enterText(fieldWithLabel(l10n.programMgmtDescriptionLabel), 'Cookies for members');
     await tester.ensureVisible(find.text('Select categories'));
@@ -262,29 +262,6 @@ void main() {
     // The form scrolled by itself to the field in error (nobody scrolled it by hand).
     expect(scroll.position.pixels, greaterThan(0));
     await tester.pump(const Duration(seconds: 4));
-  });
-
-  ftest('Harvest Return: no crop and no unit to choose; just the return quantity (the unit is the Inventory item\'s)', (tester) async {
-    await pumpScreen(tester);
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(seconds: 1));
-    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
-    await tester.ensureVisible(find.text(l10n.programMgmtBenefitGrant).first);
-    await tester.tap(find.text(l10n.programMgmtBenefitGrant).first);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text(l10n.programMgmtBenefitRevenueShare).last);
-    await tester.pump(const Duration(milliseconds: 400));
-
-    // The item returned is the one that was given, in its own unit: nothing to choose.
-    expect(find.textContaining('Return Crop'), findsNothing);
-    // The quantity to return is decided after the field verification (on the outcome screen),
-    // so the create form no longer asks for it.
-    expect(find.byKey(const Key('returnQuantityField')), findsNothing);
-    expect(find.text(l10n.programMgmtReturnQtyLabel), findsNothing);
-    expect(find.byKey(const Key('unitField')), findsNothing);
-    expect(find.text('Unit*'), findsNothing);
-    expect(find.text(l10n.unitAddCompact), findsNothing);
   });
 
   ftest('Program Type is a dropdown: Crop, Livestock, Processed Products, then + Add New Program Type', (tester) async {

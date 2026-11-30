@@ -73,5 +73,74 @@ void main() {
         expect(sql, contains('FROM cooperative_purchase_offers co'));
       },
     );
+
+    test(
+      'audit_fix_03 enforces Manager-only settings and audit_fix_04 preserves Delivered/Completed and Market Linking approval flow',
+      () {
+        final sql03 = File(
+          'supabase_schema/supabase_schema_audit_fix_03_manager_only_settings_and_rotten_cancel.sql',
+        ).readAsStringSync();
+        final sql04 = File(
+          'supabase_schema/supabase_schema_audit_fix_04_rotten_preserve_delivered_and_ml_approval.sql',
+        ).readAsStringSync();
+
+        // Manager-only enforcement for Cooperative Details, Delivery Settings, Capital Share Settings
+        expect(sql03, contains('Only the Manager can change the Cooperative Details.'));
+        expect(sql03, contains('Only the Manager can verify the cooperative contact number.'));
+        expect(sql03, contains('Only the Manager can change the delivery fee rates.'));
+        expect(sql03, contains('Only the Manager can switch Delivery on or off.'));
+        expect(sql03, contains('Only the Manager can switch Pickup on or off.'));
+        expect(sql03, contains('"capital_share_rates: manager update"'));
+
+        // Delivered & Completed preserved for Marketplace Orders and Offer to Cooperative
+        expect(
+          sql04,
+          contains(
+            "AND ord.status IN ('pending', 'approved', 'ready_for_pickup', 'out_for_delivery')",
+          ),
+        );
+        expect(
+          sql04,
+          contains("AND ord.status IN ('delivered', 'completed')"),
+        );
+        expect(
+          sql04,
+          contains("AND status IN ('pending', 'approved')"),
+        );
+        expect(sql04, contains("AND co.status = 'delivered'"));
+
+        // Market Linking keeps Farmer Cancellation Request + Staff Approval flow
+        expect(sql04, isNot(contains("set_config('sagana.ml_cancel_ok', '1', true)")));
+        expect(
+          sql04,
+          contains('Submit a Market Linking cancellation request first'),
+        );
+        expect(sql04, contains('was marked as Rotten or Lost.'));
+      },
+    );
+
+    test(
+      'audit_fix_05 excludes fulfillment stages (ready_for_pickup, out_for_delivery) from Rotten/Lost cancellation',
+      () {
+        final sql05 = File(
+          'supabase_schema/supabase_schema_audit_fix_05_rotten_exclude_fulfillment.sql',
+        ).readAsStringSync();
+
+        expect(sql05, contains("AND OLD.status IN ('pending', 'approved')"));
+        expect(sql05, contains("AND ord.status IN ('pending', 'approved')"));
+        expect(
+          sql05,
+          contains(
+            "AND ord.status IN ('ready_for_pickup', 'out_for_delivery', 'delivered', 'completed')",
+          ),
+        );
+        expect(
+          sql05,
+          contains(
+            'This batch has orders already in fulfillment (Ready for Pickup or Out for Delivery)',
+          ),
+        );
+      },
+    );
   });
 }

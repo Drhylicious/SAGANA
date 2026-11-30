@@ -157,7 +157,7 @@ String moduleLabel(AppLocalizations l10n, String? module) {
     case 'programs':
       return l10n.programMgmtTitle;
     case 'loans':
-      return l10n.loanItemCatalogTitle;
+      return l10n.adminNavLoans;
     case 'reports':
       return l10n.adminNavReports;
     case 'market_linking':
@@ -247,13 +247,17 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
 
   Future<void> _load() async {
     setState(() => _isLoading = true);
-    final fetched = await _repo.fetchActivity(limit: _fetchLimit);
-    if (!mounted) return;
-    setState(() {
-      _items = fetched;
-      _visibleCount = _pageSize;
-      _isLoading = false;
-    });
+    try {
+      final fetched = await _repo.fetchActivity(limit: _fetchLimit);
+      if (!mounted) return;
+      setState(() {
+        _items = fetched;
+        _visibleCount = _pageSize;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   // Only the visible records change; nothing is re-fetched.
@@ -296,11 +300,8 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
     final yesterday = today.subtract(const Duration(days: 1));
 
     for (final item in items) {
-      final itemDate = DateTime(
-        item.timestamp.year,
-        item.timestamp.month,
-        item.timestamp.day,
-      );
+      final local = item.timestamp.toLocal();
+      final itemDate = DateTime(local.year, local.month, local.day);
       String label;
       if (itemDate == today) {
         label = AppLocalizations.of(context).buyerActivityToday;
@@ -308,7 +309,7 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
         label = AppLocalizations.of(context).buyerNotifTimeYesterday;
       } else {
         label = activityDateLabel(
-          item.timestamp,
+          local,
           AppLocalizations.of(context).localeName,
           now: now,
         );
@@ -334,7 +335,7 @@ class _AdminActivityScreenState extends State<AdminActivityScreen> {
           pushFarmerDetails(context, item.referenceId);
         }
       case AdminActivityType.order:
-        context.push(AppRoutes.pendingApprovals);
+        context.push(AppRoutes.adminOrders);
       case AdminActivityType.price:
         context.push(AppRoutes.priceManagement);
       case AdminActivityType.inventory:

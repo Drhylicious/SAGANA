@@ -55,6 +55,11 @@ class AdminListingModel {
   // Cooperative). Null only for a stale offline snapshot taken before this
   // was selected.
   final String? marketType;
+  final String? description;
+  final String? batchNumber;
+  final double? harvestedQty;
+  final DateTime? harvestDate;
+  final String? cropCategory;
 
   /// Shelf life of the listing's harvest batch, and the listing's own
   /// shelf-life state (discounted / unavailable). Staff only.
@@ -100,6 +105,11 @@ class AdminListingModel {
     this.farmerOutstandingLoan = 0,
     this.canonicalCropName,
     this.marketType,
+    this.description,
+    this.batchNumber,
+    this.harvestedQty,
+    this.harvestDate,
+    this.cropCategory,
     this.batchShelfLife,
     this.shelfLife,
     this.priceUpdateRule,
@@ -220,6 +230,15 @@ class AdminListingModel {
           .toDouble(),
       canonicalCropName: map['canonical_crop_name'] as String?,
       marketType: map['crop_type'] as String?,
+      description: map['description'] as String?,
+      batchNumber: map['batch_number'] as String?,
+      harvestedQty: map['harvested_qty'] != null
+          ? (map['harvested_qty'] as num).toDouble()
+          : null,
+      harvestDate: map['harvest_date'] != null
+          ? DateTime.tryParse(map['harvest_date'] as String)
+          : null,
+      cropCategory: map['crop_category'] as String?,
       batchShelfLife: BatchShelfLife.fromEmbed(map['batch_shelf_life']),
       shelfLife: ListingShelfLife.fromEmbed(map['listing_shelf_life']),
       priceUpdateRule: ListingPriceRule.fromMap(map['price_update_rule']),
@@ -344,7 +363,7 @@ class AdminListingRepository {
   /// (a Farmer housekeeping action nobody decided on) are not.
   Future<List<AdminListingModel>> fetchReviewListings({
     String?
-    statusFilter, // null = pending_review + approved + rejected combined
+    statusFilter, // null = pending_review + approved + rejected + withdrawn combined
     String? searchQuery,
     String? cropFilter,
     String? categoryFilter,
@@ -361,9 +380,17 @@ class AdminListingRepository {
       searchQuery: searchQuery,
       cropFilter: cropFilter,
       categoryFilter: categoryFilter,
+      includeWithdrawn: true,
     );
     return all
-        .where((l) => l.isPending || l.isApproved || l.isSold || l.isRejected)
+        .where(
+          (l) =>
+              l.isPending ||
+              l.isApproved ||
+              l.isSold ||
+              l.isRejected ||
+              l.status == 'withdrawn',
+        )
         .toList();
   }
 
@@ -373,29 +400,26 @@ class AdminListingRepository {
     String? cropFilter,
     String? categoryFilter,
     int? limit,
+    bool includeWithdrawn = false,
   }) async {
     try {
       // The merged listing maps are cached (the search text is applied after the
       // read, so it is not part of the key). Models are built after the cache.
       final enriched = await OfflineCache.load(
         screen:
-            'listings_${statusFilter ?? 'all'}_${cropFilter ?? 'all'}_'
+            'listings_${statusFilter ?? (includeWithdrawn ? 'all_withdrawn' : 'all')}_${cropFilter ?? 'all'}_'
             '${categoryFilter ?? 'all'}_${limit ?? 'all'}',
         fetch: () async {
           var query = _client
               .from('marketplace_listings')
               .select(
                 'id, farmer_id, crop_name, crop_id, variety, volume_kg, remaining_kg, price_per_kg, unit, '
-                'status, admin_notes, inventory_batch_id, photo_url, created_at, updated_at, crop_type',
+                'description, status, admin_notes, inventory_batch_id, photo_url, created_at, updated_at, crop_type',
               );
 
           if (statusFilter != null) {
             query = query.eq('status', statusFilter);
-          } else {
-            // Withdrawn is a farmer housekeeping action, not something admin
-            // reviews or acts on — excluded whenever no specific status was
-            // asked for (the "All" chip), so All = Pending + Live + Changes +
-            // Sold + Rejected always holds without a 7th chip nobody needs.
+          } else if (!includeWithdrawn) {
             query = query.neq('status', 'withdrawn');
           }
           if (cropFilter != null) {
@@ -463,21 +487,60 @@ class AdminListingRepository {
           final infoMap = {for (final r in infoRows) r['user_id'] as String: r};
 
           final batchMap = <String, double>{};
+          final batchMetaMap = <String, Map<String, dynamic>>{};
           if (batchIds.isNotEmpty) {
-            final batchRows = await chunkedIn(batchIds, (slice) => _client.from('inventory_batches').select('id, available_kg').inFilter('id', slice));
+            final batchRows = await chunkedIn(
+              batchIds,
+              (slice) => _client
+                  .from('inventory_batches')
+                  .select(
+                    'id, available_kg, batch_number, harvest_records(quantity_kg, harvest_date)',
+                  )
+                  .inFilter('id', slice),
+            );
             for (final r in batchRows) {
-              batchMap[r['id'] as String] = (r['available_kg'] as num)
-                  .toDouble();
+              final id = r['id'] as String;
+              batchMap[id] = (r['available_kg'] as num).toDouble();
+              final hr = r['harvest_records'];
+              final hrMap = hr is List
+                  ? (hr.isNotEmpty ? hr.first as Map<String, dynamic>? : null)
+                  : (hr as Map<String, dynamic>?);
+              batchMetaMap[id] = {
+                'batch_number': r['batch_number'],
+                'quantity_kg': hrMap?['quantity_kg'],
+                'harvest_date': hrMap?['harvest_date'],
+              };
             }
           }
+
+          final rosterCategoryMap = <String, String>{};
+          try {
+            final rosterRows = await chunkedIn(
+              farmerIds,
+              (slice) => _client
+                  .from('farmer_crops')
+                  .select('farmer_id, crop_name, category')
+                  .inFilter('farmer_id', slice),
+            );
+            for (final r in rosterRows) {
+              final fId = r['farmer_id'] as String?;
+              final cName = (r['crop_name'] as String?)?.trim().toLowerCase();
+              final cat = (r['category'] as String?)?.trim();
+              if (fId != null && cName != null && cat != null && cat.isNotEmpty) {
+                rosterCategoryMap['$fId|$cName'] = cat;
+              }
+            }
+          } catch (_) {}
 
           final priceMap = <String, double>{};
           final priceUnitMap = <String, String>{};
           try {
+            final nowUtc = DateTime.now().toUtc().toIso8601String();
             final priceRows = await _client
                 .from('price_records')
                 .select('crop_name, price, unit')
                 .inFilter('crop_name', cropNames)
+                .lte('recorded_at', nowUtc)
                 .order('recorded_at', ascending: false);
             for (final r in priceRows) {
               final cn = r['crop_name'] as String;
@@ -544,6 +607,10 @@ class AdminListingRepository {
               'farmer_photo_url': info['profile_photo_url'] as String?,
               'listing_photo_url': r['photo_url'],
               'batch_id': r['inventory_batch_id'],
+              'batch_number': batchMetaMap[batchId ?? '']?['batch_number'],
+              'harvested_qty': batchMetaMap[batchId ?? '']?['quantity_kg'],
+              'harvest_date': batchMetaMap[batchId ?? '']?['harvest_date'],
+              'crop_category': rosterCategoryMap['$fid|${cn.trim().toLowerCase()}'],
               'batch_shelf_life': batchId != null ? batchShelf[batchId] : null,
               'listing_shelf_life': listingShelf[r['id']],
               'price_update_rule': priceUpdates[r['id']],
@@ -632,8 +699,30 @@ class AdminListingRepository {
             return q;
           }
 
+          Future<int> countAvailable() async {
+            final approvedRows = await _client
+                .from('marketplace_listings')
+                .select('id, listing_shelf_life(unavailable, rotten_at)')
+                .eq('status', 'approved')
+                .gt('remaining_kg', 0);
+            var available = 0;
+            for (final row in approvedRows) {
+              final sl = row['listing_shelf_life'];
+              Map<String, dynamic>? slMap;
+              if (sl is List && sl.isNotEmpty) {
+                slMap = sl.first as Map<String, dynamic>?;
+              } else if (sl is Map<String, dynamic>) {
+                slMap = sl;
+              }
+              final isUnavail = slMap?['unavailable'] == true;
+              final isRotten = slMap?['rotten_at'] != null;
+              if (!isUnavail && !isRotten) available++;
+            }
+            return available;
+          }
+
           final results = await Future.wait([
-            n(),
+            countAvailable(),
             n('pending_review'),
             n('approved'),
             n('sold'),
@@ -684,7 +773,7 @@ class AdminListingRepository {
           .select(_editRequestSelect)
           .order('created_at', ascending: false)
           .limit(300);
-      return _enrichEditRequests(List<Map<String, dynamic>>.from(rows));
+      return await _enrichEditRequests(List<Map<String, dynamic>>.from(rows));
     } catch (_) {
       return [];
     }
@@ -790,7 +879,12 @@ class AdminListingRepository {
       'approve_listing_edit',
       params: {'p_request_id': requestId},
     );
-    logStaffAction('listings', 'edit_approved', 'adminLogListingEditApproved');
+    logStaffAction(
+      'listings',
+      'edit_approved',
+      'adminLogListingEditApproved',
+      referenceId: requestId,
+    );
   }
 
   Future<void> rejectEditRequest({
@@ -802,7 +896,12 @@ class AdminListingRepository {
       'reject_listing_edit',
       params: {'p_request_id': requestId, 'p_reason': reason.trim()},
     );
-    logStaffAction('listings', 'edit_rejected', 'adminLogListingEditRejected');
+    logStaffAction(
+      'listings',
+      'edit_rejected',
+      'adminLogListingEditRejected',
+      referenceId: requestId,
+    );
   }
 
   Future<void> approveListing(String listingId) async {

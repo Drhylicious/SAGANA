@@ -76,7 +76,8 @@ class _CartScreenState extends State<CartScreen> {
       }
       items = items.where((i) => !i.isCooperative).toList();
     }
-    final issues = await _evaluate(items);
+    final priceChangedNames = <String>[];
+    final issues = await _evaluate(items, priceChangedNames: priceChangedNames);
     if (!mounted) return;
     setState(() {
       _items = items;
@@ -87,12 +88,23 @@ class _CartScreenState extends State<CartScreen> {
       );
       _isLoading = false;
     });
+    if (priceChangedNames.isNotEmpty) {
+      AppToast.show(
+        context,
+        AppLocalizations.of(
+          context,
+        ).buyerCartPriceUpdated(priceChangedNames.join(', ')),
+      );
+    }
   }
 
   /// Checks every saved line against the live listing and this account's
   /// market access. Offline (or if the lookup fails) nothing is flagged: the
   /// database still refuses an ineligible order at checkout.
-  Future<Map<String, CartIssue>> _evaluate(List<CartItemModel> items) async {
+  Future<Map<String, CartIssue>> _evaluate(
+    List<CartItemModel> items, {
+    List<String>? priceChangedNames,
+  }) async {
     if (items.isEmpty || !ConnectivityService.instance.isOnline) return {};
     final result = <String, CartIssue>{};
 
@@ -124,9 +136,26 @@ class _CartScreenState extends State<CartScreen> {
     if (rows == null) return result;
     final uid = AuthService.currentUser?.id;
     for (final item in market) {
+      final row = rows[item.listingId];
+      if (row != null) {
+        final livePrice = (row['price_per_kg'] as num?)?.toDouble();
+        final liveRemaining = (row['remaining_kg'] as num?)?.toDouble();
+        final changed = await _cartService.updateItemSnapshot(
+          item.listingId,
+          pricePerKg: livePrice,
+          availableKgSnapshot: liveRemaining,
+        );
+        if (changed) {
+          if (livePrice != null && livePrice != item.pricePerKg) {
+            priceChangedNames?.add(item.cropName);
+            item.pricePerKg = livePrice;
+          }
+          if (liveRemaining != null) item.availableKgSnapshot = liveRemaining;
+        }
+      }
       final issue = evaluateCartItem(
         item: item,
-        listing: rows[item.listingId],
+        listing: row,
         currentUserId: uid,
         canSeeMarket: MarketTypes.instance.visibleToCurrentUser,
       );
@@ -296,6 +325,12 @@ class _CartScreenState extends State<CartScreen> {
 
     final l10n = AppLocalizations.of(context);
 
+    if (!ConnectivityService.instance.isOnline) {
+      setState(() => _isCheckingOut = false);
+      AppToast.show(context, l10n.errOffline, isError: true);
+      return;
+    }
+
     final selectedItems = _items
         .where((i) => _selectedIds.contains(i.listingId))
         .toList();
@@ -325,12 +360,20 @@ class _CartScreenState extends State<CartScreen> {
       return;
     }
 
-    final liveStock = await _marketRepo.fetchCurrentRemainingKg(
-      selectedItems
-          .where((i) => !i.isCooperative)
-          .map((i) => i.listingId)
-          .toList(),
+    final marketIds = selectedItems
+        .where((i) => !i.isCooperative)
+        .map((i) => i.listingId)
+        .toList();
+    final fetchedMarketStock = await _marketRepo.fetchCurrentRemainingKg(
+      marketIds,
     );
+    if (marketIds.isNotEmpty && fetchedMarketStock == null) {
+      if (!mounted) return;
+      setState(() => _isCheckingOut = false);
+      AppToast.show(context, l10n.errNetwork, isError: true);
+      return;
+    }
+    final liveStock = <String, double>{...?fetchedMarketStock};
     // Cooperative lines: what is left of the stock set aside for the program.
     final coopLines = selectedItems.where((i) => i.isCooperative).toList();
     if (coopLines.isNotEmpty) {
@@ -360,11 +403,20 @@ class _CartScreenState extends State<CartScreen> {
         adjustments.add(l10n.buyerCartAdjustedRemoved(item.displayName));
       } else if (live < item.quantityKg) {
         await _cartService.updateQuantity(item.listingId, live);
+        await _cartService.updateItemSnapshot(
+          item.listingId,
+          availableKgSnapshot: live,
+        );
         adjustments.add(
           l10n.buyerCartAdjustedReduced(
             item.displayName,
             formatQuantityUnit(live, item.unit),
           ),
+        );
+      } else {
+        await _cartService.updateItemSnapshot(
+          item.listingId,
+          availableKgSnapshot: live,
         );
       }
     }
@@ -776,6 +828,11 @@ class _CartItemTile extends StatelessWidget {
                       width: 56,
                       height: 56,
                       fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 56,
+                        height: 56,
+                        color: AppConstants.limeGreen,
+                      ),
                     )
                   : Container(
                       width: 56,

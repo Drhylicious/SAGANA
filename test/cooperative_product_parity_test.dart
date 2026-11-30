@@ -186,35 +186,25 @@ void main() {
       });
 
       test(
-        'Listing Approvals: what is pending comes first and the OLDEST pending first',
+        'Listing Approvals: what is pending comes first, then Approved, then Disapproved',
         () {
           final src = _read(
             'lib/presentation/screens/admin/pending_approvals_screen.dart',
           );
-          expect(src, contains('oldestFirst('));
-          expect(
-            src,
-            contains('a.pending ? a.at.compareTo(b.at) : b.at.compareTo(a.at)'),
-          );
+          expect(src, contains('orderForApprovals(list)'));
+          expect(src, contains('final byGroup = a.group.compareTo(b.group);'));
           expect(
             _read('lib/core/utils/listing_order.dart'),
-            contains(
-              '...oldestFirst(grouped.sublist(0, end), (l) => l.createdAt)',
-            ),
+            contains('stableGroupSort(listings, approvalGroup)'),
           );
         },
       );
 
       test(
-        'Order Management: only Pending and Needs Action are oldest first',
+        'Order Management: Needs Action is oldest first; other statuses newest first with cancelled last',
         () {
           final src = _read('lib/data/models/staff_order_row.dart');
-          expect(
-            src,
-            contains(
-              "status == kOrderNeedsActionFilter || status == 'pending'",
-            ),
-          );
+          expect(src, contains('if (status == kOrderNeedsActionFilter)'));
           expect(src, contains('oldestFirst(result, (r) => r.createdAt)'));
         },
       );

@@ -18,12 +18,16 @@ class OfflinePreload {
 
   static Future<void> run() async {
     if (_running || !ConnectivityService.instance.isOnline) return;
+    final role = HiveService.getUserRole();
+    final isApprovedFarmer =
+        role == 'farmer' && HiveService.getMemberStatus() == 'active';
+    // Pending Applicants have no offline viewing or preload.
+    if (role != 'admin' && role != 'officer' && !isApprovedFarmer) return;
     _running = true;
     try {
       // The lists the offline Farmer forms depend on: crops for a harvest,
       // categories for an expense, units, and the catalog for adding a crop.
-      if (HiveService.getUserRole() == 'farmer' &&
-          HiveService.getUserId() != null) {
+      if (isApprovedFarmer && HiveService.getUserId() != null) {
         final crops = CropRepository();
         final categories = CategoryRepository();
         for (final load in <Future<Object?> Function()>[

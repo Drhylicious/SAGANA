@@ -243,10 +243,32 @@ class AdminDashboardRepository {
               : base.gte('created_at', monthStart.toIso8601String());
         }),
       );
-      return rows.fold<double>(
+      final marketTotal = rows.fold<double>(
         0,
-        (s, r) => s + (r['total_price'] as num).toDouble(),
+        (s, r) => s + ((r['total_price'] as num?)?.toDouble() ?? 0),
       );
+      // Include completed Cooperative Product Sales this month so Dashboard
+      // monthly revenue matches Operational Reports.
+      double coopProductTotal = 0;
+      try {
+        final ppRows = await OfflineCache.load(
+          screen: 'admin_dash__kpiCoopProductRevThisMonth',
+          fetch: () => _client
+              .from('program_product_purchases')
+              .select('total_amount, completed_at, requested_at')
+              .eq('status', 'completed')
+              .gte('requested_at', monthStart.toUtc().toIso8601String()),
+        );
+        for (final r in ppRows) {
+          final ts = DateTime.tryParse(
+            (r['completed_at'] ?? r['requested_at']) as String? ?? '',
+          )?.toLocal();
+          if (ts != null && !ts.isBefore(monthStart)) {
+            coopProductTotal += ((r['total_amount'] as num?)?.toDouble() ?? 0);
+          }
+        }
+      } catch (_) {}
+      return marketTotal + coopProductTotal;
     } catch (e) {
       debugPrint('[AdminDashboardRepository] fetchKpiSummary/revenue: $e');
       return 0;

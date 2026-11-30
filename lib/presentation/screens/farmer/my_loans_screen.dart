@@ -1,12 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/navigation_utils.dart';
 import '../../../data/models/loan_model.dart';
-import '../../../data/models/program_assistance_model.dart';
-import '../../../data/repositories/program_assistance_repository.dart';
 import '../../../data/repositories/loan_repository.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../routes/app_routes.dart';
@@ -47,34 +47,34 @@ class _MyLoansScreenState extends State<MyLoansScreen> {
   final _repo = LoanRepository();
 
   List<LoanModel> _loans = [];
-  List<AssistanceRequest> _assistance = [];
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
-      if (mounted) setState(() => _isOnline = v);
-    });
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((v) {
+          if (mounted) setState(() => _isOnline = v);
+        });
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     final loans = await _repo.fetchLoans();
-    final assistance = await ProgramAssistanceRepository().fetchMyApproved();
     if (!mounted) return;
     setState(() {
       _loans = loans;
-      _assistance = assistance;
       _isLoading = false;
     });
   }
@@ -111,7 +111,6 @@ class _MyLoansScreenState extends State<MyLoansScreen> {
                     children: loansViewChildren(
                       context,
                       loans: _loans,
-                      assistance: _assistance,
                       isLoading: _isLoading,
                       onViewAllLoans: () =>
                           context.pushRoute<void>(AppRoutes.myLoanHistory),

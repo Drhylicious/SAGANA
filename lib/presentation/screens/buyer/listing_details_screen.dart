@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -73,6 +75,7 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
   double _quantity = 10;
   bool _isAddingToCart = false;
   TableChangeWatcher? _stockWatcher;
+  StreamSubscription<bool>? _connectivitySub;
 
   bool get _isOwnListing =>
       widget.isFarmerContext &&
@@ -94,7 +97,7 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
@@ -111,6 +114,7 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _stockWatcher?.dispose();
     super.dispose();
   }
@@ -143,11 +147,19 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
 
   Future<void> _openBuyNowSheet() async {
     if (GuestModeService.active) {
-      context.promptGuest(
-        (l) => l.guestBuyNowTitle,
-        (l) => l.guestBuyNowMessage,
-        icon: Icons.shopping_bag_outlined,
-      );
+      if (widget.isFarmerContext) {
+        context.promptFarmer(
+          (l) => l.guestBuyNowTitle,
+          (l) => l.guestBuyNowMessage,
+          icon: Icons.shopping_bag_outlined,
+        );
+      } else {
+        context.promptGuest(
+          (l) => l.guestBuyNowTitle,
+          (l) => l.guestBuyNowMessage,
+          icon: Icons.shopping_bag_outlined,
+        );
+      }
       return;
     }
     // A restricted Farmer cannot buy; adding to the cart stays available.
@@ -198,11 +210,19 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
 
   Future<void> _addToCart() async {
     if (GuestModeService.active) {
-      context.promptGuest(
-        (l) => l.guestCartTitle,
-        (l) => l.guestCartMessage,
-        icon: Icons.shopping_cart_outlined,
-      );
+      if (widget.isFarmerContext) {
+        context.promptFarmer(
+          (l) => l.guestCartTitle,
+          (l) => l.guestCartMessage,
+          icon: Icons.shopping_cart_outlined,
+        );
+      } else {
+        context.promptGuest(
+          (l) => l.guestCartTitle,
+          (l) => l.guestCartMessage,
+          icon: Icons.shopping_cart_outlined,
+        );
+      }
       return;
     }
     if (!ConnectivityService.instance.isOnline) {
@@ -312,6 +332,8 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                           ? Image.network(
                               listing.listingPhotoUrl!,
                               fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(color: AppConstants.limeGreen),
                             )
                           : Container(color: AppConstants.limeGreen),
                     ),
@@ -563,6 +585,14 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                                           ? Image.network(
                                               r.listingPhotoUrl!,
                                               fit: BoxFit.cover,
+                                              errorBuilder: (
+                                                context,
+                                                error,
+                                                stackTrace,
+                                              ) =>
+                                                  Container(
+                                                color: AppConstants.limeGreen,
+                                              ),
                                             )
                                           : Container(
                                               color: AppConstants.limeGreen,

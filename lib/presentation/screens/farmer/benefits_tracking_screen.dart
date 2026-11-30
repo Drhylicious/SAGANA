@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -69,12 +70,7 @@ class _BenefitsTrackingScreenState extends State<BenefitsTrackingScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-    );
+    AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
     _connectivitySub = ConnectivityService.instance.onConnectivityChanged
         .listen((v) {
@@ -136,7 +132,8 @@ class _BenefitsTrackingScreenState extends State<BenefitsTrackingScreen> {
             children: [
               const TopBarSpacer(height: 64),
               CachedDataNotice(
-                screen: 'member_capital_shares',
+                screen: 'member_capital_shares_offers_$_year',
+                otherScreens: ['member_capital_shares_purchases_$_year'],
                 isOnline: _isOnline,
                 offlineMessage: l10n.offlineContribution,
               ),
