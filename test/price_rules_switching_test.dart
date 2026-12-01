@@ -38,6 +38,50 @@ void main() {
       expect(rule.allows(49.99), isFalse);
       expect(rule.allows(60.01), isFalse);
     });
+
+    test('Restoring a discounted listing uses base Reference Price rules', () {
+      final fixedDiscounted = ListingPriceRule.fromMap({
+        'mode': 'fixed',
+        'price_min': 20.0,
+        'price_max': 20.0,
+        'unit': 'kg',
+        'discounted_floor': 16.0,
+      })!;
+      expect(fixedDiscounted.allowsBasePrice(20.0), isTrue);
+      expect(fixedDiscounted.allowsBasePrice(16.0), isFalse);
+      expect(
+        fixedDiscounted.restoreStartPrice(
+          preDiscountPrice: 20.0,
+          currentPrice: 16.0,
+        ),
+        20.0,
+      );
+
+      final rangeDiscounted = ListingPriceRule.fromMap({
+        'mode': 'range',
+        'price_min': 20.0,
+        'price_max': 30.0,
+        'unit': 'kg',
+        'discounted_floor': 16.0,
+      })!;
+      expect(rangeDiscounted.allowsBasePrice(20.0), isTrue);
+      expect(rangeDiscounted.allowsBasePrice(25.0), isTrue);
+      expect(rangeDiscounted.allowsBasePrice(16.0), isFalse);
+      expect(
+        rangeDiscounted.restoreStartPrice(
+          preDiscountPrice: 20.0,
+          currentPrice: 16.0,
+        ),
+        20.0,
+      );
+      expect(
+        rangeDiscounted.restoreStartPrice(
+          preDiscountPrice: null,
+          currentPrice: 16.0,
+        ),
+        20.0,
+      );
+    });
   });
 
   group('PriceRecordModel Fixed vs Range formatting', () {

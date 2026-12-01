@@ -689,7 +689,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
         ),
         ListingStatusBadge.forListing(
           context,
-          status: _listing.status,
+          status: _pending != null ? 'pending_review' : _listing.status,
           remainingKg: _listing.remainingKg,
         ),
       ],

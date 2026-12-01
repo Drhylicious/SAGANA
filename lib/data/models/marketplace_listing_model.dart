@@ -200,6 +200,24 @@ extension ListingFilterExt on ListingFilter {
     }
   }
 
+  bool matchesWithPendingEdit(
+    MarketplaceListingModel listing, {
+    bool hasPendingEdit = false,
+  }) {
+    if (hasPendingEdit) {
+      switch (this) {
+        case ListingFilter.all:
+        case ListingFilter.pending:
+          return true;
+        case ListingFilter.available:
+          return false;
+        default:
+          break;
+      }
+    }
+    return matches(listing);
+  }
+
   bool matches(MarketplaceListingModel listing) {
     switch (this) {
       case ListingFilter.all:

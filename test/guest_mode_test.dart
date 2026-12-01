@@ -53,6 +53,8 @@ void main() {
         AppRoutes.welcome,
         AppRoutes.login,
         AppRoutes.register,
+        AppRoutes.registerFarmer,
+        AppRoutes.registerBuyer,
         AppRoutes.aboutSagana,
       ]) {
         expect(AppRouter.isGuestAllowed(p), isTrue, reason: p);

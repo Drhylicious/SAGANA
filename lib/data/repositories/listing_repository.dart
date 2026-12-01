@@ -212,6 +212,21 @@ class ListingRepository {
     AppEventService.instance.notify();
   }
 
+  /// Returns the IDs of listings that currently have a pending edit request.
+  /// Uses a SECURITY DEFINER RPC because `listing_edit_requests` RLS is
+  /// restricted to staff to protect reviewer identities.
+  Future<Set<String>> fetchPendingEditListingIds() async {
+    try {
+      final result = await _client.rpc('get_my_pending_edit_listing_ids');
+      return {
+        for (final id in (result as List? ?? const []))
+          if (id != null) id.toString(),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
   /// This listing's edit requests, newest first. The reviewer is never included.
   Future<List<ListingEditRequest>> fetchMyEditRequests(String listingId) async {
     try {

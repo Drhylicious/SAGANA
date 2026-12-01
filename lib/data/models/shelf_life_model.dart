@@ -195,6 +195,27 @@ class ListingPriceRule {
     return cents >= (lowest * 100).round() && cents <= (max * 100).round();
   }
 
+  /// Validates a price against the configured Reference Price (ignoring any
+  /// temporary shelf-life discount floor), used when restoring a listing.
+  bool allowsBasePrice(double price) {
+    final cents = (price * 100).round();
+    return cents >= (min * 100).round() && cents <= (max * 100).round();
+  }
+
+  /// Starting price when restoring a discounted or unavailable listing:
+  /// Fixed always restores to [max]; Range restores to [preDiscountPrice]
+  /// (or [currentPrice]) clamped within [min]..[max].
+  double restoreStartPrice({
+    double? preDiscountPrice,
+    required double currentPrice,
+  }) {
+    if (isFixed) return max;
+    final candidate = preDiscountPrice ?? currentPrice;
+    if (candidate < min) return min;
+    if (candidate > max) return max;
+    return candidate;
+  }
+
   static ListingPriceRule? fromMap(dynamic value) {
     if (value is! Map) return null;
     final min = (value['price_min'] as num?)?.toDouble();

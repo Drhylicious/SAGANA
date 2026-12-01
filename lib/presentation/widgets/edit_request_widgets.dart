@@ -28,9 +28,8 @@ Color editRequestStatusColor(String status) {
     case 'cancelled':
       return AppConstants.mutedSlate;
     default:
-      // Blue, so an edit waiting for approval never reads as a new listing
-      // waiting for approval (amber).
-      return AppConstants.buyerBlue;
+      // Grey, matching the Pending status badge on listing cards.
+      return AppConstants.mutedSlate;
   }
 }
 

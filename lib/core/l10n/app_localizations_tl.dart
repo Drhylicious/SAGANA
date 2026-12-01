@@ -3031,10 +3031,31 @@ class AppLocalizationsTl extends AppLocalizations {
   String get registerSubtitle => 'Sumali sa network ng kooperatiba ng SP3';
 
   @override
+  String get registerAccountSelectionTitle => 'Piliin ang Uri ng Account';
+
+  @override
+  String get registerAccountSelectionSubtitle =>
+      'Piliin kung anong uri ng account ang nais mong gawin';
+
+  @override
   String get registerRoleFarmer => 'Magsasaka';
 
   @override
+  String get registerRoleFarmerHint =>
+      'Mag-apply para sa membership sa kooperatiba, pamahalaan ang ani, at magbenta ng produkto';
+
+  @override
   String get registerRoleBuyer => 'Mamimili';
+
+  @override
+  String get registerRoleBuyerHint =>
+      'Mag-browse ng sariwang produkto ng kooperatiba at mag-order';
+
+  @override
+  String get registerFarmerTitle => 'Rehistrasyon ng Magsasaka';
+
+  @override
+  String get registerBuyerTitle => 'Rehistrasyon ng Mamimili';
 
   @override
   String get registerUsernameLabel => 'Pangalan sa SAGANA *';

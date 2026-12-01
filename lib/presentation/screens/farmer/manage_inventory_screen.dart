@@ -188,7 +188,15 @@ class _ManageInventoryScreenState extends State<ManageInventoryScreen> {
   bool _matchesStatus(InventoryBatchModel b, String filter) {
     switch (filter) {
       case _StatusFilterRow.available:
-        return b.status == 'available';
+        return b.status == 'available' &&
+            !b.isOnShelfLifeHold &&
+            b.shelfLife?.stage != ShelfLifeStage.expired;
+      case _StatusFilterRow.unavailable:
+        return !b.isFinalizedRotten &&
+            !b.isSoldOut &&
+            !b.isWithdrawn &&
+            (b.isOnShelfLifeHold ||
+                b.shelfLife?.stage == ShelfLifeStage.expired);
       case _StatusFilterRow.reserved:
         return b.status == 'reserved' && !b.isFinalizedRotten;
       // Folds 'withdrawn' into "Sold" — both represent inventory no longer
@@ -929,10 +937,11 @@ class _SearchBar extends StatelessWidget {
 abstract final class _StatusFilterRow {
   static const all = 'All';
   static const available = 'Available';
+  static const unavailable = 'Unavailable';
   static const reserved = 'Reserved';
   static const sold = 'Sold';
   static const lowStock = 'Low Stock';
-  static const options = [all, available, reserved, sold, lowStock];
+  static const options = [all, available, unavailable, reserved, sold, lowStock];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -981,11 +990,18 @@ class _BatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusInfo = _statusInfo(context, batch.status);
     final l10n = AppLocalizations.of(context);
     final shelf = batch.shelfLife;
     final hasCheckable = batch.hasCheckableStock;
     final isRottenLost = batch.isFinalizedRotten;
+    final isUnavailable = !isRottenLost &&
+        !batch.isSoldOut &&
+        !batch.isWithdrawn &&
+        (batch.isOnShelfLifeHold || shelf?.stage == ShelfLifeStage.expired);
+    final statusInfo = _statusInfo(
+      context,
+      isUnavailable ? 'unavailable' : batch.status,
+    );
     // Something is left (and not finalized rotten) and the Farmer should look at it now.
     final needsCheck = hasCheckable && (shelf?.needsCheck ?? false);
 
@@ -1035,7 +1051,11 @@ class _BatchCard extends StatelessWidget {
                                 color: Theme.of(context).colorScheme.outline,
                               )
                             else
-                              _StatusBadge(status: batch.status),
+                              _StatusBadge(
+                                status: isUnavailable
+                                    ? 'unavailable'
+                                    : batch.status,
+                              ),
                             if (batch.isOnShelfLifeHold && !isRottenLost)
                               ShelfLifeTag(
                                 label: l10n.shelfTagOnHold,
@@ -1227,14 +1247,6 @@ class _BatchCard extends StatelessWidget {
                       : l10n.shelfNearNote(batch.cropName),
                   color: shelfLifeColor(context, shelf!.stage),
                   icon: Icons.fact_check_outlined,
-                  action: TextButton(
-                    onPressed: onCheckProduce,
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: Text(l10n.shelfCheckNow),
-                  ),
                 ),
               ],
               const SizedBox(height: 12),
@@ -1313,6 +1325,8 @@ class _BatchCard extends StatelessWidget {
     switch (status) {
       case 'available':
         return _StatusInfo(accent: AppConstants.successGreen);
+      case 'unavailable':
+        return _StatusInfo(accent: AppConstants.errorRed);
       case 'low_stock':
         return _StatusInfo(accent: AppConstants.warningAmber);
       case 'reserved':
@@ -1395,6 +1409,10 @@ class _StatusBadge extends StatelessWidget {
       case 'available':
         label = 'AVAILABLE';
         color = AppConstants.successGreen;
+        break;
+      case 'unavailable':
+        label = 'UNAVAILABLE';
+        color = AppConstants.errorRed;
         break;
       case 'low_stock':
         label = AppLocalizations.of(context).reportsLowStockBadge;

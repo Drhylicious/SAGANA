@@ -342,9 +342,14 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
     ListingPriceRule? rule;
     if (affected != null) {
       rule = await _repo.fetchPriceRule(batch.id, listingId: affected.id);
-      final start = affected.shelfLife?.preDiscountPrice ?? affected.pricePerKg;
-      _priceCtrl.text = (rule != null && rule.isLocked ? rule.max : start)
-          .toStringAsFixed(2);
+      final preDiscount = affected.shelfLife?.preDiscountPrice;
+      final start = rule != null
+          ? rule.restoreStartPrice(
+              preDiscountPrice: preDiscount,
+              currentPrice: affected.pricePerKg,
+            )
+          : (preDiscount ?? affected.pricePerKg);
+      _priceCtrl.text = start.toStringAsFixed(2);
     }
     if (!mounted) return;
     setState(() {
@@ -594,7 +599,7 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _priceCtrl,
-              enabled: !(rule?.isLocked ?? false),
+              enabled: !(rule?.isFixed ?? false),
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -604,13 +609,13 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
                 prefixText: '₱ ',
                 helperText: rule == null
                     ? null
-                    : rule.isLocked
+                    : rule.isFixed
                     ? l10n.listingPriceFixedNote(
                         rule.max.toStringAsFixed(2),
                         rule.unit,
                       )
                     : l10n.listingPriceRangeNote(
-                        rule.lowest.toStringAsFixed(2),
+                        rule.min.toStringAsFixed(2),
                         rule.max.toStringAsFixed(2),
                         rule.unit,
                       ),
@@ -621,9 +626,9 @@ class _ShelfLifeCheckSheetState extends State<_ShelfLifeCheckSheet> {
                 if (price == null || price <= 0) {
                   return l10n.listingPriceInvalid;
                 }
-                if (rule != null && !rule.allows(price)) {
+                if (rule != null && !rule.allowsBasePrice(price)) {
                   return l10n.listingPriceRangeNote(
-                    rule.lowest.toStringAsFixed(2),
+                    rule.min.toStringAsFixed(2),
                     rule.max.toStringAsFixed(2),
                     rule.unit,
                   );

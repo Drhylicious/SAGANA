@@ -1087,111 +1087,222 @@ class _EditRequestCard extends StatelessWidget {
     ];
 
     final isDisapproved = r.status == 'rejected';
+    final photoUrl = (r.proposedPhotoUrl ?? '').trim().isNotEmpty
+        ? r.proposedPhotoUrl
+        : (r.currentPhotoUrl ?? '').trim().isNotEmpty
+            ? r.currentPhotoUrl
+            : r.originalPhotoUrl;
+    final farmerInitial = r.farmerName.trim().isNotEmpty
+        ? r.farmerName.trim()[0].toUpperCase()
+        : '?';
 
     return SoldOutGrey(
       active: isDisapproved,
       child: Opacity(
         opacity: isDisapproved ? 0.65 : 1.0,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: sagana.cardBackground,
-          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-          border: Border.all(color: cs.outline.withValues(alpha: 0.10)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface,
+        child: Container(
+          decoration: BoxDecoration(
+            color: sagana.cardBackground,
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+            border: Border.all(color: cs.outline.withValues(alpha: 0.10)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (photoUrl != null && photoUrl.trim().isNotEmpty)
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppConstants.radiusLg),
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 7,
+                    child: Image.network(
+                      photoUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          _PhotoPlaceholder(cs: cs, cropName: r.cropName),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                EditRequestStatusChip(status: r.status),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(
-                  Icons.edit_note_rounded,
-                  size: 15,
-                  color: AppConstants.buyerBlue,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  l10n.leEditRequestBadge,
-                  style: GoogleFonts.inter(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppConstants.buyerBlue,
+                )
+              else
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppConstants.radiusLg),
                   ),
+                  child: _PhotoPlaceholder(cs: cs, cropName: r.cropName),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    r.farmerName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(fontSize: 12, color: cs.onSurface),
-                  ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        ListingStatusBadge.forApproval(
+                          context,
+                          status: r.status,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppConstants.buyerBlue.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.edit_note_rounded,
+                            size: 13,
+                            color: AppConstants.buyerBlue,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.leEditRequestBadge,
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppConstants.buyerBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 11,
+                          backgroundColor: cs.primary,
+                          child: Text(
+                            farmerInitial,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            r.farmerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          when.format(r.createdAt),
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: cs.outline,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _InfoChip(
+                          icon: Icons.payments_outlined,
+                          label: formatPricePerUnit(r.proposedPrice, unit),
+                          cs: cs,
+                        ),
+                        _InfoChip(
+                          icon: Icons.scale_outlined,
+                          label: formatQuantityUnit(r.proposedQuantity, unit),
+                          cs: cs,
+                        ),
+                      ],
+                    ),
+                    if (changes.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      ...changes,
+                    ],
+                    const SizedBox(height: 12),
+                    Divider(
+                      height: 1,
+                      color: cs.outline.withValues(alpha: 0.10),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: GestureDetector(
+                        onTap: onTap,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              AppConstants.radiusMd,
+                            ),
+                            border: Border.all(
+                              color: cs.primary.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                r.isPending
+                                    ? Icons.rate_review_outlined
+                                    : Icons.visibility_outlined,
+                                size: 17,
+                                color: cs.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                r.isPending
+                                    ? l10n.pendingApprovalsReviewAction
+                                    : l10n.listingApprovalsViewDetails,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            ...changes,
-            const SizedBox(height: 10),
-            Divider(height: 1, color: cs.outline.withValues(alpha: 0.10)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.leRequestedOn(when.format(r.createdAt)),
-                    style: GoogleFonts.inter(fontSize: 11, color: cs.outline),
-                  ),
-                ),
-                Icon(
-                  r.isPending
-                      ? Icons.rate_review_outlined
-                      : Icons.visibility_outlined,
-                  size: 16,
-                  color: cs.primary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  r.isPending
-                      ? l10n.pendingApprovalsReviewAction
-                      : l10n.listingApprovalsViewDetails,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: cs.primary,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
-      ),
-      ),
       ),
     );
   }

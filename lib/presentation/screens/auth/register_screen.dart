@@ -25,7 +25,9 @@ import '../../widgets/person_name_fields.dart';
 import '../../widgets/username_availability_field.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final String role;
+
+  const RegisterScreen({super.key, this.role = AppConstants.roleFarmer});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -43,7 +45,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordCtrl = TextEditingController();
   final _confirmPasswordCtrl = TextEditingController();
 
-  String _selectedRole = AppConstants.roleFarmer;
+  String get _selectedRole => widget.role;
   DateTime? _dateOfBirth;
   String?
   _dobError; // shown under the DOB field (InputDecorator is not a FormField)
@@ -102,7 +104,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void initState() {
     super.initState();
     AppTheme.applySystemOverlay(context);
-    _loadFarmerLookups();
+    if (_isFarmer) {
+      _loadFarmerLookups();
+    }
   }
 
   Future<void> _loadFarmerLookups() async {
@@ -200,56 +204,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _emailAvailable = results[0] as bool;
       _emailDomain = results[1] as EmailDomainStatus;
       _isCheckingEmail = false;
-    });
-  }
-
-  // ── Role switch ───────────────────────────────────────────────────────────────
-
-  void _onRoleChanged(String role) {
-    if (role == _selectedRole) return;
-
-    // Cancel pending checks first so a late result cannot fill the new form.
-    _emailDebounce?.cancel();
-    _phoneDebounce?.cancel();
-
-    _surnameCtrl.clear();
-    _firstNameCtrl.clear();
-    _middleInitialCtrl.clear();
-    _usernameCtrl.clear();
-    _phoneCtrl.clear();
-    _emailCtrl.clear();
-    _passwordCtrl.clear();
-    _confirmPasswordCtrl.clear();
-    _farmNameCtrl.clear();
-    _streetCtrl.clear();
-    _buildingCtrl.clear();
-    _houseNoCtrl.clear();
-    _landAreaCtrl.clear();
-    _yearsFarmingCtrl.clear();
-
-    setState(() {
-      _selectedRole = role;
-      _suffix = null;
-      _dateOfBirth = null;
-      _gender = null;
-      _ownershipType = null;
-      _selectedCrops.clear();
-      _residencyDoc = null;
-      _farmingDoc = null;
-      _validIdDoc = null;
-      _agreedBylaws = false;
-      _agreedOrientation = false;
-      _agreedCapitalFee = false;
-      _obscurePassword = true;
-      _obscureConfirm = true;
-      _error = null;
-      _usernameStatus = null;
-      _usernameChecking = false;
-      _emailAvailable = null;
-      _emailDomain = null;
-      _isCheckingEmail = false;
-      _dobError = null;
-      _farmerStep = 0;
     });
   }
 
@@ -639,7 +593,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       return;
     }
-    context.pop();
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.register);
+    }
   }
 
   /// Warning-style alert for an under-18 date of birth. Matches the other
@@ -1169,14 +1127,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                           child: Icon(
-                            Icons.person_add_alt_1_rounded,
+                            _isFarmer
+                                ? Icons.agriculture_rounded
+                                : Icons.shopping_bag_outlined,
                             color: Theme.of(context).colorScheme.primary,
                             size: 28,
                           ),
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          l10n.registerTitle,
+                          _isFarmer
+                              ? l10n.registerFarmerTitle
+                              : l10n.registerBuyerTitle,
                           style: GoogleFonts.poppins(
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
@@ -1203,13 +1165,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Role selector
-                          _RoleSelector(
-                            selectedRole: _selectedRole,
-                            onChanged: _onRoleChanged,
-                          ),
-                          const SizedBox(height: 20),
-
                           if (_isFarmer) ...[
                             _buildStepper(l10n, cs),
                             const SizedBox(height: 20),
@@ -1333,106 +1288,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Role Selector
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _RoleSelector extends StatelessWidget {
-  final String selectedRole;
-  final void Function(String) onChanged;
-
-  const _RoleSelector({required this.selectedRole, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final sagana = context.saganaColors;
-
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      children: [
-        _RoleChip(
-          label: l10n.registerRoleFarmer,
-          icon: Icons.agriculture_rounded,
-          isSelected: selectedRole == AppConstants.roleFarmer,
-          onTap: () => onChanged(AppConstants.roleFarmer),
-          cs: cs,
-          sagana: sagana,
-        ),
-        const SizedBox(width: 10),
-        _RoleChip(
-          label: l10n.registerRoleBuyer,
-          icon: Icons.shopping_bag_outlined,
-          isSelected: selectedRole == AppConstants.roleBuyer,
-          onTap: () => onChanged(AppConstants.roleBuyer),
-          cs: cs,
-          sagana: sagana,
-        ),
-      ],
-    );
-  }
-}
-
-class _RoleChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final ColorScheme cs;
-  final SaganaColors sagana;
-
-  const _RoleChip({
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-    required this.cs,
-    required this.sagana,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? cs.primary.withValues(alpha: 0.10)
-                : sagana.cardBackground,
-            borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-            border: Border.all(
-              color: isSelected
-                  ? cs.primary
-                  : cs.outline.withValues(alpha: 0.20),
-              width: isSelected ? 2 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                color: isSelected ? cs.primary : cs.onSurfaceVariant,
-                size: 24,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? cs.primary : cs.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

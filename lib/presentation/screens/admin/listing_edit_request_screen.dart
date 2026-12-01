@@ -287,55 +287,165 @@ class _Header extends StatelessWidget {
     final when = DateFormat.yMMMd(
       Localizations.localeOf(context).toString(),
     ).add_jm();
+    final photoUrl = (request.proposedPhotoUrl ?? '').trim().isNotEmpty
+        ? request.proposedPhotoUrl
+        : (request.currentPhotoUrl ?? '').trim().isNotEmpty
+            ? request.currentPhotoUrl
+            : request.originalPhotoUrl;
+
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: _cardDecoration(context),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppConstants.primaryContainer,
-            child: Text(
-              request.farmerName.isEmpty
-                  ? 'F'
-                  : request.farmerName[0].toUpperCase(),
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w700,
-                color: AppConstants.onPrimaryContainer,
-              ),
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppConstants.radiusLg),
             ),
+            child: (photoUrl != null && photoUrl.trim().isNotEmpty)
+                ? AspectRatio(
+                    aspectRatio: 16 / 7,
+                    child: Image.network(
+                      photoUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _HeaderPhotoPlaceholder(
+                        cs: cs,
+                        cropName: request.cropName,
+                      ),
+                    ),
+                  )
+                : _HeaderPhotoPlaceholder(
+                    cs: cs,
+                    cropName: request.cropName,
+                  ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurface,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    EditRequestStatusChip(status: request.status),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppConstants.buyerBlue.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.edit_note_rounded,
+                        size: 13,
+                        color: AppConstants.buyerBlue,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l.leEditRequestBadge,
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppConstants.buyerBlue,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  request.farmerName,
-                  style: GoogleFonts.inter(fontSize: 12.5, color: cs.onSurface),
-                ),
-                Text(
-                  l.leRequestedOn(when.format(request.createdAt)),
-                  style: GoogleFonts.inter(
-                    fontSize: 11.5,
-                    color: cs.onSurfaceVariant,
-                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 13,
+                      backgroundColor: cs.primary,
+                      child: Text(
+                        request.farmerName.isEmpty
+                            ? 'F'
+                            : request.farmerName[0].toUpperCase(),
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        request.farmerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      l.leRequestedOn(when.format(request.createdAt)),
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          EditRequestStatusChip(status: request.status),
         ],
+      ),
+    );
+  }
+}
+
+class _HeaderPhotoPlaceholder extends StatelessWidget {
+  final ColorScheme cs;
+  final String cropName;
+  const _HeaderPhotoPlaceholder({required this.cs, required this.cropName});
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 16 / 7,
+      child: Container(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.eco_outlined, size: 32, color: cs.outline),
+              const SizedBox(height: 4),
+              Text(
+                cropName,
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

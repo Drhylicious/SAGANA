@@ -478,7 +478,7 @@ class _FarmerListingDetailScreenState extends State<FarmerListingDetailScreen> {
         ),
         ListingStatusBadge.forListing(
           context,
-          status: listing.status,
+          status: _pendingRequest != null ? 'pending_review' : listing.status,
           remainingKg: listing.remainingKg,
           shelfUnavailable: listing.isShelfUnavailable,
           shelfRotten: listing.isShelfRotten,

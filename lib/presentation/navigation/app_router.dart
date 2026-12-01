@@ -13,6 +13,7 @@ import '../../data/services/staff_permission_service.dart';
 import '../../presentation/screens/auth/login_screen.dart';
 import '../../presentation/screens/auth/welcome_screen.dart';
 import '../../presentation/screens/shared/guest_screens.dart';
+import '../../presentation/screens/auth/account_selection_screen.dart';
 import '../../presentation/screens/auth/register_screen.dart';
 import '../../presentation/screens/auth/reset_password_screen.dart';
 import '../../presentation/screens/auth/force_password_change_screen.dart';
@@ -218,6 +219,8 @@ class AppRouter {
     AppRoutes.welcome,
     AppRoutes.login,
     AppRoutes.register,
+    AppRoutes.registerFarmer,
+    AppRoutes.registerBuyer,
     AppRoutes.resetPasswordCallback,
     AppRoutes.aboutSagana,
     AppRoutes.aboutCooperative,
@@ -327,6 +330,8 @@ class AppRouter {
         final isAuthPath =
             path == AppRoutes.login ||
             path == AppRoutes.register ||
+            path == AppRoutes.registerFarmer ||
+            path == AppRoutes.registerBuyer ||
             path == AppRoutes.resetPasswordCallback ||
             path == AppRoutes.forcePasswordChange;
         if (!isAuthPath && HiveService.getMustChangePassword()) {
@@ -419,7 +424,21 @@ class AppRouter {
           path: AppRoutes.register,
           pageBuilder: (c, s) => AppPageTransitions.slideForward(
             key: s.pageKey,
-            child: const RegisterScreen(),
+            child: const AccountSelectionScreen(),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.registerFarmer,
+          pageBuilder: (c, s) => AppPageTransitions.slideForward(
+            key: s.pageKey,
+            child: const RegisterScreen(role: AppConstants.roleFarmer),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.registerBuyer,
+          pageBuilder: (c, s) => AppPageTransitions.slideForward(
+            key: s.pageKey,
+            child: const RegisterScreen(role: AppConstants.roleBuyer),
           ),
         ),
         GoRoute(

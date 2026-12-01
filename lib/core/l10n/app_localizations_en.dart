@@ -2996,10 +2996,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerSubtitle => 'Join the SP3 cooperative network';
 
   @override
+  String get registerAccountSelectionTitle => 'Choose Account Type';
+
+  @override
+  String get registerAccountSelectionSubtitle =>
+      'Select the type of account you want to create';
+
+  @override
   String get registerRoleFarmer => 'Farmer';
 
   @override
+  String get registerRoleFarmerHint =>
+      'Apply for cooperative membership, manage harvests, and sell produce';
+
+  @override
   String get registerRoleBuyer => 'Buyer';
+
+  @override
+  String get registerRoleBuyerHint =>
+      'Browse fresh cooperative produce and place orders';
+
+  @override
+  String get registerFarmerTitle => 'Farmer Registration';
+
+  @override
+  String get registerBuyerTitle => 'Buyer Registration';
 
   @override
   String get registerUsernameLabel => 'Username *';

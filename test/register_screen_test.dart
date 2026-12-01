@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sagana/core/constants/app_constants.dart';
 import 'package:sagana/core/l10n/app_localizations.dart';
+import 'package:sagana/presentation/screens/auth/account_selection_screen.dart';
 import 'package:sagana/presentation/screens/auth/register_screen.dart';
 import 'package:sagana/presentation/widgets/app_dropdown_field.dart';
+import 'package:sagana/routes/app_routes.dart';
 
-Widget _host() => const MaterialApp(
+Widget _host({String role = AppConstants.roleFarmer}) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
-  locale: Locale('en'),
-  home: RegisterScreen(),
+  locale: const Locale('en'),
+  home: RegisterScreen(role: role),
 );
 
-Future<void> _pumpScreen(WidgetTester tester) async {
+Future<void> _pumpScreen(
+  WidgetTester tester, {
+  String role = AppConstants.roleFarmer,
+}) async {
   tester.view.physicalSize = const Size(900, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(_host());
+  await tester.pumpWidget(_host(role: role));
   await tester.pump();
 }
 
@@ -66,11 +73,10 @@ void main() {
   testWidgets('Buyer: the label reads "Username" and the form is one step', (
     tester,
   ) async {
-    await _pumpScreen(tester);
+    await _pumpScreen(tester, role: AppConstants.roleBuyer);
 
-    await tester.tap(find.text('Buyer'));
-    await tester.pump();
-
+    expect(find.text('Buyer Registration'), findsOneWidget);
+    expect(find.text('Farmer'), findsNothing);
     expect(find.text('Username *'), findsOneWidget);
     expect(find.text('Choose a Username *'), findsNothing);
     // No Farmer wizard for a Buyer.
@@ -129,9 +135,7 @@ void main() {
   });
 
   testWidgets('Buyer: the same four name fields', (tester) async {
-    await _pumpScreen(tester);
-    await tester.tap(find.text('Buyer'));
-    await tester.pump();
+    await _pumpScreen(tester, role: AppConstants.roleBuyer);
 
     expect(find.text('Surname *'), findsOneWidget);
     expect(find.text('First Name *'), findsOneWidget);
@@ -140,10 +144,69 @@ void main() {
     expect(find.text('Full Name *'), findsNothing);
   });
 
-  testWidgets('Farmer registration is a five-step wizard', (tester) async {
+  testWidgets('Farmer registration is a five-step wizard without Buyer switch', (
+    tester,
+  ) async {
     await _pumpScreen(tester);
+    expect(find.text('Farmer Registration'), findsOneWidget);
+    expect(find.text('Buyer'), findsNothing);
     expect(find.text('Step 1 of 5'), findsOneWidget);
     expect(find.text('Personal Information'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
+  });
+
+  testWidgets('AccountSelectionScreen navigates to Farmer and Buyer registration', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.register,
+      routes: [
+        GoRoute(
+          path: AppRoutes.register,
+          builder: (_, _) => const AccountSelectionScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.registerFarmer,
+          builder: (_, _) => const RegisterScreen(role: AppConstants.roleFarmer),
+        ),
+        GoRoute(
+          path: AppRoutes.registerBuyer,
+          builder: (_, _) => const RegisterScreen(role: AppConstants.roleBuyer),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        routerConfig: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose Account Type'), findsOneWidget);
+    expect(find.text('Farmer'), findsOneWidget);
+    expect(find.text('Buyer'), findsOneWidget);
+
+    await tester.tap(find.text('Farmer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Farmer Registration'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose Account Type'), findsOneWidget);
+
+    await tester.tap(find.text('Buyer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buyer Registration'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsNothing);
   });
 }

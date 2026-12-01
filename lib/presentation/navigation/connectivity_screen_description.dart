@@ -22,7 +22,9 @@ String connectivityScreenDescription(
     AppRoutes.splash => l10n.connectivityScreenStartup,
     AppRoutes.welcome => l10n.connectivityScreenWelcome,
     AppRoutes.login => l10n.connectivityScreenLogin,
-    AppRoutes.register => l10n.connectivityScreenRegister,
+    AppRoutes.register ||
+    AppRoutes.registerFarmer ||
+    AppRoutes.registerBuyer => l10n.connectivityScreenRegister,
     AppRoutes.resetPasswordCallback => l10n.connectivityScreenResetPassword,
     AppRoutes.forcePasswordChange => l10n.connectivityScreenChangePassword,
     AppRoutes.farmerDashboard => l10n.connectivityScreenFarmerHome,

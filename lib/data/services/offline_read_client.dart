@@ -43,6 +43,7 @@ class OfflineReadClient extends http.BaseClient {
     'get_my_activity_share',
     'get_manager_sign_in_emails',
     'get_my_listing_edit_requests',
+    'get_my_pending_edit_listing_ids',
     'get_my_listing_history',
     'get_officer_permissions',
     'get_delivery_quote',

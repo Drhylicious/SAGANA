@@ -6,6 +6,8 @@ class AppRoutes {
   static const String welcome = '/welcome';
   static const String login = '/login';
   static const String register = '/register';
+  static const String registerFarmer = '/register/farmer';
+  static const String registerBuyer = '/register/buyer';
   static const String resetPasswordCallback = '/reset-password';
   static const String forcePasswordChange = '/force-password-change';
 

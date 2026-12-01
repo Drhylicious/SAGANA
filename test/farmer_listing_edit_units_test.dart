@@ -104,7 +104,7 @@ void main() {
     test('the Farmer screen applies it after the filter and the search', () {
       final src = read('lib/presentation/screens/farmer/my_listings_screen.dart');
       expect(src, contains('orderForFarmerListings('));
-      expect(src, contains('_activeFilter.matches(l)'));
+      expect(src, contains('_activeFilter.matchesWithPendingEdit('));
     });
   });
 

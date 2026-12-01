@@ -5480,17 +5480,53 @@ abstract class AppLocalizations {
   /// **'Join the SP3 cooperative network'**
   String get registerSubtitle;
 
+  /// No description provided for @registerAccountSelectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Account Type'**
+  String get registerAccountSelectionTitle;
+
+  /// No description provided for @registerAccountSelectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the type of account you want to create'**
+  String get registerAccountSelectionSubtitle;
+
   /// No description provided for @registerRoleFarmer.
   ///
   /// In en, this message translates to:
   /// **'Farmer'**
   String get registerRoleFarmer;
 
+  /// No description provided for @registerRoleFarmerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply for cooperative membership, manage harvests, and sell produce'**
+  String get registerRoleFarmerHint;
+
   /// No description provided for @registerRoleBuyer.
   ///
   /// In en, this message translates to:
   /// **'Buyer'**
   String get registerRoleBuyer;
+
+  /// No description provided for @registerRoleBuyerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse fresh cooperative produce and place orders'**
+  String get registerRoleBuyerHint;
+
+  /// No description provided for @registerFarmerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer Registration'**
+  String get registerFarmerTitle;
+
+  /// No description provided for @registerBuyerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer Registration'**
+  String get registerBuyerTitle;
 
   /// No description provided for @registerUsernameLabel.
   ///

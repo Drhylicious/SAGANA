@@ -128,6 +128,15 @@ void main() {
         expect(statusChips.where((f) => f.matches(l)).length, 1, reason: l.id);
       }
     });
+
+    test('an approved listing with a pending edit matches Pending Approval, not Available', () {
+      final approved = farmerListing('approved', remaining: 10);
+      expect(ListingFilter.all.matchesWithPendingEdit(approved, hasPendingEdit: true), isTrue);
+      expect(ListingFilter.pending.matchesWithPendingEdit(approved, hasPendingEdit: true), isTrue);
+      expect(ListingFilter.available.matchesWithPendingEdit(approved, hasPendingEdit: true), isFalse);
+      expect(ListingFilter.pending.matchesWithPendingEdit(approved, hasPendingEdit: false), isFalse);
+      expect(ListingFilter.available.matchesWithPendingEdit(approved, hasPendingEdit: false), isTrue);
+    });
   });
 
   group('badge wording', () {

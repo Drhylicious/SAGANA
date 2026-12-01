@@ -50,6 +50,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   // Each listing's real ordered amount (its orders' own totals), so a later
   // price change never rewrites what earlier orders were worth.
   Map<String, double> _orderedAmounts = {};
+  Set<String> _pendingEditIds = {};
   List<MarketplaceListingModel> _filtered = [];
   ListingFilter _activeFilter = ListingFilter.all;
   String _searchQuery = '';
@@ -141,12 +142,14 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
       _repo.fetchListings(),
       _notifRepo.fetchUnreadCount(),
       _repo.fetchOrderedAmounts(),
+      _repo.fetchPendingEditListingIds(),
     ]);
     if (!mounted) return;
     setState(() {
       _allListings = results[0] as List<MarketplaceListingModel>;
       _unreadCount = results[1] as int;
       _orderedAmounts = results[2] as Map<String, double>;
+      _pendingEditIds = results[3] as Set<String>;
       _applyFilter();
       _isLoading = false;
     });
@@ -164,7 +167,12 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     // Live listings first, Sold Out / Disapproved / Withdrawn at the bottom.
     _filtered = orderForFarmerListings(
       _allListings.where((l) {
-        if (!_activeFilter.matches(l)) return false;
+        if (!_activeFilter.matchesWithPendingEdit(
+          l,
+          hasPendingEdit: _pendingEditIds.contains(l.id),
+        )) {
+          return false;
+        }
         if (q.isEmpty) return true;
         return l.cropName.toLowerCase().contains(q) ||
             (l.variety?.toLowerCase().contains(q) ?? false);
@@ -175,8 +183,14 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   int _countFor(bool Function(MarketplaceListingModel) test) =>
       _allListings.where(test).length;
 
-  int _countForFilter(ListingFilter f) =>
-      _allListings.where((l) => f.matches(l)).length;
+  int _countForFilter(ListingFilter f) => _allListings
+      .where(
+        (l) => f.matchesWithPendingEdit(
+          l,
+          hasPendingEdit: _pendingEditIds.contains(l.id),
+        ),
+      )
+      .length;
 
   // ── KPI computations ────────────────────────────────────────────────────
 
@@ -196,9 +210,11 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                 moneyOf(l.volumeKg - l.remainingKg, l.pricePerKg)),
       );
 
-  int get _availableCount => _countFor((l) => l.isAvailable);
+  int get _availableCount =>
+      _countFor((l) => l.isAvailable && !_pendingEditIds.contains(l.id));
 
-  int get _pendingCount => _countFor((l) => l.isPending);
+  int get _pendingCount =>
+      _countFor((l) => l.isPending || _pendingEditIds.contains(l.id));
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
@@ -475,6 +491,8 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                                                 ),
                                                 child: _ListingCard(
                                                   listing: listing,
+                                                  hasPendingEdit: _pendingEditIds
+                                                      .contains(listing.id),
                                                   onTap: () =>
                                                       _openDetail(listing),
                                                   onDelete: () =>
@@ -963,20 +981,26 @@ class _FilterChips extends StatelessWidget {
 
 class _ListingCard extends StatelessWidget {
   final MarketplaceListingModel listing;
+  final bool hasPendingEdit;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
   const _ListingCard({
     required this.listing,
+    this.hasPendingEdit = false,
     required this.onTap,
     required this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveStatus = hasPendingEdit ? 'pending_review' : listing.status;
     final borderColor = listingAccentColor(
       context,
-      listingStateOf(status: listing.status, remainingKg: listing.remainingKg),
+      listingStateOf(
+        status: effectiveStatus,
+        remainingKg: listing.remainingKg,
+      ),
     );
 
     return SoldOutGrey(
@@ -1000,6 +1024,7 @@ class _ListingCard extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     child: _StandardContent(
                       listing: listing,
+                      hasPendingEdit: hasPendingEdit,
                       onDelete: onDelete,
                     ),
                   ),
@@ -1015,9 +1040,14 @@ class _ListingCard extends StatelessWidget {
 
 class _StandardContent extends StatelessWidget {
   final MarketplaceListingModel listing;
+  final bool hasPendingEdit;
   final VoidCallback onDelete;
 
-  const _StandardContent({required this.listing, required this.onDelete});
+  const _StandardContent({
+    required this.listing,
+    this.hasPendingEdit = false,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1053,7 +1083,9 @@ class _StandardContent extends StatelessWidget {
                       children: [
                         ListingStatusBadge.forListing(
                           context,
-                          status: listing.status,
+                          status: hasPendingEdit
+                              ? 'pending_review'
+                              : listing.status,
                           remainingKg: listing.remainingKg,
                           shelfUnavailable: listing.isShelfUnavailable,
                           shelfRotten: listing.isShelfRotten,
