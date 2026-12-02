@@ -19,13 +19,11 @@ import '../../widgets/members_controls.dart';
 import '../../widgets/reason_dialogs.dart';
 import '../../../data/models/account_source_model.dart';
 import '../../../data/models/farmer_member_model.dart';
-import '../../../data/repositories/account_management_repository.dart';
 import '../../../data/repositories/farmer_management_repository.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/hive_service.dart';
 import '../../../routes/app_routes.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/temp_password_dialog.dart';
 import '../../widgets/skeleton.dart';
 import '../../../core/utils/app_error_message.dart';
 import '../../../data/models/member_restriction.dart';
@@ -84,7 +82,6 @@ class FarmerManagementScreen extends StatefulWidget {
 
 class _FarmerManagementScreenState extends State<FarmerManagementScreen> {
   final _repo = FarmerManagementRepository();
-  final _accountRepo = AccountManagementRepository();
   final _restrictionRepo = MemberRestrictionRepository();
 
   // Feature restrictions in force, per member (for the chips on each card and the
@@ -355,8 +352,6 @@ class _FarmerManagementScreenState extends State<FarmerManagementScreen> {
         await _restrictFlow(farmer);
       case 'manageRestrictions':
         await _manageRestrictions(farmer);
-      case 'reset':
-        await _resetPassword(farmer);
       case 'issueLoan':
         context.push(AppRoutes.issueNewLoan, extra: farmer.userId);
       case 'approve':
@@ -371,28 +366,6 @@ class _FarmerManagementScreenState extends State<FarmerManagementScreen> {
         await _rejectMember(farmer);
       case 'delete':
         await _confirmDeleteRejected(farmer);
-    }
-  }
-
-  Future<void> _resetPassword(FarmerMemberModel farmer) async {
-    try {
-      final tempPassword = await _accountRepo.resetUserPassword(farmer.userId);
-      if (!mounted) return;
-      await showTempPasswordDialog(
-        context: context,
-        name: farmer.fullName,
-        tempPassword: tempPassword,
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).farmerMgmtResetPasswordError,
-          ),
-          backgroundColor: AppConstants.errorRed,
-        ),
-      );
     }
   }
 
@@ -1035,15 +1008,6 @@ class _FarmerCard extends StatelessWidget {
               'notice',
               Icons.campaign_outlined,
               l10n.farmerMgmtActionSendNotification,
-              cs.onSurface,
-            ),
-          );
-        case MemberListAction.resetPassword:
-          entries.add(
-            _menuItem(
-              'reset',
-              Icons.lock_reset_rounded,
-              l10n.farmerMgmtActionResetPassword,
               cs.onSurface,
             ),
           );

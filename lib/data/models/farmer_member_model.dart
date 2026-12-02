@@ -132,7 +132,6 @@ enum MemberListAction {
   approve,
   disapprove,
   sendNotification,
-  resetPassword,
   issueLoan,
   recordLoanPayment,
   restrictFeatures, // stop new activity in chosen features (account stays active)
@@ -190,7 +189,6 @@ extension MemberStatusActions on MemberStatus {
       case MemberStatus.inactive:
         return const [
           MemberListAction.sendNotification,
-          MemberListAction.resetPassword,
           MemberListAction.issueLoan,
           MemberListAction.recordLoanPayment,
           MemberListAction.restrictFeatures,

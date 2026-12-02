@@ -10,7 +10,6 @@ import 'package:sagana/data/models/farmer_member_model.dart';
 void main() {
   const memberOnly = [
     MemberListAction.sendNotification,
-    MemberListAction.resetPassword,
     MemberListAction.issueLoan,
     MemberListAction.recordLoanPayment,
     MemberListAction.restrictFeatures,
@@ -48,7 +47,6 @@ void main() {
         final actions = status.listActions;
         expect(actions, [
           MemberListAction.sendNotification,
-          MemberListAction.resetPassword,
           MemberListAction.issueLoan,
           MemberListAction.recordLoanPayment,
           MemberListAction.restrictFeatures,
@@ -71,7 +69,6 @@ void main() {
         MemberListAction.recordLoanPayment, // Pay
         MemberListAction.issueLoan, // Issue Loan
         MemberListAction.toggleSuspend, // Set Suspended
-        MemberListAction.resetPassword, // Reset Password
       ]) {
         expect(actions, contains(a), reason: '$a');
       }

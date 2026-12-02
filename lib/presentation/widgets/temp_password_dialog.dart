@@ -23,22 +23,22 @@ Future<void> showTempPasswordDialog({
     context: context,
     barrierDismissible:
         false, // must tap Done — this value is shown exactly once
-    builder: (_) => ManagementModalShell(
-      title: AppLocalizations.of(context).addMemberPasswordLabel,
+    builder: (modalContext) => ManagementModalShell(
+      title: AppLocalizations.of(modalContext).addMemberPasswordLabel,
       subtitle: AppLocalizations.of(
-        context,
+        modalContext,
       ).enhForRelayThisToThemNowItWon((name).toString()),
       body: _TempPasswordBody(tempPassword: tempPassword),
       footer: SizedBox(
         width: double.infinity,
         child: ElevatedButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(modalContext),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppConstants.primaryGreen,
             foregroundColor: Colors.white,
           ),
           child: Text(
-            AppLocalizations.of(context).buyerCartDone,
+            AppLocalizations.of(modalContext).buyerCartDone,
             style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
           ),
         ),
