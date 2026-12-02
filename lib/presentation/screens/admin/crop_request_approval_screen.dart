@@ -448,6 +448,7 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
               title: l10n.cropRequestTitle,
               onBack: () => context.pop(),
             ),
+            const ViewOnlyBanner(module: StaffModule.dashboard),
             TabBar(
               controller: _tabController,
               labelColor: cs.primary,
@@ -620,7 +621,8 @@ class _CropRequestApprovalScreenState extends State<CropRequestApprovalScreen>
                     ),
                   ),
                   const SizedBox(width: 12),
-                  if (isPending)
+                  if (isPending &&
+                      StaffPermissions.instance.canManage(StaffModule.dashboard))
                     Icon(
                       Icons.chevron_right_rounded,
                       color: cs.onSurfaceVariant,

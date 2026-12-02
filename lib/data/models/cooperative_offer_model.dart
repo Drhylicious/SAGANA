@@ -69,6 +69,16 @@ class CooperativeOfferModel {
   final DateTime? harvestDate;
   final String? category;
 
+  /// True when the linked harvest batch is on shelf-life hold (past expiry
+  /// and awaiting Farmer inspection in Manage Inventory). Only applies to
+  /// pre-delivery offers (pending / approved).
+  final bool isOnShelfHold;
+
+  /// Farmer-initiated cancellation request on an Accepted ('approved') offer
+  /// that expired before delivery. Staff can only approve it.
+  final DateTime? cancellationRequestedAt;
+  final String? cancellationReason;
+
   const CooperativeOfferModel({
     required this.id,
     required this.farmerId,
@@ -99,6 +109,9 @@ class CooperativeOfferModel {
     this.batchNumber,
     this.harvestDate,
     this.category,
+    this.isOnShelfHold = false,
+    this.cancellationRequestedAt,
+    this.cancellationReason,
   });
 
   bool get isPending => status == 'pending';
@@ -107,6 +120,11 @@ class CooperativeOfferModel {
   bool get isCompleted => status == 'completed';
   bool get isDeclined => status == 'declined';
   bool get isCancelled => status == 'cancelled';
+
+  /// True when the Farmer requested cancellation on an expired Accepted offer
+  /// and Staff has not approved it yet.
+  bool get isCancellationRequested =>
+      isApproved && cancellationRequestedAt != null;
 
   /// The price is agreed (approved, delivered or completed): the figures shown
   /// are the agreed ones, not a proposal.
@@ -155,7 +173,8 @@ class CooperativeOfferModel {
       'inventory_batch_id, status, confirmed_quantity_kg, confirmed_amount, '
       'admin_notes, confirmed_at, asking_price_per_kg, current_price_per_kg, '
       'agreed_price_per_kg, last_proposed_by, negotiation_round, '
-      'delivery_photo_url, delivery_note, delivered_at, received_at, receipt_note';
+      'delivery_photo_url, delivery_note, delivered_at, received_at, receipt_note, '
+      'cancellation_requested_at, cancellation_reason';
 
   static double? _num(dynamic v) => v == null ? null : (v as num).toDouble();
 
@@ -198,6 +217,11 @@ class CooperativeOfferModel {
           ? DateTime.parse(map['harvest_date'] as String)
           : null,
       category: map['category'] as String?,
+      isOnShelfHold: map['is_on_shelf_hold'] as bool? ?? false,
+      cancellationRequestedAt: map['cancellation_requested_at'] != null
+          ? DateTime.parse(map['cancellation_requested_at'] as String)
+          : null,
+      cancellationReason: map['cancellation_reason'] as String?,
     );
   }
 }

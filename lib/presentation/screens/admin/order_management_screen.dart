@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -69,6 +70,7 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
   bool _isOnline = ConnectivityService.instance.isOnline;
   String _searchQuery = '';
   TableChangeWatcher? _orderWatcher;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
@@ -77,7 +79,7 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
     _searchCtrl.addListener(
       () => setState(() => _searchQuery = _searchCtrl.text),
     );
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
@@ -92,6 +94,7 @@ class _OrderManagementScreenState extends State<OrderManagementScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _orderWatcher?.dispose();
     _searchCtrl.dispose();
     super.dispose();

@@ -111,7 +111,7 @@ Future<List<BroadcastModel>> fetchBroadcastHistory({int limit = 100}) async {
 
     // Deferred: queue only. Reject 0-recipient schedules just like immediate sends,
     // and store timestamps in UTC so Postgres timestamptz does not shift PH local time.
-    final recipientCount = await previewRecipientCount(
+    final recipientCount = await _fetchRecipientCount(
       type:   recipientType,
       filter: recipientFilter,
     );
@@ -145,19 +145,26 @@ Future<List<BroadcastModel>> fetchBroadcastHistory({int limit = 100}) async {
   // ─── Fetch dynamic recipient count preview ────────────────────────────────
   // Called live when admin changes recipient type to show "Sending to: N"
 
+  Future<int> _fetchRecipientCount({
+    required RecipientType type,
+    String? filter,
+  }) async {
+    final count = await _client.rpc(
+      'preview_broadcast_recipients',
+      params: {
+        'p_recipient_type': type.value,
+        'p_recipient_filter': filter,
+      },
+    );
+    return (count as num).toInt();
+  }
+
   Future<int> previewRecipientCount({
     required RecipientType type,
     String? filter,
   }) async {
     try {
-      final count = await _client.rpc(
-        'preview_broadcast_recipients',
-        params: {
-          'p_recipient_type': type.value,
-          'p_recipient_filter': filter,
-        },
-      );
-      return (count as num).toInt();
+      return await _fetchRecipientCount(type: type, filter: filter);
     } catch (e) {
       debugPrint('BroadcastRepository.previewRecipientCount failed: $e');
       return 0;

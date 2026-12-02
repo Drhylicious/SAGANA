@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/quantity_utils.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/sagana_colors.dart';
+import '../../../data/models/admin_reports_model.dart' show ReportPeriod;
 import '../../../data/models/analytics_model.dart';
 import '../../../data/repositories/analytics_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
@@ -86,6 +86,7 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
 
   AnalyticsPeriod _period = AnalyticsPeriod.thisMonth;
   FarmPerformanceSummary _performance = FarmPerformanceSummary.empty;
+  FarmPerformanceSummary? _previousPerformance;
   List<TransactionRecord> _transactions = [];
   List<CropPriceCard> _priceCards = [];
   List<PriceHistoryPoint> _priceHistory = [];
@@ -161,16 +162,21 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
   /// is loaded separately): the farm performance totals and the recent
   /// transactions. Both take the same start date, so the list can never show
   /// a sale from outside the period under a revenue total that left it out.
-  Future<(FarmPerformanceSummary, List<TransactionRecord>)> _fetchPeriodData(
-    AnalyticsPeriod period,
-  ) async {
+  Future<(FarmPerformanceSummary, List<TransactionRecord>, FarmPerformanceSummary?)>
+  _fetchPeriodData(AnalyticsPeriod period) async {
+    final prevWindow = period.previousRange();
     final results = await Future.wait([
       _repo.fetchFarmPerformance(period),
       _repo.fetchRecentTransactions(startDate: period.startDate),
+      if (prevWindow != null)
+        _repo.fetchFarmPerformance(period, overrideWindow: prevWindow)
+      else
+        Future<FarmPerformanceSummary?>.value(null),
     ]);
     return (
       results[0] as FarmPerformanceSummary,
       results[1] as List<TransactionRecord>,
+      results[2] as FarmPerformanceSummary?,
     );
   }
 
@@ -208,7 +214,12 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
       if (!mounted || seq != _loadSeq) return;
 
       final periodData =
-          results[0] as (FarmPerformanceSummary, List<TransactionRecord>);
+          results[0]
+              as (
+                FarmPerformanceSummary,
+                List<TransactionRecord>,
+                FarmPerformanceSummary?,
+              );
       final priceCards = results[1] as List<CropPriceCard>;
 
       // Keep the crop the farmer was looking at when it is still listed.
@@ -228,6 +239,7 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
         if (periodSeq == _periodSeq) {
           _performance = periodData.$1;
           _transactions = periodData.$2;
+          _previousPerformance = periodData.$3;
           _isPeriodLoading = false;
         }
         _priceCards = priceCards;
@@ -297,6 +309,7 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
       setState(() {
         _performance = data.$1;
         _transactions = data.$2;
+        _previousPerformance = data.$3;
         _isPeriodLoading = false;
         _loadFailed = false;
       });
@@ -394,6 +407,7 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
     return FarmerAnalyticsBody(
       period: _period,
       performance: _performance,
+      previousPerformance: _previousPerformance,
       transactions: _transactions,
       priceCards: _priceCards,
       selectedPriceCard: _selectedPriceCard,
@@ -418,6 +432,7 @@ class _FarmerAnalyticsScreenState extends State<FarmerAnalyticsScreen> {
 class FarmerAnalyticsBody extends StatelessWidget {
   final AnalyticsPeriod period;
   final FarmPerformanceSummary performance;
+  final FarmPerformanceSummary? previousPerformance;
   final List<TransactionRecord> transactions;
   final List<CropPriceCard> priceCards;
   final CropPriceCard? selectedPriceCard;
@@ -439,6 +454,7 @@ class FarmerAnalyticsBody extends StatelessWidget {
     this.banner,
     required this.period,
     required this.performance,
+    this.previousPerformance,
     required this.transactions,
     required this.priceCards,
     required this.selectedPriceCard,
@@ -471,6 +487,7 @@ class FarmerAnalyticsBody extends StatelessWidget {
         _PerformanceCard(
           period: period,
           summary: performance,
+          previousSummary: previousPerformance,
           isRefreshing: isPeriodLoading,
           showLoadError: loadFailed || performance.hasLoadError,
           onPeriodChanged: onPeriodChanged,
@@ -547,6 +564,7 @@ class FarmerAnalyticsBody extends StatelessWidget {
 class _PerformanceCard extends StatelessWidget {
   final AnalyticsPeriod period;
   final FarmPerformanceSummary summary;
+  final FarmPerformanceSummary? previousSummary;
   final bool isRefreshing;
   final bool showLoadError;
   final ValueChanged<AnalyticsPeriod> onPeriodChanged;
@@ -555,11 +573,19 @@ class _PerformanceCard extends StatelessWidget {
   const _PerformanceCard({
     required this.period,
     required this.summary,
+    this.previousSummary,
     required this.isRefreshing,
     required this.showLoadError,
     required this.onPeriodChanged,
     required this.onRetry,
   });
+
+  ReportPeriod get _reportPeriod => switch (period) {
+    AnalyticsPeriod.thisMonth => ReportPeriod.thisMonth,
+    AnalyticsPeriod.thisQuarter => ReportPeriod.thisQuarter,
+    AnalyticsPeriod.thisYear => ReportPeriod.thisYear,
+    AnalyticsPeriod.allTime => ReportPeriod.allTime,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -603,6 +629,13 @@ class _PerformanceCard extends StatelessWidget {
                         accent: AppConstants.successGreen,
                         label: l10n.farmerAnalyticsTotalYield,
                         value: _kg(summary.totalYieldKg),
+                        delta: previousSummary == null
+                            ? null
+                            : ReportDeltaBadge(
+                                current: summary.totalYieldKg,
+                                previous: previousSummary!.totalYieldKg,
+                                period: _reportPeriod,
+                              ),
                         shrinkValueToFit: true,
                       ),
                     ),
@@ -613,6 +646,13 @@ class _PerformanceCard extends StatelessWidget {
                         accent: cs.primary,
                         label: l10n.farmerAnalyticsTotalRevenue,
                         value: _pesos(summary.totalRevenue),
+                        delta: previousSummary == null
+                            ? null
+                            : ReportDeltaBadge(
+                                current: summary.totalRevenue,
+                                previous: previousSummary!.totalRevenue,
+                                period: _reportPeriod,
+                              ),
                         shrinkValueToFit: true,
                       ),
                     ),
@@ -627,6 +667,14 @@ class _PerformanceCard extends StatelessWidget {
                         accent: AppConstants.errorRed,
                         label: l10n.farmerAnalyticsTotalExpenses,
                         value: _pesos(summary.totalExpenses),
+                        delta: previousSummary == null
+                            ? null
+                            : ReportDeltaBadge(
+                                current: summary.totalExpenses,
+                                previous: previousSummary!.totalExpenses,
+                                period: _reportPeriod,
+                                invertColor: true,
+                              ),
                         shrinkValueToFit: true,
                       ),
                     ),

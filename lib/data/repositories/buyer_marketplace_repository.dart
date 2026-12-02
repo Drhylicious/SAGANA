@@ -129,6 +129,29 @@ class BuyerMarketplaceRepository {
   // public_access.sql), which return only what a Buyer may already see, with
   // no farmer identity. Prices come from the same public function, resolved
   // with the same Buyer-first priority as the signed-in path.
+  Future<Set<String>> _fetchUnavailableIds() async {
+    try {
+      final rows = await OfflineCache.load(
+        screen: 'buyer_unavailable_listing_ids',
+        fetch: () async {
+          final res = await _client.rpc('get_unavailable_listing_ids');
+          if (res is List) {
+            return [
+              for (final e in res) <String, dynamic>{'id': e.toString()},
+            ];
+          }
+          return <Map<String, dynamic>>[];
+        },
+      );
+      return rows
+          .map((r) => r['id'] as String?)
+          .whereType<String>()
+          .toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
   Future<List<BuyerListingModel>> _fetchGuestListings({
     int? limit,
     int offset = 0,
@@ -152,11 +175,18 @@ class BuyerMarketplaceRepository {
       },
     );
     if (rows.isEmpty) return [];
-    final priceMap = await _fetchPriceMap();
+    final results = await Future.wait([
+      _fetchPriceMap(),
+      _fetchUnavailableIds(),
+    ]);
+    final priceMap = results[0] as Map<String, double>;
+    final unavailableIds = results[1] as Set<String>;
     return rows.map((r) {
+      final id = r['id'] as String;
       return BuyerListingModel.fromMap({
         ...r,
         'market_ref_price': priceMap[(r['crop_name'] as String).toLowerCase()],
+        'is_unavailable': unavailableIds.contains(id),
       });
     }).toList();
   }
@@ -269,12 +299,14 @@ class BuyerMarketplaceRepository {
       final soldStats = await _fetchSoldStats(
         rows.map((r) => r['id'] as String).toList(),
       );
+      final unavailableIds = await _fetchUnavailableIds();
 
       return rows.map((r) {
         final batchId = r['inventory_batch_id'] as String?;
         final batch = batchId != null ? batchMap[batchId] : null;
         final cropNameLower = (r['crop_name'] as String).toLowerCase();
         final cropId = r['crop_id'] as String?;
+        final id = r['id'] as String;
 
         return BuyerListingModel.fromMap({
           ...r,
@@ -294,8 +326,9 @@ class BuyerMarketplaceRepository {
           'canonical_crop_name': cropId != null
               ? canonicalCropNames[cropId]
               : null,
-          'sold_kg': soldStats[r['id'] as String]?['sold_kg'],
-          'buyers': soldStats[r['id'] as String]?['buyers'],
+          'sold_kg': soldStats[id]?['sold_kg'],
+          'buyers': soldStats[id]?['buyers'],
+          'is_unavailable': unavailableIds.contains(id),
         });
       }).toList();
     } catch (e) {
@@ -397,6 +430,7 @@ class BuyerMarketplaceRepository {
           priceMap[(row['crop_name'] as String).toLowerCase()];
 
       final soldStats = (await _fetchSoldStats([listingId]))[listingId];
+      final unavailableIds = await _fetchUnavailableIds();
 
       return BuyerListingModel.fromMap({
         ...row,
@@ -410,6 +444,7 @@ class BuyerMarketplaceRepository {
         'market_ref_price': marketRefPrice,
         'sold_kg': soldStats?['sold_kg'],
         'buyers': soldStats?['buyers'],
+        'is_unavailable': unavailableIds.contains(listingId),
       });
     } catch (e) {
       debugPrint('BuyerMarketplaceRepository.fetchListingById failed: $e');
@@ -496,7 +531,14 @@ class BuyerMarketplaceRepository {
             .select('id, status, remaining_kg, price_per_kg, crop_type, farmer_id')
             .inFilter('id', slice),
       );
-      return {for (final r in rows) r['id'] as String: r};
+      final unavailableIds = await _fetchUnavailableIds();
+      return {
+        for (final r in rows)
+          r['id'] as String: {
+            ...r,
+            'is_unavailable': unavailableIds.contains(r['id'] as String),
+          },
+      };
     } catch (e) {
       debugPrint('BuyerMarketplaceRepository.fetchCartListingRows failed: $e');
       return null;

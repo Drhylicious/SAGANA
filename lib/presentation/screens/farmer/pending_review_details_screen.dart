@@ -1,6 +1,4 @@
 import 'dart:async';
-
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -196,6 +194,10 @@ class _PendingReviewDetailsScreenState
     setState(() {
       _dob = p?.dateOfBirth;
       _gender = p?.gender;
+      _emailAvailable = null;
+      _phoneAvailable = null;
+      _isCheckingEmail = false;
+      _isCheckingPhone = false;
       _personalError = null;
       _editingPersonal = true;
     });
@@ -223,12 +225,21 @@ class _PendingReviewDetailsScreenState
     if (email.isNotEmpty &&
         email.toLowerCase() != originalEmail.toLowerCase()) {
       setState(() => _savingPersonal = true);
-      final domain = await AuthService.checkEmailDomain(email);
-      if (!mounted) return;
-      if (domain == EmailDomainStatus.noMailServer) {
+      try {
+        final domain = await AuthService.checkEmailDomain(email);
+        if (!mounted) return;
+        if (domain == EmailDomainStatus.noMailServer) {
+          setState(() {
+            _savingPersonal = false;
+            _personalError = l10n.registerEmailDomainInvalid;
+          });
+          return;
+        }
+      } catch (_) {
+        if (!mounted) return;
         setState(() {
           _savingPersonal = false;
-          _personalError = l10n.registerEmailDomainInvalid;
+          _personalError = l10n.errNetwork;
         });
         return;
       }

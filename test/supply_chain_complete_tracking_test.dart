@@ -102,7 +102,7 @@ void main() {
 
     test('SQL contract includes all 4 improvements and preserves is_staff()', () {
       final sql = File(
-        'c:/dev/sagana/supabase_schema/supabase_schema_supply_chain_02_complete_tracking.sql',
+        'supabase_schema/supabase_schema_supply_chain_02_complete_tracking.sql',
       ).readAsStringSync();
       expect(sql, contains('source_program_member_id'));
       expect(sql, contains("'market_linking_sale'"));

@@ -339,7 +339,11 @@ class _CartScreenState extends State<CartScreen> {
     // withdrawn, sold out, or moved out of this account's reach since the cart
     // was opened). Ineligible lines are taken out of the selection and the
     // buyer is told why; nothing is sent to checkout.
-    final latestIssues = await _evaluate(selectedItems);
+    final priceChangedNames = <String>[];
+    final latestIssues = await _evaluate(
+      selectedItems,
+      priceChangedNames: priceChangedNames,
+    );
     if (latestIssues.isNotEmpty) {
       final lines = [
         for (final i in selectedItems)
@@ -421,6 +425,12 @@ class _CartScreenState extends State<CartScreen> {
       }
     }
 
+    if (priceChangedNames.isNotEmpty) {
+      adjustments.add(
+        l10n.buyerCartPriceUpdated(priceChangedNames.join(', ')),
+      );
+    }
+
     if (!mounted) return;
 
     if (adjustments.isNotEmpty) {
@@ -446,12 +456,15 @@ class _CartScreenState extends State<CartScreen> {
     final finalItems = _items
         .where((i) => _selectedIds.contains(i.listingId))
         .toList();
-    context.push(
+    await context.push(
       widget.isFarmerContext
           ? AppRoutes.farmerMarketplaceCheckout
           : AppRoutes.checkout,
       extra: {"items": finalItems, 'isCartCheckout': true},
     );
+    if (mounted) {
+      await _load();
+    }
   }
 
   @override

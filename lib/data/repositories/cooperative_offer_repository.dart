@@ -101,6 +101,12 @@ class CooperativeOfferRepository {
         for (final r in infoRows) r['user_id'] as String: r['full_name'] as String? ?? 'Farmer',
       };
       final infoMap = {for (final r in infoRows) r['user_id'] as String: r};
+      final holdBatchIds = await _fetchShelfHoldBatchIds([
+        for (final r in rows)
+          if ((r['status'] == 'pending' || r['status'] == 'approved') &&
+              r['inventory_batch_id'] != null)
+            r['inventory_batch_id'] as String,
+      ]);
 
       var result = rows
           .map((r) => CooperativeOfferModel.fromMap({
@@ -108,6 +114,8 @@ class CooperativeOfferRepository {
                 'farmer_name': nameMap[r['farmer_id']] ?? 'Farmer',
                 'farmer_phone': _clean(infoMap[r['farmer_id']]?['phone_number'] as String?),
                 'farmer_email': _clean(infoMap[r['farmer_id']]?['contact_email'] as String?),
+                'is_on_shelf_hold': (r['status'] == 'pending' || r['status'] == 'approved') &&
+                    holdBatchIds.contains(r['inventory_batch_id']),
               }))
           .toList();
 
@@ -194,6 +202,11 @@ class CooperativeOfferRepository {
         category = crop?['category'] as String?;
       } catch (_) {}
 
+      final isOnHold = (row['status'] == 'pending' || row['status'] == 'approved') &&
+              batchId != null
+          ? (await _fetchShelfHoldBatchIds([batchId])).contains(batchId)
+          : false;
+
       return CooperativeOfferModel.fromMap({
         ...row,
         'farmer_name': farmerName,
@@ -203,6 +216,7 @@ class CooperativeOfferRepository {
         'batch_number': batchNumber,
         'harvest_date': harvestDate?.toIso8601String(),
         'category': category,
+        'is_on_shelf_hold': isOnHold,
       });
     } catch (_) {
       return null;
@@ -256,7 +270,19 @@ class CooperativeOfferRepository {
           .select(CooperativeOfferModel.selectColumns)
           .eq('farmer_id', userId)
           .order('offered_at', ascending: false);
-      return rows.map((r) => CooperativeOfferModel.fromMap(r)).toList();
+      final holdBatchIds = await _fetchShelfHoldBatchIds([
+        for (final r in rows)
+          if ((r['status'] == 'pending' || r['status'] == 'approved') &&
+              r['inventory_batch_id'] != null)
+            r['inventory_batch_id'] as String,
+      ]);
+      return rows
+          .map((r) => CooperativeOfferModel.fromMap({
+                ...r,
+                'is_on_shelf_hold': (r['status'] == 'pending' || r['status'] == 'approved') &&
+                    holdBatchIds.contains(r['inventory_batch_id']),
+              }))
+          .toList();
     } catch (_) {
       return [];
     }
@@ -471,5 +497,64 @@ class CooperativeOfferRepository {
       'p_offer_id': offerId,
       'p_note': note,
     });
+  }
+
+  /// Farmer requests cancellation of an Accepted ('approved') offer whose batch
+  /// expired before delivery. Staff can only approve this request.
+  Future<void> requestCancellation({
+    required String offerId,
+    String? reason,
+  }) async {
+    await ServerOnly.ensureOnline();
+    await _client.rpc('request_cooperative_offer_cancellation', params: {
+      'p_offer_id': offerId,
+      'p_reason': reason,
+    });
+  }
+
+  /// Staff approves the Farmer's cancellation request on an expired Accepted
+  /// offer (there is no Disapprove option).
+  Future<void> approveCancellation({required String offerId}) async {
+    await ServerOnly.ensureOnline();
+    await _client.rpc('approve_cooperative_offer_cancellation', params: {
+      'p_offer_id': offerId,
+    });
+    AdminActivityRepository().log(
+      module: 'offers',
+      actionType: 'cancelled',
+      message: const AdminLogMessage('adminLogCoopOfferCancelled'),
+      referenceId: offerId,
+    );
+  }
+
+  /// Returns batch IDs currently on shelf-life hold (hold=true or expired).
+  Future<Set<String>> _fetchShelfHoldBatchIds(List<String> batchIds) async {
+    final unique = batchIds.toSet().toList();
+    if (unique.isEmpty) return const {};
+    try {
+      final rows = await chunkedIn(
+        unique,
+        (slice) => _client
+            .from('batch_shelf_life')
+            .select('batch_id, hold, expires_on')
+            .inFilter('batch_id', slice),
+      );
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final out = <String>{};
+      for (final row in rows) {
+        final id = row['batch_id'] as String?;
+        if (id == null) continue;
+        final hold = row['hold'] as bool? ?? false;
+        final expRaw = row['expires_on'] as String?;
+        final exp = expRaw != null ? DateTime.tryParse(expRaw) : null;
+        final expired = exp != null &&
+            DateTime(exp.year, exp.month, exp.day).isBefore(today);
+        if (hold || expired) out.add(id);
+      }
+      return out;
+    } catch (_) {
+      return const {};
+    }
   }
 }

@@ -210,8 +210,8 @@ class ListingStatusBadge extends StatelessWidget {
     final state = listingStateOf(status: status, remainingKg: remainingKg);
     if (shelfUnavailable && state == ListingState.available) {
       return ListingStatusBadge(
-        label: l10n.shelfTagUnavailable,
-        color: Theme.of(context).colorScheme.error,
+        label: l10n.farmerListingConfirmationRequired,
+        color: AppConstants.warningAmber,
       );
     }
     if (state == null) {

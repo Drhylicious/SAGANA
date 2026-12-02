@@ -420,8 +420,9 @@ class MyProgramCard extends StatelessWidget {
                       if (!entry.isSalesProgram &&
                           entry.cooperativeSharePercent > 0)
                         _Badge(
-                          label:
-                              'Return Percentage (${formatQuantity(entry.cooperativeSharePercent)}%)',
+                          label: l10n.progReturnPercentWithValue(
+                            formatQuantity(entry.cooperativeSharePercent),
+                          ),
                           color: AppConstants.buyerBlue,
                         ),
                       if (entry.isSalesProgram &&
@@ -585,7 +586,13 @@ class MyProgramCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Coop Share (${formatQuantity(s.sharePercent)}% on ${formatQuantity(s.quantitySold)} ${s.unit}): ₱${s.amountOwed.toStringAsFixed(2)} · ${s.isPaid ? 'Paid' : 'Unpaid'}',
+                l10n.progCoopShareLine(
+                  formatQuantity(s.sharePercent),
+                  formatQuantity(s.quantitySold),
+                  s.unit,
+                  s.amountOwed.toStringAsFixed(2),
+                  s.isPaid ? l10n.progDistPaid : l10n.progDistUnpaid,
+                ),
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,

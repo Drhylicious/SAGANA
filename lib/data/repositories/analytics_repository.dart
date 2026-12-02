@@ -120,14 +120,17 @@ class AnalyticsRepository {
   }
 
   Future<FarmPerformanceSummary> fetchFarmPerformance(
-    AnalyticsPeriod period,
-  ) async {
+    AnalyticsPeriod period, {
+    ({DateTime startDate, DateTime endDate})? overrideWindow,
+  }) async {
     return _safeFetch(
       'fetchFarmPerformance',
       () async {
         final failures = _LoadFailures();
-        final start = period.startDate;
-        final key = _periodKey(start);
+        final start = overrideWindow?.startDate ?? period.startDate;
+        final end = overrideWindow?.endDate;
+        final key =
+            '${_periodKey(start)}_${end?.toIso8601String().substring(0, 10) ?? 'now'}';
 
         // Harvests — its own failure mode: a harvest read that fails must not
         // blank the revenue and expense figures below, which come from other
@@ -141,8 +144,13 @@ class AnalyticsRepository {
           if (start != null) {
             query = query.gte('harvest_date', _dateOnly(start));
           }
+          if (end != null) {
+            query = query.lte('harvest_date', _dateOnly(end));
+          }
           return OfflineCache.load(
-            screen: farmPerformanceCacheScreen(period),
+            screen: overrideWindow == null
+                ? farmPerformanceCacheScreen(period)
+                : 'analytics_harvests_$key',
             fetch: () => query,
           );
         }, <Map<String, dynamic>>[]);
@@ -208,6 +216,7 @@ class AnalyticsRepository {
             final p = entry.value;
             final harvestDate = DateTime.parse(p['harvest_date'] as String);
             if (start != null && harvestDate.isBefore(start)) continue;
+            if (end != null && harvestDate.isAfter(end)) continue;
             addHarvest(
               unit: p['unit'] as String?,
               quantity: p['quantity_kg'] as num?,
@@ -289,7 +298,11 @@ class AnalyticsRepository {
                   .eq('status', 'completed');
               if (start == null) return base;
               return withReceivedAt
-                  ? base.or(CompletedOrderDates.window(start, null)!)
+                  ? base.or(CompletedOrderDates.window(start, end)!)
+                  : end != null
+                  ? base
+                        .gte('created_at', _instant(start))
+                        .lte('created_at', _instant(end))
                   : base.gte('created_at', _instant(start));
             }),
           );
@@ -306,6 +319,9 @@ class AnalyticsRepository {
                 .eq('farmer_id', _userId);
             if (start != null) {
               coopQuery = coopQuery.gte('sale_date', _dateOnly(start));
+            }
+            if (end != null) {
+              coopQuery = coopQuery.lte('sale_date', _dateOnly(end));
             }
             final coopRows = await OfflineCache.load(
               screen: 'analytics_coop_sales_$key',
@@ -326,6 +342,9 @@ class AnalyticsRepository {
                 .eq('farmer_id', _userId);
             if (start != null) {
               informalQuery = informalQuery.gte('sale_date', _instant(start));
+            }
+            if (end != null) {
+              informalQuery = informalQuery.lte('sale_date', _instant(end));
             }
             final informalRows = await OfflineCache.load(
               screen: 'analytics_informal_sales_$key',
@@ -350,6 +369,9 @@ class AnalyticsRepository {
                 .eq('farmer_id', _userId);
             if (start != null) {
               mlQuery = mlQuery.gte('completed_at', _instant(start));
+            }
+            if (end != null) {
+              mlQuery = mlQuery.lte('completed_at', _instant(end));
             }
             final mlRows = await OfflineCache.load(
               screen: 'analytics_market_linking_$key',
@@ -379,6 +401,9 @@ class AnalyticsRepository {
           if (start != null) {
             expenseQuery = expenseQuery.gte('expense_date', _dateOnly(start));
           }
+          if (end != null) {
+            expenseQuery = expenseQuery.lte('expense_date', _dateOnly(end));
+          }
           final expenseRows = await OfflineCache.load(
             screen: 'analytics_expenses_$key',
             fetch: () => expenseQuery,
@@ -394,7 +419,8 @@ class AnalyticsRepository {
                 .where(
                   (e) =>
                       !e.isSubsidy &&
-                      (start == null || !e.expenseDate.isBefore(start)),
+                      (start == null || !e.expenseDate.isBefore(start)) &&
+                      (end == null || !e.expenseDate.isAfter(end)),
                 )
                 .map((e) => e.amount),
           );
@@ -769,10 +795,20 @@ class AnalyticsRepository {
     return _safeFetch('fetchPlantingForecasts', () async {
       final rows = await OfflineCache.load(
         screen: 'analytics_planting_forecast',
-        fetch: () => _client
-            .from('crop_planting_forecast')
-            .select()
-            .order('most_recent_cycle_kg', ascending: false),
+        fetch: () async {
+          try {
+            return await _client
+                .from('crop_supply_demand_balance')
+                .select()
+                .order('most_recent_cycle_kg', ascending: false);
+          } catch (_) {
+            // Fallback if crop_supply_demand_balance view is not yet applied.
+            return await _client
+                .from('crop_planting_forecast')
+                .select()
+                .order('most_recent_cycle_kg', ascending: false);
+          }
+        },
       );
 
       // Join category from crop_master — the coop-wide canonical catalog,

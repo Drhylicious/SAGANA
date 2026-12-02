@@ -589,6 +589,43 @@ class _EntryCard extends StatelessWidget {
               ],
             ),
 
+            // On Hold notice when the Ginger batch is past its shelf life.
+            if (entry.isOnShelfHold) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppConstants.errorRed.withValues(alpha: 0.07),
+                  borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                  border: Border.all(
+                    color: AppConstants.errorRed.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.pause_circle_outline_rounded,
+                      size: 16,
+                      color: AppConstants.errorRed,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.mlOnHoldBannerStaff,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             // The farmer's cancellation request: review it right here.
             if (entry.isCancellationRequested) ...[
               const SizedBox(height: 14),
@@ -743,10 +780,10 @@ class _EntryCard extends StatelessWidget {
             if (isWaiting) ...[
               const SizedBox(height: 14),
               _ActionButton(
-                onTap: onBuyerDetails,
+                onTap: entry.isOnShelfHold ? null : onBuyerDetails,
                 icon: Icons.person_add_alt_1_rounded,
                 label: l10n.mlkActionAddBuyer,
-                style: onBuyerDetails != null
+                style: onBuyerDetails != null && !entry.isOnShelfHold
                     ? _ActionStyle.gradient
                     : _ActionStyle.disabled,
                 cs: cs,
@@ -755,20 +792,20 @@ class _EntryCard extends StatelessWidget {
             if (isBuyerFound) ...[
               const SizedBox(height: 14),
               _ActionButton(
-                onTap: onComplete,
+                onTap: entry.isOnShelfHold ? null : onComplete,
                 icon: Icons.handshake_rounded,
                 label: l10n.mlkActionCompleteSale,
-                style: onComplete != null
+                style: onComplete != null && !entry.isOnShelfHold
                     ? _ActionStyle.gradient
                     : _ActionStyle.disabled,
                 cs: cs,
               ),
               const SizedBox(height: 10),
               _ActionButton(
-                onTap: onBuyerDetails,
+                onTap: entry.isOnShelfHold ? null : onBuyerDetails,
                 icon: Icons.edit_outlined,
                 label: l10n.mlkActionEditBuyer,
-                style: onBuyerDetails != null
+                style: onBuyerDetails != null && !entry.isOnShelfHold
                     ? _ActionStyle.tertiary
                     : _ActionStyle.disabled,
                 cs: cs,

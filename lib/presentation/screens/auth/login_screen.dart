@@ -209,6 +209,10 @@ class _LoginScreenState extends State<LoginScreen>
         // this reveals nothing about which accounts exist.
         await _showContactAdminSheet(typedEmail: isEmail);
       }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = AuthService.parseAuthError(e));
+      }
     } finally {
       if (mounted) setState(() => _isForgotPasswordLoading = false);
     }
@@ -216,21 +220,24 @@ class _LoginScreenState extends State<LoginScreen>
 
   Future<void> _showAdminResetSheet({required String prefill}) async {
     final emailController = TextEditingController(text: prefill);
-
-    await _showSlidingSheet(
-      builder: (context) => _ForgotPasswordSheet(
-        emailController: emailController,
-        onSend: (email) async {
-          await _authRepository.sendPasswordReset(email);
-          if (!context.mounted) return;
-          context.popRoute();
-          if (!mounted) return;
-          context.pushRoute(
-            '${AppRoutes.resetPasswordCallback}?email=${Uri.encodeComponent(email)}',
-          );
-        },
-      ),
-    );
+    try {
+      await _showSlidingSheet(
+        builder: (context) => _ForgotPasswordSheet(
+          emailController: emailController,
+          onSend: (email) async {
+            await _authRepository.sendPasswordReset(email);
+            if (!context.mounted) return;
+            context.popRoute();
+            if (!mounted) return;
+            context.pushRoute(
+              '${AppRoutes.resetPasswordCallback}?email=${Uri.encodeComponent(email)}',
+            );
+          },
+        ),
+      );
+    } finally {
+      emailController.dispose();
+    }
   }
 
   Future<void> _showContactAdminSheet({bool typedEmail = false}) async {
@@ -438,7 +445,9 @@ class _AuthCard extends StatelessWidget {
             color: context.saganaColors.cardBackground.withValues(alpha: 0.70),
             borderRadius: BorderRadius.circular(AppConstants.radiusXl),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.40),
+              color: Theme.of(
+                context,
+              ).colorScheme.outlineVariant.withValues(alpha: 0.50),
               width: 1,
             ),
             boxShadow: [
@@ -457,9 +466,12 @@ class _AuthCard extends StatelessWidget {
                 // Identifier field
                 _InputLabel(AppLocalizations.of(context).enhUsernameEmail),
                 const SizedBox(height: 6),
-                _EmailField(
-                  controller: identifierController,
-                  isUsername: !identifierController.text.trim().contains('@'),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: identifierController,
+                  builder: (_, value, __) => _EmailField(
+                    controller: identifierController,
+                    isUsername: !value.text.trim().contains('@'),
+                  ),
                 ),
 
                 const SizedBox(height: 20),

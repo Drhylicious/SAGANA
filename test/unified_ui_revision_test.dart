@@ -381,7 +381,7 @@ void main() {
           final src = _read('lib/presentation/screens/admin/$f.dart');
           expect(
             src,
-            contains('StaffPermissions.instance.canManage(StaffModule.marketplace)'),
+            contains('StaffPermissions.instance.isManager'),
             reason: f,
           );
         }

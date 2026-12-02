@@ -2,6 +2,7 @@ import '../../widgets/record_details_sheet.dart';
 import '../../../core/l10n/localized_labels.dart';
 import '../../widgets/view_only_banner.dart';
 import '../../../data/services/staff_permission_service.dart';
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:intl/intl.dart' show DateFormat;
@@ -90,6 +91,7 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
   // null = All (every market's reference prices shown); otherwise narrows to
   // one market_types code.
   String? _marketFilter;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
@@ -98,7 +100,7 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
       setState(() => _searchQuery = _searchCtrl.text.trim().toLowerCase());
     });
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _loadAll();
@@ -106,6 +108,7 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -262,6 +265,11 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     final sagana = context.saganaColors;
+    bool showAllCropsHistory = false;
+    bool loadingHistory = true;
+    List<PriceRecordModel> historyEntries = const [];
+    bool startedInitialFetch = false;
+
     showManagementModal(
       context: context,
       // StatefulBuilder is required here: showManagementModal's builder
@@ -272,6 +280,23 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
       // into the visible sheet.
       builder: (_) => StatefulBuilder(
         builder: (ctx, setModalState) {
+          Future<void> reloadHistory() async {
+            final entries = await _repo.fetchPriceHistory(
+              cropId: showAllCropsHistory ? null : _selectedCropIdForChart,
+              limit: 50,
+            );
+            if (!ctx.mounted) return;
+            setModalState(() {
+              historyEntries = entries;
+              loadingHistory = false;
+            });
+          }
+
+          if (!startedInitialFetch) {
+            startedInitialFetch = true;
+            reloadHistory();
+          }
+
           final matchingPrices = _latestPrices
               .where((p) => p.cropId == _selectedCropIdForChart)
               .toList();
@@ -290,6 +315,17 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
               selectedCropId: _selectedCropIdForChart,
               selectedMarket: _trendMarket,
               loadingTrend: _loadingTrend,
+              historyEntries: historyEntries,
+              showAllCropsHistory: showAllCropsHistory,
+              loadingHistory: loadingHistory,
+              onHistoryScopeChanged: (all) async {
+                if (showAllCropsHistory == all) return;
+                setModalState(() {
+                  showAllCropsHistory = all;
+                  loadingHistory = true;
+                });
+                await reloadHistory();
+              },
               onMarketSelected: (code) {
                 setState(() => _trendMarket = code);
                 setModalState(() {});
@@ -301,6 +337,9 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
                   _trendMarket = null;
                   _loadingTrend = true;
                 });
+                if (!showAllCropsHistory) {
+                  loadingHistory = true;
+                }
                 setModalState(() {});
                 final data = await _repo.fetchTrendForCrop(cropId);
                 if (!mounted) return;
@@ -309,6 +348,9 @@ class _PriceManagementScreenState extends State<PriceManagementScreen> {
                   _loadingTrend = false;
                 });
                 setModalState(() {});
+                if (!showAllCropsHistory) {
+                  await reloadHistory();
+                }
               },
               cs: cs,
               sagana: sagana,
@@ -1099,6 +1141,10 @@ class MarketTrendsCard extends StatelessWidget {
   final ColorScheme cs;
   final SaganaColors sagana;
   final AppLocalizations l10n;
+  final List<PriceRecordModel>? historyEntries;
+  final bool showAllCropsHistory;
+  final bool loadingHistory;
+  final ValueChanged<bool>? onHistoryScopeChanged;
 
   const MarketTrendsCard({
     super.key,
@@ -1112,6 +1158,10 @@ class MarketTrendsCard extends StatelessWidget {
     required this.cs,
     required this.sagana,
     required this.l10n,
+    this.historyEntries,
+    this.showAllCropsHistory = false,
+    this.loadingHistory = false,
+    this.onHistoryScopeChanged,
   });
 
   BoxDecoration get _cardDecoration => BoxDecoration(
@@ -1266,12 +1316,51 @@ class MarketTrendsCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Recent entries — the selected crop in the selected market only.
-          _TrendLabel(text: l10n.priceMarketTrendsHistoryLabel, cs: cs),
+          // Recent entries — either detailed change history (with This Crop / All Crops)
+          // or fallback to the selected crop series.
+          Row(
+            children: [
+              Expanded(
+                child: _TrendLabel(
+                  text: l10n.priceMarketTrendsHistoryLabel,
+                  cs: cs,
+                ),
+              ),
+              if (onHistoryScopeChanged != null)
+                SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment<bool>(
+                      value: false,
+                      label: Text(
+                        l10n.priceHistoryThisCrop,
+                        style: GoogleFonts.inter(fontSize: 11),
+                      ),
+                    ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      label: Text(
+                        l10n.priceHistoryAllCrops,
+                        style: GoogleFonts.inter(fontSize: 11),
+                      ),
+                    ),
+                  ],
+                  selected: {showAllCropsHistory},
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onSelectionChanged: (s) {
+                    if (s.isNotEmpty) onHistoryScopeChanged!(s.first);
+                  },
+                ),
+            ],
+          ),
           const SizedBox(height: 10),
           _HistoryTable(
-            entries: series.reversed.take(10).toList(),
-            loading: loadingTrend,
+            entries: historyEntries ?? series.reversed.take(10).toList(),
+            loading: historyEntries != null ? loadingHistory : loadingTrend,
+            showCropAndMarket: historyEntries != null,
             cs: cs,
           ),
         ],
@@ -1720,11 +1809,13 @@ class _TrendChartPainter extends CustomPainter {
 class _HistoryTable extends StatelessWidget {
   final List<PriceRecordModel> entries; // newest first
   final bool loading;
+  final bool showCropAndMarket;
   final ColorScheme cs;
 
   const _HistoryTable({
     required this.entries,
     required this.loading,
+    this.showCropAndMarket = false,
     required this.cs,
   });
 
@@ -1767,9 +1858,10 @@ class _HistoryTable extends StatelessWidget {
                     ),
                   _HistoryRow(
                     price: entries[i],
+                    showCropAndMarket: showCropAndMarket,
                     // Change from the entry before it; the oldest one shown
                     // falls back to the previous price stored with it.
-                    change: i + 1 < entries.length
+                    change: !showCropAndMarket && i + 1 < entries.length
                         ? entries[i].price - entries[i + 1].price
                         : entries[i].priceDifference,
                     cs: cs,
@@ -1783,17 +1875,20 @@ class _HistoryTable extends StatelessWidget {
 
 class _HistoryRow extends StatelessWidget {
   final PriceRecordModel price;
+  final bool showCropAndMarket;
   final double? change;
   final ColorScheme cs;
 
   const _HistoryRow({
     required this.price,
+    this.showCropAndMarket = false,
     required this.change,
     required this.cs,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final up = change != null && change! > 0.004;
     final down = change != null && change! < -0.004;
     final changeColor = up
@@ -1807,56 +1902,69 @@ class _HistoryRow extends StatelessWidget {
         ? Icons.arrow_downward_rounded
         : Icons.remove_rounded;
 
+    final newMode = price.isRange
+        ? l10n.priceHistoryModeRange
+        : l10n.priceHistoryModeFixed;
+    final prevMode = price.wasRange
+        ? l10n.priceHistoryModeRange
+        : l10n.priceHistoryModeFixed;
+    final prevText = price.previousPriceText;
+    final transitionText = prevText != null
+        ? '$prevMode $prevText → $newMode ${price.priceText}'
+        : l10n.priceHistoryInitialEntry(newMode, price.priceText);
+    final actorName = (price.recordedByName?.trim().isNotEmpty ?? false)
+        ? price.recordedByName!.trim()
+        : l10n.priceHistoryStaffFallback;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppUtils.formatDate(price.recordedAt),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  DateFormat('h:mm a').format(price.recordedAt),
-                  style: GoogleFonts.inter(fontSize: 10, color: cs.outline),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Row(
             children: [
-              Text(
-                price.priceText,
-                style: GoogleFonts.poppins(
-                  fontSize: price.isRange ? 12.5 : 14,
-                  fontWeight: FontWeight.w700,
-                  color: cs.onSurface,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showCropAndMarket) ...[
+                      Text(
+                        '${price.cropName} · ${price.priceTypeLabel} / ${price.unit}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    Text(
+                      '${AppUtils.formatDate(price.recordedAt)} · ${DateFormat('h:mm a').format(price.recordedAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (change != null) ...[
-                const SizedBox(height: 2),
+                const SizedBox(width: 8),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(changeIcon, size: 11, color: changeColor),
+                    Icon(changeIcon, size: 12, color: changeColor),
                     const SizedBox(width: 2),
                     Text(
                       '₱${change!.abs().toStringAsFixed(2)}',
                       style: GoogleFonts.inter(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                         color: changeColor,
                       ),
                     ),
@@ -1864,6 +1972,23 @@ class _HistoryRow extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            transitionText,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurface,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.priceHistoryUpdatedBy(actorName),
+            style: GoogleFonts.inter(
+              fontSize: 10.5,
+              color: cs.outline,
+            ),
           ),
         ],
       ),
@@ -2686,8 +2811,9 @@ const double _kMaxReferencePrice = 100000;
 /// item's Source).
 const int _kMaxPriceSourceLength = kInventorySourceMaxLength;
 
-/// Furthest ahead an effective date may be set.
-const int _kMaxEffectiveDaysAhead = 30;
+/// Effective dates are capped at today so every saved Reference Price takes
+/// effect immediately when saved.
+const int _kMaxEffectiveDaysAhead = 0;
 
 class _AddPriceEntrySheetState extends State<AddPriceEntrySheet> {
   // Same inline-validation pattern as Crop Management → Add New Crop: a Form

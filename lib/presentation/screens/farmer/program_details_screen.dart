@@ -206,7 +206,9 @@ class _ProgramDetailsScreenState extends State<ProgramDetailsScreen> {
                             ),
                             _InfoRow(
                               icon: Icons.percent_rounded,
-                              label: 'Return Percentage',
+                              label: AppLocalizations.of(
+                                context,
+                              ).progReturnPercentLabel,
                               value:
                                   '${_cooperativeSharePercent == _cooperativeSharePercent.roundToDouble() ? _cooperativeSharePercent.toStringAsFixed(0) : _cooperativeSharePercent.toStringAsFixed(1)}%',
                               isLast: true,
@@ -220,9 +222,14 @@ class _ProgramDetailsScreenState extends State<ProgramDetailsScreen> {
                     if (!_isSalesProgram && _cooperativeSharePercent > 0) ...[
                       _SectionCard(
                         icon: Icons.payments_outlined,
-                        title: 'Cooperative Share',
+                        title: AppLocalizations.of(context).progCoopShareTitle,
                         child: Text(
-                          'A ${_cooperativeSharePercent == _cooperativeSharePercent.roundToDouble() ? _cooperativeSharePercent.toStringAsFixed(0) : _cooperativeSharePercent.toStringAsFixed(1)}% cooperative share applies to distributed Harvested Produce that you sell. Unsold or Rotten/Lost produce has no share owed.',
+                          AppLocalizations.of(context).progCoopShareExplainer(
+                            _cooperativeSharePercent ==
+                                    _cooperativeSharePercent.roundToDouble()
+                                ? _cooperativeSharePercent.toStringAsFixed(0)
+                                : _cooperativeSharePercent.toStringAsFixed(1),
+                          ),
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             color: AppConstants.buyerBlue,

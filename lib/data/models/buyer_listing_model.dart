@@ -60,6 +60,11 @@ class BuyerListingModel {
   // unavailable or nothing has completed yet.
   final int buyers;
 
+  /// True when the listing's linked harvest batch is past its shelf life and
+  /// awaiting Farmer confirmation (`listing_shelf_life.unavailable = TRUE`).
+  /// Visible as greyed-out "Unavailable" in the Marketplace, with purchasing disabled.
+  final bool isUnavailable;
+
   const BuyerListingModel({
     required this.id,
     required this.cropName,
@@ -81,6 +86,7 @@ class BuyerListingModel {
     this.farmerId,
     this.soldKg = 0,
     this.buyers = 0,
+    this.isUnavailable = false,
   });
 
   // ─── Computed helpers ─────────────────────────────────────────────────────
@@ -110,7 +116,7 @@ class BuyerListingModel {
   /// and decrements — it reflects real-time order activity in a way the
   /// batch-level availableKg no longer does now that ordering
   /// operates purely on the listing.
-  bool get isOrderable => remainingKg > 0;
+  bool get isOrderable => remainingKg > 0 && !isUnavailable;
 
   bool get isSoldOut => remainingKg <= 0;
 
@@ -176,6 +182,7 @@ class BuyerListingModel {
       farmerId: map['farmer_id'] as String?,
       soldKg: (map['sold_kg'] as num?)?.toDouble() ?? 0,
       buyers: (map['buyers'] as num?)?.toInt() ?? 0,
+      isUnavailable: map['is_unavailable'] == true,
     );
   }
 }

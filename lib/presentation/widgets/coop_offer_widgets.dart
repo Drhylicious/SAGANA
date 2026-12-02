@@ -76,6 +76,13 @@ class CoopOfferStatusView {
         needsMyResponse: !forFarmer,
       );
     }
+    if (offer.isOnShelfHold) {
+      return CoopOfferStatusView(
+        label: l10n.shelfTagOnHold,
+        color: cs.error,
+        icon: Icons.pause_circle_outline_rounded,
+      );
+    }
     if (offer.isApproved) {
       // The Farmer has to deliver and upload the photo; the Manager waits.
       return CoopOfferStatusView(

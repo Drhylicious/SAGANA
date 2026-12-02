@@ -86,13 +86,16 @@ NotificationTarget _resolveStaffTarget(
           : (route: AppRoutes.adminOrders, extra: null);
     case NotificationType.listing:
     case NotificationType.listingSubmitted:
-      if (title.contains('market linking') || title.contains('ginger')) {
+      if (title.contains('market linking') ||
+          title.contains('ginger') ||
+          title.contains('luya') ||
+          title.contains('merkado')) {
         return (route: AppRoutes.marketLinking, extra: null);
       }
       return (route: AppRoutes.pendingApprovals, extra: null);
     case NotificationType.loan:
     case NotificationType.loanOverdue:
-      if (title.contains('request')) {
+      if (title.contains('request') || title.contains('kahilingan')) {
         return (route: AppRoutes.loanRequests, extra: null);
       }
       if (extra != null && extra.isNotEmpty) {
@@ -108,10 +111,10 @@ NotificationTarget _resolveStaffTarget(
           ? (route: AppRoutes.offerDetail, extra: extra)
           : (route: AppRoutes.offerToCooperative, extra: null);
     case NotificationType.program:
-      if (title.contains('enrollment')) {
+      if (title.contains('enrollment') || title.contains('pagpapatala')) {
         return (route: AppRoutes.programEnrollmentRequests, extra: null);
       }
-      if (title.contains('assistance')) {
+      if (title.contains('assistance') || title.contains('tulong')) {
         return (route: AppRoutes.loanRequests, extra: null);
       }
       return (route: AppRoutes.programManagement, extra: null);
@@ -129,37 +132,45 @@ NotificationTarget _resolveStaffTarget(
     case NotificationType.sync:
       return (route: AppRoutes.adminDashboard, extra: null);
     case NotificationType.system:
-      if (title.contains('bod meeting')) {
+      if (title.contains('bod meeting') || title.contains('pulong ng bod')) {
         return (route: AppRoutes.adminCalendar, extra: null);
       }
-      if (title.contains('monthly contribution')) {
+      if (title.contains('monthly contribution') ||
+          title.contains('buwanang kontribusyon')) {
         return (route: AppRoutes.memberContributionReport, extra: null);
       }
-      if (title.contains('market linking') || title.contains('ginger')) {
+      if (title.contains('market linking') ||
+          title.contains('ginger') ||
+          title.contains('luya') ||
+          title.contains('merkado')) {
         return (route: AppRoutes.marketLinking, extra: null);
       }
-      if (title.contains('buyer')) {
+      if (title.contains('buyer') || title.contains('mamimili')) {
         return (route: AppRoutes.buyerManagement, extra: null);
       }
       if (title.contains('order')) {
         return (route: AppRoutes.adminOrders, extra: null);
       }
-      if (title.contains('listing')) {
+      if (title.contains('listing') || title.contains('listahan')) {
         return (route: AppRoutes.pendingApprovals, extra: null);
       }
-      if (title.contains('loan')) {
+      if (title.contains('loan') || title.contains('pautang')) {
         return (route: AppRoutes.loanDashboard, extra: null);
       }
-      if (title.contains('assistance')) {
+      if (title.contains('assistance') || title.contains('tulong')) {
         return (route: AppRoutes.loanRequests, extra: null);
       }
-      if (title.contains('program') || title.contains('outcome')) {
+      if (title.contains('program') ||
+          title.contains('programa') ||
+          title.contains('outcome')) {
         return (route: AppRoutes.programManagement, extra: null);
       }
-      if (title.contains('shelf-life') || title.contains('stock')) {
+      if (title.contains('shelf-life') ||
+          title.contains('stock') ||
+          title.contains('imbentaryo')) {
         return (route: AppRoutes.adminInventory, extra: null);
       }
-      if (title.contains('price')) {
+      if (title.contains('price') || title.contains('presyo')) {
         return (route: AppRoutes.priceManagement, extra: null);
       }
       return (route: AppRoutes.adminDashboard, extra: null);
@@ -181,7 +192,9 @@ NotificationTarget _resolveFarmerTarget(
       return (route: AppRoutes.myListings, extra: null);
     case NotificationType.loan:
     case NotificationType.loanOverdue:
-      if (title.contains('request') || title.contains('referral')) {
+      if (title.contains('request') ||
+          title.contains('referral') ||
+          title.contains('kahilingan')) {
         return (route: AppRoutes.myLoanRequests, extra: null);
       }
       return (route: AppRoutes.myLoans, extra: null);
@@ -194,7 +207,7 @@ NotificationTarget _resolveFarmerTarget(
           ? (route: AppRoutes.farmerCoopOfferDetail, extra: extra)
           : (route: AppRoutes.farmerCoopOffers, extra: null);
     case NotificationType.program:
-      if (title.contains('purchase')) {
+      if (title.contains('purchase') || title.contains('binili')) {
         return (route: AppRoutes.farmerMyOrders, extra: null);
       }
       return (route: AppRoutes.myProgramsEnrolled, extra: null);
@@ -210,36 +223,49 @@ NotificationTarget _resolveFarmerTarget(
     case NotificationType.lowStock:
     case NotificationType.stockDepleted:
     case NotificationType.system:
-      if (title.contains('monthly contribution')) {
+      if (title.contains('monthly contribution') ||
+          title.contains('buwanang kontribusyon')) {
         return (route: AppRoutes.benefitsTracking, extra: null);
       }
       if (title.contains('market linking') ||
           title.contains('ginger') ||
+          title.contains('luya') ||
+          title.contains('merkado') ||
           title.contains('join request') ||
-          title.contains('cancellation')) {
+          title.contains('cancellation') ||
+          title.contains('pagkansela')) {
         return (route: AppRoutes.myMarketLinking, extra: null);
       }
-      if (title.contains('harvest')) {
+      if (title.contains('harvest') || title.contains('ani')) {
         return (route: AppRoutes.harvestHistory, extra: null);
       }
-      if (title.contains('check your') || title.contains('shelf')) {
+      if (title.contains('check your') ||
+          title.contains('shelf') ||
+          title.contains('suriin')) {
         return (route: AppRoutes.manageInventory, extra: extra);
       }
-      if (title.contains('restrict')) {
+      if (title.contains('restrict') ||
+          title.contains('paghihigpit') ||
+          title.contains('pagbabawal')) {
         return (route: AppRoutes.myRestrictions, extra: null);
       }
-      if (title.contains('order') || title.contains('purchase')) {
+      if (title.contains('order') ||
+          title.contains('purchase') ||
+          title.contains('binili')) {
         return (route: AppRoutes.farmerMyOrders, extra: null);
       }
-      if (title.contains('listing')) {
+      if (title.contains('listing') || title.contains('listahan')) {
         return (route: AppRoutes.myListings, extra: null);
       }
-      if (title.contains('loan')) {
+      if (title.contains('loan') || title.contains('pautang')) {
         return (route: AppRoutes.myLoans, extra: null);
       }
       if (title.contains('program') ||
+          title.contains('programa') ||
           title.contains('assistance') ||
+          title.contains('tulong') ||
           title.contains('distribution') ||
+          title.contains('pamamahagi') ||
           title.contains('return') ||
           title.contains('outcome')) {
         return (route: AppRoutes.myProgramsEnrolled, extra: null);
@@ -283,7 +309,7 @@ NotificationTarget _resolveBuyerTarget(
             ? (route: AppRoutes.orderDetail, extra: extra)
             : (route: AppRoutes.myOrders, extra: null);
       }
-      if (title.contains('price')) {
+      if (title.contains('price') || title.contains('presyo')) {
         return (route: AppRoutes.priceMonitoring, extra: null);
       }
       if (title.contains('account') || title.contains('profile')) {

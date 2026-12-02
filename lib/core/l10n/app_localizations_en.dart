@@ -6959,7 +6959,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prodChipAll => 'All';
 
   @override
-  String get prodChipOnSale => 'On Sale';
+  String get prodChipOnSale => 'Available';
 
   @override
   String get prodChipOutOfStock => 'Out of Stock';
@@ -8519,13 +8519,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prodSaved => 'Product updated';
 
   @override
-  String get prodTurnedOn => 'Product is now on sale';
+  String get prodTurnedOn => 'Product is now available.';
 
   @override
   String get prodTurnedOff => 'Product archived';
 
   @override
-  String get prodOnSale => 'On sale';
+  String get prodOnSale => 'Available';
 
   @override
   String get prodOff => 'Off';
@@ -10348,6 +10348,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminLogCoopOfferDeclined => 'Declined a cooperative offer.';
+
+  @override
+  String get adminLogCoopOfferCancelled =>
+      'Approved cancellation of a cooperative offer.';
 
   @override
   String adminLogCoopOfferCountered(String price, String unit) {
@@ -20261,6 +20265,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'No percentage. Monthly payments are added in full, following the existing contribution rules.';
 
   @override
+  String get capSettingsMonthlyField => 'Required Monthly Contribution (₱)';
+
+  @override
+  String get capSettingsMonthlyAmountHint =>
+      'Shown in Step 4: Member Agreement for new farmer registrations. Monthly payments are added in full.';
+
+  @override
+  String get capSettingsMonthlyAmountError =>
+      'Enter an amount greater than 0 up to ₱100,000 with up to 2 decimals.';
+
+  @override
   String get capSettingsPercentField => 'Percentage (%)';
 
   @override
@@ -21174,8 +21189,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appCapitalFeeTitle => 'Initial Capital Share & Membership Fee';
 
   @override
-  String get appCapitalFeeBody =>
-      'I understand that the ₱100 monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.';
+  String appCapitalFeeBody(String amount) {
+    return 'I understand that the ₱$amount monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.';
+  }
 
   @override
   String get appSummaryDocuments => 'Uploaded Documents';
@@ -21333,4 +21349,248 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progDistNoShare => 'No cooperative share (0%)';
+
+  @override
+  String get coopOfferOnHoldBannerFarmer =>
+      'This offer is on hold because the harvest batch is past its shelf life. Check the produce in Manage Inventory (Still Good or Rotten) to resume or close it.';
+
+  @override
+  String get coopOfferOnHoldBannerStaff =>
+      'On Hold: this harvest batch is past its shelf life and awaiting the farmer\'s inspection in Manage Inventory. It cannot proceed to fulfillment until confirmed Still Good.';
+
+  @override
+  String get coopOfferRequestCancel => 'Request Cancellation';
+
+  @override
+  String get coopOfferRequestCancelTitle => 'Request Cancellation';
+
+  @override
+  String get coopOfferRequestCancelBody =>
+      'This offer is on hold because the produce passed its shelf life. Submit a cancellation request for the cooperative to approve.';
+
+  @override
+  String get coopOfferCancelReasonLabel => 'Reason (optional)';
+
+  @override
+  String get coopOfferCancelRequestedBanner =>
+      'Cancellation requested. Still on hold while waiting for cooperative approval.';
+
+  @override
+  String get coopOfferCancelRequestedStaffBanner =>
+      'The farmer requested to cancel this expired offer. Review and approve the cancellation.';
+
+  @override
+  String get coopOfferApproveCancel => 'Approve Cancellation';
+
+  @override
+  String get coopOfferApproveCancelTitle => 'Approve Cancellation?';
+
+  @override
+  String get coopOfferApproveCancelBody =>
+      'This will cancel the offer and return the reserved quantity to the farmer\'s held batch.';
+
+  @override
+  String get coopOfferCancelRequestedToast => 'Cancellation request submitted.';
+
+  @override
+  String get coopOfferCancelApprovedToast => 'Offer cancellation approved.';
+
+  @override
+  String get mlOnHoldBannerFarmer =>
+      'This request is on hold because the Ginger batch is past its shelf life. Check the produce in Manage Inventory to resume, or request cancellation.';
+
+  @override
+  String get mlOnHoldBannerStaff =>
+      'On Hold: this Ginger batch is past its shelf life and awaiting the farmer\'s inspection. Recording buyer details or sales is paused until confirmed Still Good.';
+
+  @override
+  String get addrLabelWork => 'Work';
+
+  @override
+  String get addrLabelFarm => 'Farm';
+
+  @override
+  String get progReturnPercentLabel => 'Return Percentage';
+
+  @override
+  String progReturnPercentWithValue(String percent) {
+    return 'Return Percentage ($percent%)';
+  }
+
+  @override
+  String get progCoopShareTitle => 'Cooperative Share';
+
+  @override
+  String progCoopShareExplainer(String percent) {
+    return 'A $percent% cooperative share applies to distributed Harvested Produce that you sell. Unsold or Rotten/Lost produce has no share owed.';
+  }
+
+  @override
+  String progCoopShareLine(
+    String percent,
+    String qty,
+    String unit,
+    String amount,
+    String status,
+  ) {
+    return 'Coop Share ($percent% on $qty $unit): ₱$amount · $status';
+  }
+
+  @override
+  String get lrOriginSectionTitle => 'Crop, Harvest & Submission Details';
+
+  @override
+  String get lrCropRosterLabel => 'Crop (Roster)';
+
+  @override
+  String get lrCategoryLabel => 'Category';
+
+  @override
+  String get lrVarietyLabel => 'Variety';
+
+  @override
+  String get lrMarketTypeLabel => 'Market Type';
+
+  @override
+  String get lrHarvestBatchLabel => 'Harvest Batch';
+
+  @override
+  String get lrHarvestDateLabel => 'Harvest Date';
+
+  @override
+  String get lrOriginalHarvestedLabel => 'Original Harvested';
+
+  @override
+  String get lrSubmittedOnLabel => 'Submitted On';
+
+  @override
+  String get lrFarmerDescriptionLabel => 'Farmer Description';
+
+  @override
+  String get cdConfirmContactTitle => 'Confirm Contact Number';
+
+  @override
+  String cdConfirmContactBody(String contact) {
+    return 'Please confirm that $contact is correct and active. Farmers, buyers, and cooperative members may use this number to contact the cooperative through calls or text messages.';
+  }
+
+  @override
+  String get cdConfirmAndSave => 'Confirm & Save';
+
+  @override
+  String get cdContactHelperNote =>
+      'This number may be used by farmers, buyers, and members to reach the cooperative by call or text.';
+
+  @override
+  String get prodPricingHeader => 'PRICING';
+
+  @override
+  String get prodRegularPriceLabel => 'Regular Price';
+
+  @override
+  String prodMemberPriceOff(String percent) {
+    return 'Member Price ($percent% off)';
+  }
+
+  @override
+  String get prodStatusLabel => 'Status';
+
+  @override
+  String get prodProgramStockHeader => 'PROGRAM STOCK';
+
+  @override
+  String get prodAllocatedToProgram => 'Allocated to Program';
+
+  @override
+  String get prodForSale => 'For Sale';
+
+  @override
+  String get prodReservedOpenOrders => 'Reserved by Open Orders';
+
+  @override
+  String get reportHistoryTitle => 'Report History';
+
+  @override
+  String get reportHistorySearchHint =>
+      'Search by report, period, or file name';
+
+  @override
+  String get reportHistoryNoMatch => 'No matching reports found.';
+
+  @override
+  String progDistQtySummary(
+    String dist,
+    String listed,
+    String sold,
+    String rem,
+    String unit,
+  ) {
+    return 'Dist: $dist $unit • Listed: $listed $unit • Sold: $sold $unit • Rem: $rem $unit';
+  }
+
+  @override
+  String progDistRottenSuffix(String rotten, String unit) {
+    return ' • Rotten: $rotten $unit';
+  }
+
+  @override
+  String progDistShareSummary(String gross, String percent, String share) {
+    return 'Gross ₱$gross • Share ($percent%): ₱$share';
+  }
+
+  @override
+  String get priceHistoryThisCrop => 'This Crop';
+
+  @override
+  String get priceHistoryAllCrops => 'All Crops';
+
+  @override
+  String get priceHistoryModeFixed => 'Fixed';
+
+  @override
+  String get priceHistoryModeRange => 'Range';
+
+  @override
+  String priceHistoryInitialEntry(String mode, String price) {
+    return 'Initial: $mode $price';
+  }
+
+  @override
+  String priceHistoryUpdatedBy(String name) {
+    return 'Updated by $name';
+  }
+
+  @override
+  String get priceHistoryStaffFallback => 'Cooperative Staff';
+
+  @override
+  String get forecastBalanceOversupply => 'Oversupply';
+
+  @override
+  String get forecastBalanceUndersupply => 'Undersupply';
+
+  @override
+  String get forecastBalanceBalanced => 'Balanced Supply';
+
+  @override
+  String get forecastBalanceOversupplyHint =>
+      'Supply exceeds buyer demand — consider delaying new planting or diversifying crops.';
+
+  @override
+  String get forecastBalanceUndersupplyHint =>
+      'Demand exceeds available supply — good opportunity to plant more.';
+
+  @override
+  String get forecastBalanceBalancedHint =>
+      'Supply and demand are well matched — maintain current planting pace.';
+
+  @override
+  String get buyerListingUnavailable => 'Unavailable';
+
+  @override
+  String get buyerListingUnavailableNotice =>
+      'This listing is currently unavailable for purchase.';
+
+  @override
+  String get farmerListingConfirmationRequired => 'Confirmation Required';
 }

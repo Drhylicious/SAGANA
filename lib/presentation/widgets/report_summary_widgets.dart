@@ -189,22 +189,25 @@ class ReportDeltaBadge extends StatelessWidget {
   final double current;
   final double previous;
   final ReportPeriod period;
+  final bool invertColor;
 
   const ReportDeltaBadge({
     super.key,
     required this.current,
     required this.previous,
     required this.period,
+    this.invertColor = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (period == ReportPeriod.allTime || previous == 0) {
+    if (period == ReportPeriod.allTime || previous <= 0) {
       return const SizedBox.shrink();
     }
     final change = (current - previous) / previous * 100;
     final isUp = change >= 0;
-    final color = isUp ? AppConstants.successGreen : AppConstants.errorRed;
+    final isPositive = invertColor ? !isUp : isUp;
+    final color = isPositive ? AppConstants.successGreen : AppConstants.errorRed;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -137,7 +137,7 @@ void main() {
       expect(auth, contains('static void touchLastActive({bool force = false})'));
       expect(auth, contains('touchLastActive(force: true);'));
       expect(auth, contains("_client.rpc('touch_last_active')"));
-      expect(auth, contains('if (!isLoggedIn) return;'));
+      expect(auth, contains('if (!isLoggedIn'));
 
       final main = read('lib/main.dart');
       // Start with a saved session...

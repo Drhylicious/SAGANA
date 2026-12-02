@@ -145,7 +145,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
       body: Column(
         children: [
           SubPageTopBar(
-            title: 'Report History',
+            title: l10n.reportHistoryTitle,
             onBack: () => context.pop(),
           ),
           const ViewOnlyBanner(module: StaffModule.reports),
@@ -161,7 +161,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
               onChanged: (v) => setState(() => _search = v),
               style: GoogleFonts.inter(fontSize: 14, color: cs.onSurface),
               decoration: InputDecoration(
-                hintText: 'Search by report, period, or file name',
+                hintText: l10n.reportHistorySearchHint,
                 hintStyle: GoogleFonts.inter(fontSize: 13, color: cs.outline),
                 prefixIcon: Icon(
                   Icons.search_rounded,
@@ -226,7 +226,7 @@ class _ReportHistoryScreenState extends State<ReportHistoryScreen> {
                       child: ReportEmptyState(
                         message: _entries.isEmpty
                             ? l10n.exportNoHistoryYet
-                            : 'No matching reports found.',
+                            : l10n.reportHistoryNoMatch,
                       ),
                     ),
                   )

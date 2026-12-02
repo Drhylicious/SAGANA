@@ -21,15 +21,14 @@ import '../../widgets/staff_access_matrix.dart';
 import '../../widgets/sub_page_top_bar.dart';
 import '../../widgets/username_availability_field.dart';
 
-/// Members → Add Officer Account (Manager, or an Officer who manages Members).
+/// Members → Add Officer Account (Manager only).
 ///
-/// The creator enters the Officer's details directly. There is no registry
+/// The Manager enters the Officer's details directly. There is no registry
 /// lookup: the full name is ordinary text, and the username must be unique
 /// across all SAGANA accounts (checked live, enforced by the database). The
 /// Officer ID (OFF-YYYY-NNN) is issued by the database when the account is
 /// created. Every Officer can open every module; the Module Access section
 /// sets which modules this Officer can also manage (the rest are View Only).
-/// An Officer creator can only grant Manage on modules they manage themselves.
 class CreateOfficerAccountScreen extends StatefulWidget {
   const CreateOfficerAccountScreen({super.key});
 

@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/localized_labels.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/quantity_utils.dart';
 import '../../../data/models/buyer_listing_model.dart';
@@ -327,7 +328,9 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                   fit: StackFit.expand,
                   children: [
                     Opacity(
-                      opacity: listing.isSoldOut ? 0.55 : 1.0,
+                      opacity: (listing.isSoldOut || listing.isUnavailable)
+                          ? 0.55
+                          : 1.0,
                       child: listing.listingPhotoUrl != null
                           ? Image.network(
                               listing.listingPhotoUrl!,
@@ -362,12 +365,14 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                     // a buyer tapped in from a grid card that did show one.
                     // Right side, not left — the back button already sits
                     // top-left and the pill was covering it.
-                    if (listing.isSoldOut)
+                    if (listing.isSoldOut || listing.isUnavailable)
                       Positioned(
                         top: 16,
                         right: 16,
                         child: _pill(
-                          l10n.buyerBrowseSoldOut,
+                          listing.isSoldOut
+                              ? l10n.buyerBrowseSoldOut
+                              : l10n.buyerListingUnavailable,
                           AppConstants.errorRed,
                         ),
                       ),
@@ -401,7 +406,7 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                               style: GoogleFonts.poppins(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
-                                color: listing.isSoldOut
+                                color: (listing.isSoldOut || listing.isUnavailable)
                                     ? Theme.of(context).colorScheme.outline
                                     : Theme.of(context).colorScheme.primary,
                               ),
@@ -465,7 +470,7 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                     if (listing.category != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                        listing.category!,
+                        localizeBuiltinLabel(l10n, listing.category!),
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -539,12 +544,19 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                         ],
                       ),
                     ),
-                    if (_isOwnListing || listing.isSoldOut) ...[
+                    if (_isOwnListing ||
+                        listing.isSoldOut ||
+                        listing.isUnavailable) ...[
                       const SizedBox(height: 16),
                       if (_isOwnListing)
                         _buildOwnListingNotice(l10n)
                       else
-                        _buildSoldOutNotice(l10n),
+                        _buildSoldOutNotice(
+                          l10n,
+                          message: listing.isSoldOut
+                              ? null
+                              : l10n.buyerListingUnavailableNotice,
+                        ),
                     ],
                     if (_related.isNotEmpty) ...[
                       const SizedBox(height: 24),
@@ -656,8 +668,9 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
       ),
       // Reverted back to bottomNavigationBar (per explicit instruction) —
       // the inline placement attempt is undone.
-      bottomNavigationBar: (!listing.isSoldOut && !_isOwnListing)
-          ? SafeArea(
+      bottomNavigationBar:
+          (!listing.isSoldOut && !listing.isUnavailable && !_isOwnListing)
+              ? SafeArea(
               child: Container(
                 padding: const EdgeInsets.fromLTRB(
                   AppConstants.spacingSafeH,
@@ -760,7 +773,7 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
 
   // Shown in place of the quantity/order section once a listing is sold
   // out, so the screen doesn't just end abruptly after the price card.
-  Widget _buildSoldOutNotice(AppLocalizations l10n) {
+  Widget _buildSoldOutNotice(AppLocalizations l10n, {String? message}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -780,7 +793,9 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.buyerBrowseSoldOut,
+                  message == null
+                      ? l10n.buyerBrowseSoldOut
+                      : l10n.buyerListingUnavailable,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -789,9 +804,10 @@ class _ListingDetailsScreenState extends State<ListingDetailsScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  AppLocalizations.of(
-                    context,
-                  ).enhCheckBackLaterOrBrowseSimilarListingsBelow,
+                  message ??
+                      AppLocalizations.of(
+                        context,
+                      ).enhCheckBackLaterOrBrowseSimilarListingsBelow,
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,

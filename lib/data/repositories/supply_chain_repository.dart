@@ -39,12 +39,17 @@ class SupplyChainRepository {
   /// be read counts as zero.
   Future<SupplyChainTotals> fetchYearTotals() async {
     try {
-      final data = await _client.rpc('get_supply_chain_totals');
-      final rows = data as List;
-      if (rows.isEmpty) return SupplyChainTotals.empty;
-      return SupplyChainTotals.fromMap(
-        Map<String, dynamic>.from(rows.first as Map),
+      final rows = await OfflineCache.load(
+        screen: '${cacheKey}_totals',
+        fetch: () async {
+          final data = await _client.rpc('get_supply_chain_totals');
+          return List<Map<String, dynamic>>.from(
+            (data as List).map((r) => Map<String, dynamic>.from(r as Map)),
+          );
+        },
       );
+      if (rows.isEmpty) return SupplyChainTotals.empty;
+      return SupplyChainTotals.fromMap(rows.first);
     } catch (_) {
       return SupplyChainTotals.empty;
     }

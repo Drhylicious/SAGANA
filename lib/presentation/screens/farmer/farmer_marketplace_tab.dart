@@ -497,17 +497,20 @@ class _ListingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final soldOut = listing.isSoldOut;
+    final unavailable = listing.isUnavailable && !soldOut;
 
     final String? badge = isOwn
         ? l10n.farmerBrowseOwnListingBadge
         : soldOut
         ? l10n.buyerBrowseSoldOut
+        : unavailable
+        ? l10n.buyerListingUnavailable
         : listing.isLowStock
         ? l10n.buyerBrowseLowStock
         : null;
     final Color badgeColor = isOwn
         ? AppConstants.primaryGreen
-        : soldOut
+        : (soldOut || unavailable)
         ? AppConstants.errorRed
         : AppConstants.warningAmber;
 
@@ -523,7 +526,7 @@ class _ListingCard extends StatelessWidget {
       soldText: l10n.buyerBrowseUnitsSold(
         formatQuantityUnit(listing.soldKg, listing.unit),
       ),
-      soldOut: soldOut,
+      soldOut: soldOut || unavailable,
       badgeLabel: badge,
       badgeColor: badgeColor,
       onTap: () => _open(context),

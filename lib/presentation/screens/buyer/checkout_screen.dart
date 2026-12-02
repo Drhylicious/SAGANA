@@ -255,8 +255,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _addNewAddress() async {
+    final existingIds = _addresses.map((a) => a.id).toSet();
     final saved = await context.push<bool>(AppRoutes.addEditAddress);
-    if (saved == true) _loadAddresses(preferredAddressId: _selectedAddress?.id);
+    if (saved == true) {
+      final addresses = await _addressRepo.fetchAddresses();
+      final newAddr = addresses
+          .where((a) => !existingIds.contains(a.id))
+          .firstOrNull;
+      await _loadAddresses(
+        preferredAddressId: newAddr?.id ?? _selectedAddress?.id,
+      );
+    }
   }
 
   Future<void> _placeOrder() async {

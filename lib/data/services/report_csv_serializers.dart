@@ -44,6 +44,7 @@ String csvExportHeader({
   required String reportName,
   required String scopeText,
   required DateTime generatedAt,
+  String? preparedBy,
   List<(String, String)> summary = const [],
 }) {
   final buffer = StringBuffer();
@@ -52,6 +53,10 @@ String csvExportHeader({
   buffer.writeln(
     _row(['Generated', DateFormat('yyyy-MM-dd HH:mm').format(generatedAt)]),
   );
+  final preparedByClean = preparedBy?.trim();
+  if (preparedByClean != null && preparedByClean.isNotEmpty) {
+    buffer.writeln(_row(['Prepared by', preparedByClean]));
+  }
   for (final (label, value) in summary) {
     buffer.writeln(_row([label, value]));
   }

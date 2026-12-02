@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -88,13 +89,14 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   bool _isSubmitting = false;
   bool _isOnline = true;
   bool _batchWasPreselected = false;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     AppTheme.applySystemOverlay(context);
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((online) {
       if (mounted) setState(() => _isOnline = online);
     });
 
@@ -125,6 +127,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _quantityController.dispose();
     _priceController.dispose();
     _descriptionController.dispose();

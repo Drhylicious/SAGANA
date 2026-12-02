@@ -56,11 +56,14 @@ pw.Document _buildDocument({
   required String title,
   required String subtitle,
   required List<pw.Widget> sections,
+  String? preparedBy,
   // Wide tables (many columns) are laid out on a landscape page so each column
   // stays readable.
   bool landscape = false,
 }) {
   final generated = DateFormat('MMM d, yyyy h:mm a').format(DateTime.now());
+  final preparedByClean = preparedBy?.trim();
+  final hasPreparedBy = preparedByClean != null && preparedByClean.isNotEmpty;
   final doc = pw.Document(title: _safe('SAGANA - $title'), author: 'SAGANA');
   doc.addPage(
     pw.MultiPage(
@@ -100,12 +103,28 @@ pw.Document _buildDocument({
                     color: PdfColors.green50,
                     borderRadius: pw.BorderRadius.circular(4),
                   ),
-                  child: pw.Text(
-                    _safe(subtitle),
-                    style: const pw.TextStyle(
-                      fontSize: 9,
-                      color: PdfColors.grey800,
-                    ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        _safe(subtitle),
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.grey800,
+                        ),
+                      ),
+                      if (hasPreparedBy) ...[
+                        pw.SizedBox(height: 3),
+                        pw.Text(
+                          _safe('Prepared by: $preparedByClean'),
+                          style: const pw.TextStyle(
+                            fontSize: 9,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.green900,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 pw.SizedBox(height: 10),
@@ -145,7 +164,9 @@ pw.Document _buildDocument({
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'Generated $generated',
+              hasPreparedBy
+                  ? _safe('Generated $generated  |  Prepared by: $preparedByClean')
+                  : 'Generated $generated',
               style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
             ),
             pw.Text(
@@ -210,12 +231,14 @@ Future<pw.Document> buildSalesReportPdf(
   SalesReportData data, {
   String? scopeText,
   ProductSalesReportData? products,
+  String? preparedBy,
 }) async {
   final rows = data.transactions
       .map(
         (t) => [
           sellingChannelLabel(t.sellingType),
           t.marketType ?? '',
+          t.cropType,
           t.farmerName,
           t.fromProgram ? '${t.cropName} (Cooperative Program)' : t.cropName,
           exportQuantity(t.quantityKg, t.unit),
@@ -230,6 +253,7 @@ Future<pw.Document> buildSalesReportPdf(
   final marketplaceTable = _table([
     'Selling Channel',
     'Market Type',
+    'Crop Type',
     'Farmer',
     'Crop',
     'Qty (kg)',
@@ -243,6 +267,7 @@ Future<pw.Document> buildSalesReportPdf(
     return _buildDocument(
       landscape: true,
       title: 'Sales Report',
+      preparedBy: preparedBy,
       subtitle: _withScope(
         scopeText,
         'Total Revenue: PHP ${_n(data.totalRevenue)} — ${data.transactionCount} transactions',
@@ -267,6 +292,7 @@ Future<pw.Document> buildSalesReportPdf(
   return _buildDocument(
     landscape: true,
     title: 'Sales Report',
+    preparedBy: preparedBy,
     subtitle: _withScope(
       scopeText,
       'Marketplace Sales: PHP ${_n(data.totalRevenue)} (${data.transactionCount} transactions) — '
@@ -293,6 +319,7 @@ Future<pw.Document> buildHarvestReportPdf(
   HarvestReportData data,
   InventoryReportData batches, {
   String? scopeText,
+  String? preparedBy,
 }) async {
   final harvestRows = data.harvests
       .map(
@@ -338,6 +365,7 @@ Future<pw.Document> buildHarvestReportPdf(
       .toList();
   return _buildDocument(
     title: 'Harvest Report',
+    preparedBy: preparedBy,
     subtitle: _withScope(
       scopeText,
       'Total Yield: ${_n(data.totalYieldKg)} kg — ${data.harvestCount} harvests'
@@ -382,6 +410,7 @@ Future<pw.Document> buildHarvestReportPdf(
 Future<pw.Document> buildExpenseReportPdf(
   ExpenseReportData data, {
   String? scopeText,
+  String? preparedBy,
 }) async {
   final rows = data.expenses
       .map(
@@ -398,6 +427,7 @@ Future<pw.Document> buildExpenseReportPdf(
       .toList();
   return _buildDocument(
     title: 'Expense Report',
+    preparedBy: preparedBy,
     subtitle: _withScope(
       scopeText,
       'Paid by Farmers: PHP ${_n(data.totalFarmerFundedAmount)} — ${data.totalEntryCount} entries',
@@ -419,6 +449,7 @@ Future<pw.Document> buildExpenseReportPdf(
 Future<pw.Document> buildLoanReportPdf(
   List<AdminLoanSummary> loans, {
   String? scopeText,
+  String? preparedBy,
 }) async {
   final summary = LoanPeriodSummary.fromLoans(loans);
   final rows = loans
@@ -442,6 +473,7 @@ Future<pw.Document> buildLoanReportPdf(
   return _buildDocument(
     landscape: true,
     title: 'Loan Report',
+    preparedBy: preparedBy,
     subtitle: _withScope(
       scopeText,
       '${loans.length} loans issued — Total PHP ${_n(summary.totalIssued)}, '
@@ -470,6 +502,7 @@ Future<pw.Document> buildLoanReportPdf(
 Future<pw.Document> buildMemberContributionReportPdf(
   MemberContributionReportData data, {
   String? scopeText,
+  String? preparedBy,
 }) async {
   final rows = data.rows
       .map(
@@ -494,6 +527,7 @@ Future<pw.Document> buildMemberContributionReportPdf(
   return _buildDocument(
     landscape: true,
     title: 'Member Contribution Report — ${data.year}',
+    preparedBy: preparedBy,
     subtitle: _withScope(
       scopeText,
       'Total Capital Share: PHP ${_n(data.totalCapital)} — added in ${data.year}: PHP ${_n(data.totalCapitalAdded)} '
@@ -526,6 +560,7 @@ Future<pw.Document> buildMemberContributionReportPdf(
 Future<pw.Document> buildCoopStockReportPdf(
   CoopStockReportData data, {
   String? scopeText,
+  String? preparedBy,
 }) async {
   final rows = data.items
       .map(
@@ -545,6 +580,7 @@ Future<pw.Document> buildCoopStockReportPdf(
   return _buildDocument(
     landscape: true,
     title: 'Cooperative Stock Report',
+    preparedBy: preparedBy,
     subtitle: _withScope(
       scopeText,
       '${data.totalItems} items (${data.seedsItemCount} seeds, ${data.produceItemCount} produce, ${data.nonCropItemCount} non-crop) — ${data.lowStockCount} low stock',
@@ -580,10 +616,12 @@ pw.Widget _heading(String text) => pw.Padding(
 Future<pw.Document> buildAnalyticsPdf(
   AnalyticsExportData data, {
   String? scopeText,
+  String? preparedBy,
 }) async {
   final p = data.participation;
   return _buildDocument(
     title: 'Analytics Dashboard',
+    preparedBy: preparedBy,
     subtitle: _withScope(
       scopeText,
       '${p.totalMembers} active members, '

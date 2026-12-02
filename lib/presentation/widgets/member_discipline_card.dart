@@ -6,7 +6,6 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/utils/app_utils.dart';
 import '../../data/models/member_restriction.dart';
 import '../../data/repositories/member_restriction_repository.dart';
-import 'address_map_widgets.dart' show AddressSectionCard;
 import 'feature_restriction_notice.dart' show restrictionReasonText;
 
 /// A member's restrictions and suspensions on Member Details: what is in force

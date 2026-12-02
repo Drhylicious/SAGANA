@@ -2672,8 +2672,8 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
 
     final isRecording = _recordingShareIds.contains(o.programMemberId);
     final qtyLine =
-        'Dist: ${formatQuantity(o.distributedQty)} ${o.unit} • Listed: ${formatQuantity(o.listedQty)} ${o.unit} • Sold: ${formatQuantity(o.soldQty)} ${o.unit} • Rem: ${formatQuantity(o.remainingQty)} ${o.unit}'
-        '${o.rottenQty > 0 ? ' • Rotten: ${formatQuantity(o.rottenQty)} ${o.unit}' : ''}';
+        '${l10n.progDistQtySummary(formatQuantity(o.distributedQty), formatQuantity(o.listedQty), formatQuantity(o.soldQty), formatQuantity(o.remainingQty), o.unit)}'
+        '${o.rottenQty > 0 ? l10n.progDistRottenSuffix(formatQuantity(o.rottenQty), o.unit) : ''}';
 
     final String shareLine;
     final Color shareColor;
@@ -2684,13 +2684,16 @@ class _ProgramMembersModalBodyState extends State<_ProgramMembersModalBody> {
                 : l10n.progDistUnpaid)
           : l10n.progDistPaid;
       shareLine =
-          'Gross ₱${totalGross.toStringAsFixed(2)} • Share (${formatQuantity(sharePercent)}%): ₱${totalShare.toStringAsFixed(2)} • $payLabel';
+          '${l10n.progDistShareSummary(totalGross.toStringAsFixed(2), formatQuantity(sharePercent), totalShare.toStringAsFixed(2))} • $payLabel';
       shareColor = unpaidShares.isNotEmpty
           ? AppConstants.warningAmber
           : AppConstants.successGreen;
     } else if (sharePercent > 0) {
-      shareLine =
-          'Gross ₱0.00 • Share (${formatQuantity(sharePercent)}%): ₱0.00';
+      shareLine = l10n.progDistShareSummary(
+        '0.00',
+        formatQuantity(sharePercent),
+        '0.00',
+      );
       shareColor = cs.onSurfaceVariant;
     } else {
       shareLine = l10n.progDistNoShare;

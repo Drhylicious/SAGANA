@@ -512,7 +512,12 @@ class _PendingNotificationsTabState extends State<_PendingNotificationsTab> {
   Future<void> _onTap(NotificationModel n) async {
     if (n.isRead) return;
     _replace(n.id, true);
-    await _repo.markAsRead(n.id);
+    try {
+      await _repo.markAsRead(n.id);
+    } catch (_) {
+      if (!mounted) return;
+      _replace(n.id, false);
+    }
   }
 
   /// Mark as Read / Mark as Unread for the selected notifications only.
@@ -521,15 +526,21 @@ class _PendingNotificationsTabState extends State<_PendingNotificationsTab> {
     bool markRead,
   ) async {
     final ids = selected.map((n) => n.id).toSet();
+    final previous = _notifications;
     setState(() {
       _notifications = _notifications
           .map((n) => ids.contains(n.id) ? n.copyWith(isRead: markRead) : n)
           .toList();
     });
-    await Future.wait(
-      ids.map((id) => markRead ? _repo.markAsRead(id) : _repo.markAsUnread(id)),
-    );
-    AppEventService.instance.notify();
+    try {
+      await Future.wait(
+        ids.map((id) => markRead ? _repo.markAsRead(id) : _repo.markAsUnread(id)),
+      );
+      AppEventService.instance.notify();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _notifications = previous);
+    }
   }
 
   @override

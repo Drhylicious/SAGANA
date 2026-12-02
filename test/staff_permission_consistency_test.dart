@@ -108,6 +108,7 @@ void main() {
     'rpc:create_listing_with_reservation', 'rpc:update_my_listing', 'rpc:request_listing_edit',
     'rpc:accept_adjusted_listing_price',
     'rpc:cancel_listing_edit_request', 'rpc:get_my_listing_edit_requests',
+    'rpc:get_my_pending_edit_listing_ids',
     'rpc:get_my_listing_history', 'rpc:withdraw_listing', 'rpc:delete_listing',
     // Farmer: own loan requests, offers, market linking, programs
     'rpc:list_loanable_items', 'rpc:get_my_loan_requests', 'rpc:submit_loan_request',
@@ -120,8 +121,13 @@ void main() {
     'rpc:create_checkout_group', 'rpc:get_delivery_quote',
     // reads for every signed-in role: the cooperative's own details and whether Delivery is on
     'rpc:get_cooperative_details', 'rpc:get_delivery_status',
-    // Farmer: their own harvest batches (still good / rotten) and the price rule of their own batch
+    'rpc:get_membership_contribution_amount',
+    // Farmer: their own harvest batches (still good / rotten), price rule, and
+    // Buyer/Guest read-only unavailable listing IDs
     'rpc:confirm_batch_still_good', 'rpc:report_batch_rotten', 'rpc:get_listing_price_rule',
+    'rpc:get_unavailable_listing_ids',
+    // Cooperative offer cancellation (Farmer requests; Staff with marketplace manage approves)
+    'rpc:request_cooperative_offer_cancellation', 'rpc:approve_cooperative_offer_cancellation',
     // The daily shelf-life pass, also run when a screen opens. Idempotent; it acts on dates only.
     'rpc:process_shelf_life',
   };
@@ -147,6 +153,7 @@ void main() {
     // Sends the inspection notices that are due when Inventory opens; idempotent, changes no stock.
     'rpc:process_cooperative_shelf_life',
     'rpc:get_price_update_required_listings', // read: listings priced outside their Reference Price
+    'rpc:get_price_history_records', // read: Reference Price change history for Price Management
     'rpc:get_supply_chain_records', 'rpc:get_supply_chain_totals', // reads: the Supply Chain tracking view
     // Reads (STABLE functions that change nothing), staff or the signed-in person only, checked inside:
     'rpc:get_loan_capital_standing', // the Capital Share a loan may use

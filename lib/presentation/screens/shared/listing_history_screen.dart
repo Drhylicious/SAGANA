@@ -43,18 +43,23 @@ class _ListingHistoryScreenState extends State<ListingHistoryScreen> {
   }
 
   Future<void> _load() async {
-    final results = await Future.wait([
-      widget.staffView
-          ? WorkflowEventRepository().fetch("listing", widget.listingId)
-          : ListingRepository().fetchMyHistory(widget.listingId),
-      _loadHeader(),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _events = results[0] as List<WorkflowEvent>;
-      _header = results[1] as ListingHistoryHeader?;
-      _loading = false;
-    });
+    try {
+      final results = await Future.wait([
+        widget.staffView
+            ? WorkflowEventRepository().fetch("listing", widget.listingId)
+            : ListingRepository().fetchMyHistory(widget.listingId),
+        _loadHeader(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _events = results[0] as List<WorkflowEvent>;
+        _header = results[1] as ListingHistoryHeader?;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
   }
 
   Future<ListingHistoryHeader?> _loadHeader() async {

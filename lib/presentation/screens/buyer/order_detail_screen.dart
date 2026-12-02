@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/localized_labels.dart';
+import '../../../core/utils/app_error_message.dart';
 import '../../../core/utils/db_error_utils.dart';
 import '../../../core/utils/quantity_utils.dart';
 import '../../../core/theme/sagana_colors.dart';
@@ -552,7 +554,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     Expanded(
                       child: _miniField(
                         l10n.buyerListingCategory,
-                        order.category!,
+                        localizeBuiltinLabel(l10n, order.category!),
                       ),
                     ),
                 ],
@@ -1003,7 +1005,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
           const SizedBox(height: 10),
           OutlinedButton(
-            onPressed: () => _confirmCancel(l10n),
+            onPressed: _isOnline ? () => _confirmCancel(l10n) : null,
             style: OutlinedButton.styleFrom(
               foregroundColor: AppConstants.errorRed,
               side: const BorderSide(color: AppConstants.errorRed),
@@ -1024,6 +1026,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     // Stays null when the sheet is dismissed without cancelling, so no
     // feedback is shown for a dismissal.
     bool? cancelled;
+    String? errorMsg;
     await showManagementModal(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1059,8 +1062,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   reason: reason.isEmpty ? null : reason,
                 );
                 cancelled = true;
-              } catch (_) {
+              } catch (e) {
                 cancelled = false;
+                errorMsg = friendlyError(l10n, e);
               }
               if (!ctx.mounted) return;
               Navigator.pop(ctx);
@@ -1074,7 +1078,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (ok == null || !mounted) return;
     AppToast.show(
       context,
-      ok ? l10n.buyerOrderCancelDone : l10n.buyerOrderCancelFailed,
+      ok ? l10n.buyerOrderCancelDone : (errorMsg ?? l10n.buyerOrderCancelFailed),
       isError: !ok,
     );
     if (ok) {

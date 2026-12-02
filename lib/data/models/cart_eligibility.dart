@@ -46,7 +46,8 @@ CartIssue evaluateCartItem({
   if (!canSeeMarket(listing['crop_type'] as String?)) {
     return CartIssue.restricted;
   }
-  if ((listing['status'] as String?) != 'approved') {
+  if ((listing['status'] as String?) != 'approved' ||
+      listing['is_unavailable'] == true) {
     return CartIssue.unavailable;
   }
   if (currentUserId != null && listing['farmer_id'] == currentUserId) {

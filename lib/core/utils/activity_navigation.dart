@@ -43,7 +43,11 @@ void openFarmerActivity(BuildContext context, ActivityItem item) {
     case ActivityType.programEnrollment:
       context.push(AppRoutes.myProgramsEnrolled);
     case ActivityType.programPurchase:
-      context.push(AppRoutes.farmerMyOrders);
+      if (item.id.isNotEmpty) {
+        context.push(AppRoutes.farmerProgramOrderDetail, extra: item.id);
+      } else {
+        context.push(AppRoutes.farmerMyOrders);
+      }
     case ActivityType.capitalReinvestment:
       context.push(AppRoutes.benefitsTracking);
     case ActivityType.listingEditRequested:

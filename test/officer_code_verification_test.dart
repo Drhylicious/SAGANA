@@ -1470,7 +1470,7 @@ void main() {
             const ManageAccountsScreen(initialTab: 'officer'),
           );
           await settle(t);
-          expect(find.text('Management'), findsOneWidget, reason: role);
+          expect(find.text('Staffs'), findsOneWidget, reason: role);
           expect(find.text('Officers'), findsNothing, reason: role);
           expect(find.text('Requests'), findsOneWidget, reason: role);
           // Manager above the Officer.

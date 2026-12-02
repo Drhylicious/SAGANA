@@ -250,6 +250,14 @@ class _AdminProgramOrderDetailScreenState
                         ),
                         const SizedBox(height: 12),
                         _statusCard(o, l10n, cs),
+                        if (!o.isCancelled) ...[
+                          const SizedBox(height: 12),
+                          OrderStatusTimeline(
+                            status: o.status,
+                            fulfillmentMethod: o.fulfillmentMethod,
+                            staffView: true,
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         if (!o.isPending &&
                             !o.isCancelled &&

@@ -26,6 +26,9 @@ class PriceRecordModel {
   /// [priceMax] the Maximum). Records made before ranges existed are fixed.
   final String priceMode;
   final double? priceMax;
+  final String? previousPriceMode;
+  final double? previousPriceMax;
+  final String? recordedByName;
 
   static const String modeFixed = 'fixed';
   static const String modeRange = 'range';
@@ -40,11 +43,14 @@ class PriceRecordModel {
     this.previousPrice,
     required this.recordedAt,
     this.recordedBy,
+    this.recordedByName,
     this.source,
     this.cropImageUrl,
     this.cropCategory,
     this.priceMode = modeFixed,
     this.priceMax,
+    this.previousPriceMode,
+    this.previousPriceMax,
   });
 
   // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -59,10 +65,23 @@ class PriceRecordModel {
   bool get isRange =>
       priceMode == modeRange && priceMax != null && priceMax! > price;
 
+  bool get wasRange =>
+      previousPrice != null &&
+      previousPriceMode == modeRange &&
+      previousPriceMax != null &&
+      previousPriceMax! > previousPrice!;
+
   /// The amount alone: "₱50.00", or "₱50.00–₱80.00" for a range.
   String get priceText => isRange
       ? '₱${price.toStringAsFixed(2)}–₱${priceMax!.toStringAsFixed(2)}'
       : '₱${price.toStringAsFixed(2)}';
+
+  String? get previousPriceText {
+    if (previousPrice == null) return null;
+    return wasRange
+        ? '₱${previousPrice!.toStringAsFixed(2)}–₱${previousPriceMax!.toStringAsFixed(2)}'
+        : '₱${previousPrice!.toStringAsFixed(2)}';
+  }
 
   /// "₱50.00/kg", or "₱50.00–₱80.00/kg" for a range.
   String get formattedPrice => '$priceText/$unit';
@@ -82,8 +101,9 @@ class PriceRecordModel {
       previousPrice: map['previous_price'] != null
           ? (map['previous_price'] as num).toDouble()
           : null,
-      recordedAt:    DateTime.parse(map['recorded_at'] as String),
+      recordedAt:    DateTime.parse(map['recorded_at'] as String).toLocal(),
       recordedBy:    map['recorded_by'] as String?,
+      recordedByName: map['recorded_by_name'] as String?,
       source:        map['source'] as String?,
       // Present only when fetched via a query that embeds crop_master
       // (fetchLatestPricePerCrop) — absent (null) elsewhere, e.g. history.
@@ -94,6 +114,8 @@ class PriceRecordModel {
           (map['crop_master'] as Map<String, dynamic>?)?['category'] as String?,
       priceMode:     map['price_mode'] as String? ?? modeFixed,
       priceMax:      (map['price_max'] as num?)?.toDouble(),
+      previousPriceMode: map['previous_price_mode'] as String?,
+      previousPriceMax:  (map['previous_price_max'] as num?)?.toDouble(),
     );
   }
 
@@ -106,8 +128,11 @@ class PriceRecordModel {
       'unit':           unit,
       'price_type':     priceType,
       'previous_price': previousPrice,
+      'previous_price_mode': previousPriceMode,
+      'previous_price_max':  previousPriceMax,
       'recorded_at':    recordedAt.toIso8601String(),
       'recorded_by':    recordedBy,
+      'recorded_by_name': recordedByName,
       'source':         source,
       'price_mode':     priceMode,
       'price_max':      priceMax,

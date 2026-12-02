@@ -7,6 +7,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/farmer_registration_address.dart';
 import '../../../core/utils/app_error_message.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/localized_labels.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../data/models/buyer_address_model.dart';
 import '../../../data/repositories/buyer_address_repository.dart';
@@ -506,7 +507,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                           children: [
                             for (final label in AppConstants.buyerAddressLabels)
                               _LabelChip(
-                                label: label,
+                                label: localizeBuiltinLabel(l10n, label),
                                 selected: _selectedLabel == label,
                                 onTap: () =>
                                     setState(() => _selectedLabel = label),

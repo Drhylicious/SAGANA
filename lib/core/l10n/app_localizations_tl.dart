@@ -7047,7 +7047,7 @@ class AppLocalizationsTl extends AppLocalizations {
   String get prodChipAll => 'Lahat';
 
   @override
-  String get prodChipOnSale => 'Naibebenta';
+  String get prodChipOnSale => 'Magagamit';
 
   @override
   String get prodChipOutOfStock => 'Walang Stock';
@@ -8615,13 +8615,13 @@ class AppLocalizationsTl extends AppLocalizations {
   String get prodSaved => 'Na-update ang produkto';
 
   @override
-  String get prodTurnedOn => 'Ibinebenta na ang produkto';
+  String get prodTurnedOn => 'Magagamit na ang produkto.';
 
   @override
   String get prodTurnedOff => 'Na-archive ang produkto';
 
   @override
-  String get prodOnSale => 'Ibinebenta';
+  String get prodOnSale => 'Magagamit';
 
   @override
   String get prodOff => 'Naka-off';
@@ -10473,6 +10473,10 @@ class AppLocalizationsTl extends AppLocalizations {
   @override
   String get adminLogCoopOfferDeclined =>
       'Tinanggihan ang alok sa kooperatiba.';
+
+  @override
+  String get adminLogCoopOfferCancelled =>
+      'Inaprubahan ang pagkansela ng alok sa kooperatiba.';
 
   @override
   String adminLogCoopOfferCountered(String price, String unit) {
@@ -20451,6 +20455,18 @@ class AppLocalizationsTl extends AppLocalizations {
       'Walang porsyento. Buo ang idinadagdag na buwanang bayad, ayon sa umiiral na tuntunin ng kontribusyon.';
 
   @override
+  String get capSettingsMonthlyField =>
+      'Kinakailangang Buwanang Kontribusyon (₱)';
+
+  @override
+  String get capSettingsMonthlyAmountHint =>
+      'Ipinapakita sa Hakbang 4: Kasunduan sa Pagsapi para sa mga bagong rehistrasyon ng magsasaka. Buo ang idinadagdag na buwanang bayad.';
+
+  @override
+  String get capSettingsMonthlyAmountError =>
+      'Maglagay ng halagang higit sa 0 hanggang ₱100,000 na may hanggang 2 decimal.';
+
+  @override
   String get capSettingsPercentField => 'Porsyento (%)';
 
   @override
@@ -21330,8 +21346,9 @@ class AppLocalizationsTl extends AppLocalizations {
   String get appCapitalFeeTitle => 'Paunang Capital Share at Bayad sa Pagsapi';
 
   @override
-  String get appCapitalFeeBody =>
-      'Nauunawaan kong kinakailangan ang ₱100 na buwanang kontribusyon bilang bahagi ng aking Initial Capital Share at Membership Fee, at sumasang-ayon akong personal itong bayaran sa opisina ng SP3 Cooperative. Nauunawaan kong hindi tinatanggap ang online na pagbabayad.';
+  String appCapitalFeeBody(String amount) {
+    return 'Nauunawaan kong kinakailangan ang ₱$amount na buwanang kontribusyon bilang bahagi ng aking Initial Capital Share at Membership Fee, at sumasang-ayon akong personal itong bayaran sa opisina ng SP3 Cooperative. Nauunawaan kong hindi tinatanggap ang online na pagbabayad.';
+  }
 
   @override
   String get appSummaryDocuments => 'Mga Na-upload na Dokumento';
@@ -21489,4 +21506,250 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get progDistNoShare => 'Walang bahagi ng kooperatiba (0%)';
+
+  @override
+  String get coopOfferOnHoldBannerFarmer =>
+      'Naka-hold ang alok na ito dahil lumampas na sa shelf life ang ani. Suriin ang produkto sa Manage Inventory (Maayos Pa o Bulok) upang ituloy o isara ito.';
+
+  @override
+  String get coopOfferOnHoldBannerStaff =>
+      'Naka-hold: lumampas na sa shelf life ang ani at hinihintay ang pagsusuri ng magsasaka sa Manage Inventory. Hindi ito makakausad hanggang makumpirmang maayos pa.';
+
+  @override
+  String get coopOfferRequestCancel => 'Humiling ng Pagkansela';
+
+  @override
+  String get coopOfferRequestCancelTitle => 'Humiling ng Pagkansela';
+
+  @override
+  String get coopOfferRequestCancelBody =>
+      'Naka-hold ang alok na ito dahil lumampas na sa shelf life ang ani. Magpadala ng hiling na pagkansela para aprubahan ng kooperatiba.';
+
+  @override
+  String get coopOfferCancelReasonLabel => 'Dahilan (opsyonal)';
+
+  @override
+  String get coopOfferCancelRequestedBanner =>
+      'Hiniling ang pagkansela. Naka-hold pa rin habang hinihintay ang pag-apruba ng kooperatiba.';
+
+  @override
+  String get coopOfferCancelRequestedStaffBanner =>
+      'Humiling ang magsasaka na kanselahin ang nag-expire na alok na ito. Suriin at aprubahan ang pagkansela.';
+
+  @override
+  String get coopOfferApproveCancel => 'Aprubahan ang Pagkansela';
+
+  @override
+  String get coopOfferApproveCancelTitle => 'Aprubahan ang Pagkansela?';
+
+  @override
+  String get coopOfferApproveCancelBody =>
+      'Kakanselahin nito ang alok at ibabalik ang nakareserbang dami sa naka-hold na batch ng magsasaka.';
+
+  @override
+  String get coopOfferCancelRequestedToast =>
+      'Naipadala na ang hiling na pagkansela.';
+
+  @override
+  String get coopOfferCancelApprovedToast =>
+      'Naaprubahan na ang pagkansela ng alok.';
+
+  @override
+  String get mlOnHoldBannerFarmer =>
+      'Naka-hold ang hiling na ito dahil lumampas na sa shelf life ang luya. Suriin ang produkto sa Manage Inventory upang ituloy, o humiling ng pagkansela.';
+
+  @override
+  String get mlOnHoldBannerStaff =>
+      'Naka-hold: lumampas na sa shelf life ang luya at hinihintay ang pagsusuri ng magsasaka. Nakahinto ang paglagay ng mamimili o benta hanggang makumpirmang maayos pa.';
+
+  @override
+  String get addrLabelWork => 'Trabaho';
+
+  @override
+  String get addrLabelFarm => 'Sakahan';
+
+  @override
+  String get progReturnPercentLabel => 'Porsyento ng Balik';
+
+  @override
+  String progReturnPercentWithValue(String percent) {
+    return 'Porsyento ng Balik ($percent%)';
+  }
+
+  @override
+  String get progCoopShareTitle => 'Bahagi ng Kooperatiba';
+
+  @override
+  String progCoopShareExplainer(String percent) {
+    return 'May $percent% bahagi ang kooperatiba sa naipamahaging Inaning Produkto na iyong naibenta. Walang babayaran sa hindi naibenta o Bulok/Nawala.';
+  }
+
+  @override
+  String progCoopShareLine(
+    String percent,
+    String qty,
+    String unit,
+    String amount,
+    String status,
+  ) {
+    return 'Bahagi ng Koop ($percent% sa $qty $unit): ₱$amount · $status';
+  }
+
+  @override
+  String get lrOriginSectionTitle => 'Detalye ng Pananim, Ani at Pagsusumite';
+
+  @override
+  String get lrCropRosterLabel => 'Pananim (Listahan)';
+
+  @override
+  String get lrCategoryLabel => 'Kategorya';
+
+  @override
+  String get lrVarietyLabel => 'Uri';
+
+  @override
+  String get lrMarketTypeLabel => 'Uri ng Merkado';
+
+  @override
+  String get lrHarvestBatchLabel => 'Batch ng Ani';
+
+  @override
+  String get lrHarvestDateLabel => 'Petsa ng Ani';
+
+  @override
+  String get lrOriginalHarvestedLabel => 'Orihinal na Inani';
+
+  @override
+  String get lrSubmittedOnLabel => 'Isinumite Noong';
+
+  @override
+  String get lrFarmerDescriptionLabel => 'Paglalarawan ng Magsasaka';
+
+  @override
+  String get cdConfirmContactTitle => 'Kumpirmahin ang Numero';
+
+  @override
+  String cdConfirmContactBody(String contact) {
+    return 'Pakikumpirma na tama at aktibo ang $contact. Maaaring gamitin ng mga magsasaka, mamimili, at miyembro ang numerong ito para makipag-ugnayan sa kooperatiba sa pamamagitan ng tawag o text.';
+  }
+
+  @override
+  String get cdConfirmAndSave => 'Kumpirmahin at I-save';
+
+  @override
+  String get cdContactHelperNote =>
+      'Maaaring gamitin ng mga magsasaka, mamimili, at miyembro ang numerong ito para maabot ang kooperatiba sa tawag o text.';
+
+  @override
+  String get prodPricingHeader => 'PRESYO';
+
+  @override
+  String get prodRegularPriceLabel => 'Regular na Presyo';
+
+  @override
+  String prodMemberPriceOff(String percent) {
+    return 'Presyo ng Miyembro ($percent% bawas)';
+  }
+
+  @override
+  String get prodStatusLabel => 'Katayuan';
+
+  @override
+  String get prodProgramStockHeader => 'IMBAK SA PROGRAMA';
+
+  @override
+  String get prodAllocatedToProgram => 'Nakalaan sa Programa';
+
+  @override
+  String get prodForSale => 'Ibinebenta';
+
+  @override
+  String get prodReservedOpenOrders => 'Nakareserba sa Bukas na Order';
+
+  @override
+  String get reportHistoryTitle => 'Kasaysayan ng Ulat';
+
+  @override
+  String get reportHistorySearchHint =>
+      'Hanapin ayon sa ulat, panahon, o pangalan ng file';
+
+  @override
+  String get reportHistoryNoMatch => 'Walang nahanap na tugmang ulat.';
+
+  @override
+  String progDistQtySummary(
+    String dist,
+    String listed,
+    String sold,
+    String rem,
+    String unit,
+  ) {
+    return 'Naipam: $dist $unit • Nakalista: $listed $unit • Naibenta: $sold $unit • Natira: $rem $unit';
+  }
+
+  @override
+  String progDistRottenSuffix(String rotten, String unit) {
+    return ' • Bulok: $rotten $unit';
+  }
+
+  @override
+  String progDistShareSummary(String gross, String percent, String share) {
+    return 'Kabuuang Benta ₱$gross • Bahagi ($percent%): ₱$share';
+  }
+
+  @override
+  String get priceHistoryThisCrop => 'Pananim na Ito';
+
+  @override
+  String get priceHistoryAllCrops => 'Lahat ng Pananim';
+
+  @override
+  String get priceHistoryModeFixed => 'Nakapirmi';
+
+  @override
+  String get priceHistoryModeRange => 'Saklaw';
+
+  @override
+  String priceHistoryInitialEntry(String mode, String price) {
+    return 'Pauna: $mode $price';
+  }
+
+  @override
+  String priceHistoryUpdatedBy(String name) {
+    return 'Na-update ni $name';
+  }
+
+  @override
+  String get priceHistoryStaffFallback => 'Kawani ng Kooperatiba';
+
+  @override
+  String get forecastBalanceOversupply => 'Sobrang Suplay';
+
+  @override
+  String get forecastBalanceUndersupply => 'Kulang ang Suplay';
+
+  @override
+  String get forecastBalanceBalanced => 'Balanseng Suplay';
+
+  @override
+  String get forecastBalanceOversupplyHint =>
+      'Mas marami ang suplay kaysa sa demand — pag-isipang ipagpaliban ang pagtatanim o magtanim ng ibang pananim.';
+
+  @override
+  String get forecastBalanceUndersupplyHint =>
+      'Mas mataas ang demand kaysa sa suplay — magandang pagkakataon para magtanim pa.';
+
+  @override
+  String get forecastBalanceBalancedHint =>
+      'Magkatugma ang suplay at demand — ipagpatuloy ang kasalukuyang pagtatanim.';
+
+  @override
+  String get buyerListingUnavailable => 'Hindi Magagamit';
+
+  @override
+  String get buyerListingUnavailableNotice =>
+      'Ang listahang ito ay kasalukuyang hindi magagamit para bilhin.';
+
+  @override
+  String get farmerListingConfirmationRequired => 'Kailangan ng Kumpirmasyon';
 }

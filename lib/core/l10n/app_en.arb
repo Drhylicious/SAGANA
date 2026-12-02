@@ -3722,7 +3722,7 @@
   "prodKpiSavings": "Member Savings",
   "prodKpiPending": "Pending",
   "prodChipAll": "All",
-  "prodChipOnSale": "On Sale",
+  "prodChipOnSale": "Available",
   "prodChipOutOfStock": "Out of Stock",
   "prodChipOff": "Archived",
   "prodSearchHint": "Search products",
@@ -4876,9 +4876,9 @@
   "prodPriceInvalid": "Enter a price greater than zero.",
   "prodAdded": "Product added",
   "prodSaved": "Product updated",
-  "prodTurnedOn": "Product is now on sale",
+  "prodTurnedOn": "Product is now available.",
   "prodTurnedOff": "Product archived",
-  "prodOnSale": "On sale",
+  "prodOnSale": "Available",
   "prodOff": "Off",
   "prodEditPrice": "Edit price",
   "prodSave": "Save",
@@ -6248,6 +6248,7 @@
     }
   },
   "adminLogCoopOfferDeclined": "Declined a cooperative offer.",
+  "adminLogCoopOfferCancelled": "Approved cancellation of a cooperative offer.",
   "adminLogCoopOfferCountered": "Sent a cooperative counteroffer of ₱{price} per {unit}.",
   "@adminLogCoopOfferCountered": {
     "placeholders": {
@@ -12726,6 +12727,9 @@
   "capSettingsOfferHint": "The percentage of the sale value of a successful, completed offer that is added to the farmer's Capital Share. Pending, rejected and cancelled offers add nothing.",
   "capSettingsMonthlyLabel": "Monthly Contribution",
   "capSettingsMonthlyHint": "No percentage. Monthly payments are added in full, following the existing contribution rules.",
+  "capSettingsMonthlyField": "Required Monthly Contribution (₱)",
+  "capSettingsMonthlyAmountHint": "Shown in Step 4: Member Agreement for new farmer registrations. Monthly payments are added in full.",
+  "capSettingsMonthlyAmountError": "Enter an amount greater than 0 up to ₱100,000 with up to 2 decimals.",
   "capSettingsPercentField": "Percentage (%)",
   "capSettingsRangeError": "Enter a percentage from 0 to 100 with up to 2 decimals.",
   "capSettingsApplyNote": "A new percentage applies to transactions completed after you save. Credits already made keep the percentage used at the time, so earlier Capital Share records never change.",
@@ -13324,7 +13328,14 @@
   "appAgreeOrientation": "I confirm that I have attended or will attend the required pre-membership orientation.",
   "appAgreementRequiredError": "Please check all three agreement items to continue.",
   "appCapitalFeeTitle": "Initial Capital Share & Membership Fee",
-  "appCapitalFeeBody": "I understand that the ₱100 monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.",
+  "appCapitalFeeBody": "I understand that the ₱{amount} monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.",
+  "@appCapitalFeeBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "appSummaryDocuments": "Uploaded Documents",
   "appSummaryAgreement": "Membership Agreement",
   "appSummaryAgreed": "Confirmed",
@@ -13412,5 +13423,137 @@
   "progDistEmptyUnavailable": "No distributed items have exceeded their shelf life.",
   "progDistEmptyRotten": "No distributed produce has been recorded as Rotten/Lost.",
   "progDistNoMatchingRecords": "No matching records found.",
-  "progDistNoShare": "No cooperative share (0%)"
+  "progDistNoShare": "No cooperative share (0%)",
+  "coopOfferOnHoldBannerFarmer": "This offer is on hold because the harvest batch is past its shelf life. Check the produce in Manage Inventory (Still Good or Rotten) to resume or close it.",
+  "coopOfferOnHoldBannerStaff": "On Hold: this harvest batch is past its shelf life and awaiting the farmer's inspection in Manage Inventory. It cannot proceed to fulfillment until confirmed Still Good.",
+  "coopOfferRequestCancel": "Request Cancellation",
+  "coopOfferRequestCancelTitle": "Request Cancellation",
+  "coopOfferRequestCancelBody": "This offer is on hold because the produce passed its shelf life. Submit a cancellation request for the cooperative to approve.",
+  "coopOfferCancelReasonLabel": "Reason (optional)",
+  "coopOfferCancelRequestedBanner": "Cancellation requested. Still on hold while waiting for cooperative approval.",
+  "coopOfferCancelRequestedStaffBanner": "The farmer requested to cancel this expired offer. Review and approve the cancellation.",
+  "coopOfferApproveCancel": "Approve Cancellation",
+  "coopOfferApproveCancelTitle": "Approve Cancellation?",
+  "coopOfferApproveCancelBody": "This will cancel the offer and return the reserved quantity to the farmer's held batch.",
+  "coopOfferCancelRequestedToast": "Cancellation request submitted.",
+  "coopOfferCancelApprovedToast": "Offer cancellation approved.",
+  "mlOnHoldBannerFarmer": "This request is on hold because the Ginger batch is past its shelf life. Check the produce in Manage Inventory to resume, or request cancellation.",
+  "mlOnHoldBannerStaff": "On Hold: this Ginger batch is past its shelf life and awaiting the farmer's inspection. Recording buyer details or sales is paused until confirmed Still Good.",
+  "addrLabelWork": "Work",
+  "addrLabelFarm": "Farm",
+  "progReturnPercentLabel": "Return Percentage",
+  "progReturnPercentWithValue": "Return Percentage ({percent}%)",
+  "@progReturnPercentWithValue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "progCoopShareTitle": "Cooperative Share",
+  "progCoopShareExplainer": "A {percent}% cooperative share applies to distributed Harvested Produce that you sell. Unsold or Rotten/Lost produce has no share owed.",
+  "@progCoopShareExplainer": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "progCoopShareLine": "Coop Share ({percent}% on {qty} {unit}): ₱{amount} · {status}",
+  "@progCoopShareLine": {
+    "placeholders": {
+      "percent": { "type": "String" },
+      "qty": { "type": "String" },
+      "unit": { "type": "String" },
+      "amount": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "lrOriginSectionTitle": "Crop, Harvest & Submission Details",
+  "lrCropRosterLabel": "Crop (Roster)",
+  "lrCategoryLabel": "Category",
+  "lrVarietyLabel": "Variety",
+  "lrMarketTypeLabel": "Market Type",
+  "lrHarvestBatchLabel": "Harvest Batch",
+  "lrHarvestDateLabel": "Harvest Date",
+  "lrOriginalHarvestedLabel": "Original Harvested",
+  "lrSubmittedOnLabel": "Submitted On",
+  "lrFarmerDescriptionLabel": "Farmer Description",
+  "cdConfirmContactTitle": "Confirm Contact Number",
+  "cdConfirmContactBody": "Please confirm that {contact} is correct and active. Farmers, buyers, and cooperative members may use this number to contact the cooperative through calls or text messages.",
+  "@cdConfirmContactBody": {
+    "placeholders": {
+      "contact": { "type": "String" }
+    }
+  },
+  "cdConfirmAndSave": "Confirm & Save",
+  "cdContactHelperNote": "This number may be used by farmers, buyers, and members to reach the cooperative by call or text.",
+  "prodPricingHeader": "PRICING",
+  "prodRegularPriceLabel": "Regular Price",
+  "prodMemberPriceOff": "Member Price ({percent}% off)",
+  "@prodMemberPriceOff": {
+    "placeholders": {
+      "percent": { "type": "String" }
+    }
+  },
+  "prodStatusLabel": "Status",
+  "prodProgramStockHeader": "PROGRAM STOCK",
+  "prodAllocatedToProgram": "Allocated to Program",
+  "prodForSale": "For Sale",
+  "prodReservedOpenOrders": "Reserved by Open Orders",
+  "reportHistoryTitle": "Report History",
+  "reportHistorySearchHint": "Search by report, period, or file name",
+  "reportHistoryNoMatch": "No matching reports found.",
+  "progDistQtySummary": "Dist: {dist} {unit} • Listed: {listed} {unit} • Sold: {sold} {unit} • Rem: {rem} {unit}",
+  "@progDistQtySummary": {
+    "placeholders": {
+      "dist": { "type": "String" },
+      "listed": { "type": "String" },
+      "sold": { "type": "String" },
+      "rem": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "progDistRottenSuffix": " • Rotten: {rotten} {unit}",
+  "@progDistRottenSuffix": {
+    "placeholders": {
+      "rotten": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "progDistShareSummary": "Gross ₱{gross} • Share ({percent}%): ₱{share}",
+  "@progDistShareSummary": {
+    "placeholders": {
+      "gross": { "type": "String" },
+      "percent": { "type": "String" },
+      "share": { "type": "String" }
+    }
+  },
+  "priceHistoryThisCrop": "This Crop",
+  "priceHistoryAllCrops": "All Crops",
+  "priceHistoryModeFixed": "Fixed",
+  "priceHistoryModeRange": "Range",
+  "priceHistoryInitialEntry": "Initial: {mode} {price}",
+  "@priceHistoryInitialEntry": {
+    "placeholders": {
+      "mode": { "type": "String" },
+      "price": { "type": "String" }
+    }
+  },
+  "priceHistoryUpdatedBy": "Updated by {name}",
+  "@priceHistoryUpdatedBy": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "priceHistoryStaffFallback": "Cooperative Staff",
+  "forecastBalanceOversupply": "Oversupply",
+  "forecastBalanceUndersupply": "Undersupply",
+  "forecastBalanceBalanced": "Balanced Supply",
+  "forecastBalanceOversupplyHint": "Supply exceeds buyer demand — consider delaying new planting or diversifying crops.",
+  "forecastBalanceUndersupplyHint": "Demand exceeds available supply — good opportunity to plant more.",
+  "forecastBalanceBalancedHint": "Supply and demand are well matched — maintain current planting pace.",
+  "buyerListingUnavailable": "Unavailable",
+  "buyerListingUnavailableNotice": "This listing is currently unavailable for purchase.",
+  "farmerListingConfirmationRequired": "Confirmation Required"
 }

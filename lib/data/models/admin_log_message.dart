@@ -167,6 +167,8 @@ String renderAdminLogMessage(AppLocalizations l, AdminLogMessage m) {
       return l.adminLogCoopOfferReceived(v('kg'), v('amount'));
     case 'adminLogCoopOfferDeclined':
       return l.adminLogCoopOfferDeclined;
+    case 'adminLogCoopOfferCancelled':
+      return l.adminLogCoopOfferCancelled;
     case 'adminLogCoopOfferCountered':
       return l.adminLogCoopOfferCountered(v('price'), v('unit'));
     case 'adminLogMemberSuspended':

@@ -144,6 +144,13 @@ class _FarmerProgramOrderDetailScreenState
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                       children: [
                         _statusCard(o, l10n, cs),
+                        if (!o.isCancelled) ...[
+                          const SizedBox(height: 12),
+                          OrderStatusTimeline(
+                            status: o.status,
+                            fulfillmentMethod: o.fulfillmentMethod,
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         FulfillmentInfoCard(
                           fulfillmentMethod: o.fulfillmentMethod,

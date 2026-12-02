@@ -53,6 +53,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
   List<CropPriceCard> _priceCards = [];
   MemberParticipationSummary _participation =
       MemberParticipationSummary.empty();
+  MemberParticipationSummary? _previousParticipation;
 
   // Scoped to Member Participation only — Top Harvested Crops and Planting
   // Forecast read from fixed-window SQL views (see
@@ -72,6 +73,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
 
   Future<void> _load() async {
     setState(() => _isLoading = true);
+    final prevWindow = _participationPeriod.previousRange();
     final results = await Future.wait([
       _analyticsRepo.fetchPlantingForecasts(),
       _analyticsRepo.fetchTopSellingCrops(),
@@ -79,6 +81,13 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
       _adminAnalyticsRepo.fetchMemberParticipation(
         since: _participationPeriod.range().startDate,
       ),
+      if (prevWindow != null)
+        _adminAnalyticsRepo.fetchMemberParticipation(
+          since: prevWindow.startDate,
+          until: prevWindow.endDate,
+        )
+      else
+        Future<MemberParticipationSummary?>.value(null),
     ]);
     if (!mounted) return;
     setState(() {
@@ -86,17 +95,31 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
       _topCrops = results[1] as List<TopSellingCrop>;
       _priceCards = results[2] as List<CropPriceCard>;
       _participation = results[3] as MemberParticipationSummary;
+      _previousParticipation = results[4] as MemberParticipationSummary?;
       _isLoading = false;
     });
   }
 
   Future<void> _setParticipationPeriod(ReportPeriod period) async {
     setState(() => _participationPeriod = period);
-    final participation = await _adminAnalyticsRepo.fetchMemberParticipation(
-      since: period.range().startDate,
-    );
+    final prevWindow = period.previousRange();
+    final results = await Future.wait([
+      _adminAnalyticsRepo.fetchMemberParticipation(
+        since: period.range().startDate,
+      ),
+      if (prevWindow != null)
+        _adminAnalyticsRepo.fetchMemberParticipation(
+          since: prevWindow.startDate,
+          until: prevWindow.endDate,
+        )
+      else
+        Future<MemberParticipationSummary?>.value(null),
+    ]);
     if (!mounted) return;
-    setState(() => _participation = participation);
+    setState(() {
+      _participation = results[0] as MemberParticipationSummary;
+      _previousParticipation = results[1];
+    });
   }
 
   /// Price Snapshot shows the current price for up to 4 crops, movers
@@ -229,13 +252,30 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             const SizedBox(height: AppConstants.spacingMd),
             _proportionBar(p),
             const SizedBox(height: 6),
-            Text(
-              '${l10n.rptActiveMembersCount(p.totalMembers)} · '
-              '${l10n.reportsParticipationRate}: ${rate.toStringAsFixed(0)}%',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                color: cs.onSurfaceVariant,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${l10n.rptActiveMembersCount(p.totalMembers)} · '
+                    '${l10n.reportsParticipationRate}: ${rate.toStringAsFixed(0)}%',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                if (_previousParticipation != null &&
+                    _previousParticipation!.totalMembers > 0)
+                  ReportDeltaBadge(
+                    current: rate,
+                    previous:
+                        ((_previousParticipation!.activeHarvestedCount +
+                                    _previousParticipation!.activeListedCount) /
+                                _previousParticipation!.totalMembers) *
+                            100,
+                    period: _participationPeriod,
+                  ),
+              ],
             ),
           ],
         ],

@@ -454,6 +454,7 @@ class _ListingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final soldOut = listing.isSoldOut;
+    final unavailable = listing.isUnavailable && !soldOut;
 
     return ProductCard(
       name: listing.displayName,
@@ -466,13 +467,17 @@ class _ListingCard extends StatelessWidget {
       soldText: l10n.buyerBrowseUnitsSold(
         formatQuantityUnit(listing.soldKg, listing.unit),
       ),
-      soldOut: soldOut,
+      soldOut: soldOut || unavailable,
       badgeLabel: soldOut
           ? l10n.buyerBrowseSoldOut
+          : unavailable
+          ? l10n.buyerListingUnavailable
           : listing.isLowStock
           ? l10n.buyerBrowseLowStock
           : null,
-      badgeColor: soldOut ? AppConstants.errorRed : AppConstants.warningAmber,
+      badgeColor: (soldOut || unavailable)
+          ? AppConstants.errorRed
+          : AppConstants.warningAmber,
       onTap: () => _open(context),
     );
   }
@@ -507,7 +512,10 @@ class _CartIconButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppConstants.errorRed,
                   borderRadius: BorderRadius.circular(AppConstants.radiusFull),
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    width: 1.5,
+                  ),
                 ),
                 alignment: Alignment.center,
                 child: Text(

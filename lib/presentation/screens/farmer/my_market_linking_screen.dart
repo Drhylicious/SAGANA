@@ -1317,6 +1317,16 @@ class _RequestCard extends StatelessWidget {
               MarketLinkingSalesList(entry: entry),
             ],
 
+            // On Hold notice when the Ginger batch is past its shelf life.
+            if (entry.isOnShelfHold) ...[
+              const SizedBox(height: 14),
+              _CancellationNote(
+                icon: Icons.pause_circle_outline_rounded,
+                color: AppConstants.errorRed,
+                text: l10n.mlOnHoldBannerFarmer,
+              ),
+            ],
+
             // Cancellation: only the Farmer starts it, and the cooperative reviews it.
             if (entry.isCancellationRequested) ...[
               const SizedBox(height: 14),

@@ -110,9 +110,7 @@ class _MyAddressesScreenState extends State<MyAddressesScreen> {
     try {
       await _repo.deleteAddress(address.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.buyerAddressDeleted)));
+      AppToast.show(context, l10n.buyerAddressDeleted);
       _load();
     } catch (e) {
       if (mounted) AppToast.show(context, friendlyError(l10n, e), isError: true);

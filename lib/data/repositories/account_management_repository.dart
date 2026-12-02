@@ -380,17 +380,6 @@ class AccountManagementRepository {
     final userIds = requests.map((r) => r['user_id'] as String).toList();
     final infoRows = await chunkedIn(userIds, (slice) => _client.from('user_information').select('user_id, full_name, profile_photo_url').inFilter('user_id', slice));
     final infoMap = {for (final r in infoRows) r['user_id'] as String: r};
-    final memberCodeRows = await chunkedIn(
-      userIds,
-      (slice) => _client
-          .from('member_identifiers')
-          .select('user_id, member_code')
-          .inFilter('user_id', slice),
-    );
-    final memberCodeMap = {
-      for (final r in memberCodeRows)
-        r['user_id'] as String: r['member_code'] as String?,
-    };
     // Farmers, Officers and Buyers can all ask for assistance, so the role is
     // looked up to tell the Manager who is asking.
     final roleRows = await chunkedIn(userIds, (slice) => _client.from('user_roles').select('user_id, role').inFilter('user_id', slice));

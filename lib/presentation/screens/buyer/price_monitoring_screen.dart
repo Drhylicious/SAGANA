@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/localized_labels.dart';
 import '../../../core/theme/sagana_colors.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../data/models/price_record_model.dart';
@@ -64,12 +65,14 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
     });
     _searchController.addListener(() => setState(() {}));
     _load();
-    _priceWatcher = TableChangeWatcher(
-      tables: const ['price_records'],
-      onChange: () {
-        if (mounted) _load();
-      },
-    )..start();
+    if (!GuestModeService.active) {
+      _priceWatcher = TableChangeWatcher(
+        tables: const ['price_records'],
+        onChange: () {
+          if (mounted) _load();
+        },
+      )..start();
+    }
   }
 
   @override
@@ -90,7 +93,10 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
     final results = await Future.wait([
       _priceRepo.fetchLatestPricePerCrop(),
       _marketRepo.fetchListedCropNames(),
-      _notificationRepo.fetchUnreadCount(),
+      if (!GuestModeService.active)
+        _notificationRepo.fetchUnreadCount()
+      else
+        Future.value(0),
     ]);
     if (!mounted) return;
     setState(() {
@@ -298,7 +304,7 @@ class _PriceMonitoringScreenState extends State<PriceMonitoringScreen> {
               for (final group in groups)
                 MarketplaceFilterOption<String?>(
                   value: group.key,
-                  label: group.key,
+                  label: localizeBuiltinLabel(l10n, group.key),
                   count: group.value.length,
                   color: AppConstants.primaryGreen,
                 ),

@@ -8,6 +8,7 @@ import '../models/admin_reports_model.dart';
 import '../models/export_model.dart';
 import '../repositories/admin_analytics_repository.dart';
 import '../repositories/admin_loan_repository.dart';
+import '../repositories/admin_profile_repository.dart';
 import '../repositories/analytics_repository.dart';
 import 'market_types_service.dart';
 import '../repositories/admin_reports_repository.dart';
@@ -59,9 +60,15 @@ class CsvExportService implements ReportExportService {
       await exportsDir.create(recursive: true);
     }
 
+    final preparedBy = await resolveReportPreparedBy();
     final paths = <String>[];
     for (final module in modules) {
-      final csv = await _serialize(module, period, contributionYear);
+      final csv = await _serialize(
+        module,
+        period,
+        contributionYear,
+        preparedBy: preparedBy,
+      );
       final periodLabel = module.usesYear
           ? '$contributionYear'
           : module.isSnapshot
@@ -93,8 +100,9 @@ class CsvExportService implements ReportExportService {
   Future<String> _serialize(
     ReportModuleType module,
     ReportPeriod period,
-    int contributionYear,
-  ) async {
+    int contributionYear, {
+    String? preparedBy,
+  }) async {
     // Every export starts with a short block saying what it covers and its
     // headline totals.
     String withHeader(String body, List<(String, String)> summary) =>
@@ -102,6 +110,7 @@ class CsvExportService implements ReportExportService {
           reportName: module.label,
           scopeText: exportScopeText(module, period, contributionYear),
           generatedAt: DateTime.now(),
+          preparedBy: preparedBy,
           summary: summary,
         ) +
         body;
@@ -225,6 +234,19 @@ class CsvExportService implements ReportExportService {
     final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
     return 'SAGANA_${safeModule}_${safePeriod}_$timestamp.csv';
   }
+}
+
+/// Resolves the full name of the signed-in Manager or Officer for the
+/// "Prepared by" field on generated reports.
+Future<String> resolveReportPreparedBy() async {
+  try {
+    final profile = await AdminProfileRepository().fetchProfile();
+    final name = profile?.fullName.trim();
+    if (name != null && name.isNotEmpty) return name;
+  } catch (_) {}
+  final cached = HiveService.getUserName()?.trim();
+  if (cached != null && cached.isNotEmpty) return cached;
+  return HiveService.isOfficer ? 'Officer' : 'Manager';
 }
 
 /// Gathers what the Analytics Dashboard shows, for either export format.

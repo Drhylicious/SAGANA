@@ -1,6 +1,9 @@
 import '../../core/constants/app_constants.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/utils/order_status.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'management_modal.dart' show adminOrderStatusLabel;
 
 /// Accent colour for a stored order status (see kOrderStatuses). Shared by Buyer,
 /// Farmer and Admin order screens
@@ -50,5 +53,102 @@ String buyerOrderStatusLabel(String status, AppLocalizations l10n) {
       return l10n.buyerOrdersStatusCancelled;
     default:
       return status.toUpperCase();
+  }
+}
+
+/// Step-by-step order progress bar shared by Marketplace and Cooperative
+/// Product order detail screens.
+class OrderStatusTimeline extends StatelessWidget {
+  final String status;
+  final String fulfillmentMethod;
+  final bool staffView;
+
+  const OrderStatusTimeline({
+    super.key,
+    required this.status,
+    required this.fulfillmentMethod,
+    this.staffView = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final journey = orderJourney(fulfillmentMethod);
+    final steps = [
+      for (final s in journey)
+        staffView
+            ? adminOrderStatusLabel(l10n, s)
+            : buyerOrderStatusLabel(s, l10n),
+    ];
+    final currentIndex = journey
+        .indexOf(canonicalOrderStatus(status))
+        .clamp(0, journey.length - 1);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+        border: Border.all(color: cs.outline.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: List.generate(steps.length * 2 - 1, (i) {
+                if (i.isOdd) {
+                  final lineIndex = i ~/ 2;
+                  final isDone = lineIndex < currentIndex;
+                  return Expanded(
+                    child: Container(
+                      height: 2,
+                      color: isDone
+                          ? AppConstants.primaryGreen
+                          : cs.outline.withValues(alpha: 0.20),
+                    ),
+                  );
+                }
+                final stepIndex = i ~/ 2;
+                final isDone = stepIndex <= currentIndex;
+                return Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDone
+                        ? AppConstants.primaryGreen
+                        : cs.outline.withValues(alpha: 0.25),
+                  ),
+                );
+              }),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: List.generate(steps.length, (stepIndex) {
+              final isDone = stepIndex <= currentIndex;
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    steps[stepIndex],
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: isDone ? cs.primary : cs.outline,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
   }
 }

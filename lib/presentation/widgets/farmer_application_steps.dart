@@ -7,6 +7,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/farmer_registration_address.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/sagana_colors.dart';
+import '../../data/repositories/capital_share_rates_repository.dart';
 import '../../data/services/membership_document_service.dart';
 import '../../data/services/offline_cache.dart';
 import 'app_dropdown_field.dart';
@@ -23,6 +24,16 @@ class FarmerApplicationLookups {
 
   @visibleForTesting
   static List<String>? debugCropsOverride;
+
+  @visibleForTesting
+  static double? debugMonthlyContributionOverride;
+
+  static Future<double> fetchMonthlyContributionAmount() async {
+    if (debugMonthlyContributionOverride != null) {
+      return debugMonthlyContributionOverride!;
+    }
+    return CapitalShareRatesRepository().fetchMembershipContributionAmount();
+  }
 
   static Future<List<String>> fetchOwnershipTypes() async {
     if (debugOwnershipOverride != null) return debugOwnershipOverride!;
@@ -546,6 +557,7 @@ class MembershipAgreementStepSection extends StatelessWidget {
   final bool agreedBylaws;
   final bool agreedOrientation;
   final bool agreedCapitalFee;
+  final double monthlyContributionAmount;
   final ValueChanged<bool> onBylawsChanged;
   final ValueChanged<bool> onOrientationChanged;
   final ValueChanged<bool> onCapitalFeeChanged;
@@ -555,6 +567,8 @@ class MembershipAgreementStepSection extends StatelessWidget {
     required this.agreedBylaws,
     required this.agreedOrientation,
     required this.agreedCapitalFee,
+    this.monthlyContributionAmount =
+        CapitalShareRates.defaultMonthlyContribution,
     required this.onBylawsChanged,
     required this.onOrientationChanged,
     required this.onCapitalFeeChanged,
@@ -581,7 +595,11 @@ class MembershipAgreementStepSection extends StatelessWidget {
         const SizedBox(height: 10),
         _AgreementCheckboxCard(
           value: agreedCapitalFee,
-          label: l10n.appCapitalFeeBody,
+          label: l10n.appCapitalFeeBody(
+            CapitalShareRatesRepository.formatPesoAmount(
+              monthlyContributionAmount,
+            ),
+          ),
           onChanged: onCapitalFeeChanged,
         ),
       ],

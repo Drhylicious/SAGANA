@@ -885,11 +885,21 @@ class _MarkAsPaidDialog extends StatefulWidget {
 
 class _MarkAsPaidDialogState extends State<_MarkAsPaidDialog> {
   final _reasonController = TextEditingController();
+  String? _error;
 
   @override
   void dispose() {
     _reasonController.dispose();
     super.dispose();
+  }
+
+  void _submit() {
+    final trimmed = _reasonController.text.trim();
+    if (trimmed.isEmpty) {
+      setState(() => _error = widget.l10n.registerFieldRequired);
+      return;
+    }
+    Navigator.of(context).pop(trimmed);
   }
 
   @override
@@ -911,8 +921,12 @@ class _MarkAsPaidDialogState extends State<_MarkAsPaidDialog> {
           TextField(
             controller: _reasonController,
             maxLines: 2,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
             decoration: InputDecoration(
               hintText: widget.l10n.loanDetailsMarkPaidReasonHint,
+              errorText: _error,
             ),
           ),
         ],
@@ -923,8 +937,7 @@ class _MarkAsPaidDialogState extends State<_MarkAsPaidDialog> {
           child: Text(widget.l10n.issueLoanCancel),
         ),
         TextButton(
-          onPressed: () =>
-              Navigator.of(context).pop(_reasonController.text.trim()),
+          onPressed: _submit,
           child: Text(
             widget.l10n.loanDetailsMarkPaidConfirm,
             style: TextStyle(color: Theme.of(context).colorScheme.primary),

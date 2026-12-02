@@ -195,6 +195,14 @@ class PlantingForecastCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
+              if (forecast.balanceStatus != null &&
+                  forecast.balanceStatus != 'insufficient_data') ...[
+                _SupplyBalanceChip(
+                  status: forecast.balanceStatus!,
+                  l10n: l10n,
+                ),
+                const SizedBox(height: 6),
+              ],
               Text(
                 forecastExplanation(l10n, forecast),
                 style: GoogleFonts.inter(
@@ -247,6 +255,77 @@ class PlantingForecastCard extends StatelessWidget {
       default:
         return Theme.of(context).colorScheme.outline;
     }
+  }
+}
+
+class _SupplyBalanceChip extends StatelessWidget {
+  final String status;
+  final AppLocalizations l10n;
+
+  const _SupplyBalanceChip({required this.status, required this.l10n});
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, hint, color, icon) = switch (status) {
+      'oversupply' => (
+        l10n.forecastBalanceOversupply,
+        l10n.forecastBalanceOversupplyHint,
+        AppConstants.errorRed,
+        Icons.warning_amber_rounded,
+      ),
+      'undersupply' => (
+        l10n.forecastBalanceUndersupply,
+        l10n.forecastBalanceUndersupplyHint,
+        AppConstants.buyerBlue,
+        Icons.trending_up_rounded,
+      ),
+      _ => (
+        l10n.forecastBalanceBalanced,
+        l10n.forecastBalanceBalancedHint,
+        AppConstants.successGreen,
+        Icons.balance_rounded,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  hint,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

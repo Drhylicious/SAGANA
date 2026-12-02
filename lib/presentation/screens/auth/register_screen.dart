@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../widgets/shared_widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _agreedBylaws = false;
   bool _agreedOrientation = false;
   bool _agreedCapitalFee = false;
+  double _monthlyContributionAmount = 100.0;
 
   Map<String, String> _genderOptions(AppLocalizations l10n) => {
     'male': l10n.registerGenderMale,
@@ -113,11 +113,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final results = await Future.wait([
       FarmerApplicationLookups.fetchOwnershipTypes(),
       FarmerApplicationLookups.fetchAvailableCrops(),
+      FarmerApplicationLookups.fetchMonthlyContributionAmount(),
     ]);
     if (!mounted) return;
     setState(() {
-      _ownershipOptions = results[0];
-      _availableCrops = results[1];
+      _ownershipOptions = results[0] as List<String>;
+      _availableCrops = results[1] as List<String>;
+      _monthlyContributionAmount = results[2] as double;
     });
   }
 
@@ -185,7 +187,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (trimmed.isEmpty || !isValidEmailFormat(trimmed)) return;
 
     _emailDebounce?.cancel();
-    _phoneDebounce?.cancel();
     _emailDebounce = Timer(const Duration(milliseconds: 700), () {
       _checkEmail(trimmed);
     });
@@ -194,17 +195,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _checkEmail(String email) async {
     if (!mounted) return;
     setState(() => _isCheckingEmail = true);
-    final results = await Future.wait<Object>([
-      AuthService.isEmailAvailable(email),
-      AuthService.checkEmailDomain(email),
-    ]);
-    // Ignore the answer if the field changed while the checks ran.
-    if (!mounted || _emailCtrl.text.trim() != email) return;
-    setState(() {
-      _emailAvailable = results[0] as bool;
-      _emailDomain = results[1] as EmailDomainStatus;
-      _isCheckingEmail = false;
-    });
+    try {
+      final results = await Future.wait<Object>([
+        AuthService.isEmailAvailable(email),
+        AuthService.checkEmailDomain(email),
+      ]);
+      // Ignore the answer if the field changed while the checks ran.
+      if (!mounted || _emailCtrl.text.trim() != email) return;
+      setState(() {
+        _emailAvailable = results[0] as bool;
+        _emailDomain = results[1] as EmailDomainStatus;
+        _isCheckingEmail = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isCheckingEmail = false);
+    }
   }
 
   /// Email and Phone fields, both optional, Email first.
@@ -325,6 +331,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // ── Submit ────────────────────────────────────────────────────────────────────
 
   Future<void> _submit() async {
+    if (_isLoading) return;
     final l10n = AppLocalizations.of(context);
     if (!(_formKey.currentState?.validate() ?? false)) {
       setState(() => _error = l10n.registerFixHighlightedFields);
@@ -422,6 +429,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         onConfirmed: () => context.go(AppRoutes.login),
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e is RegistrationNotCancelledException
             ? l10n.registerRollbackFailed
@@ -1217,6 +1225,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               agreedBylaws: _agreedBylaws,
                               agreedOrientation: _agreedOrientation,
                               agreedCapitalFee: _agreedCapitalFee,
+                              monthlyContributionAmount:
+                                  _monthlyContributionAmount,
                               onBylawsChanged: (v) =>
                                   setState(() => _agreedBylaws = v),
                               onOrientationChanged: (v) =>

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
@@ -36,6 +37,7 @@ class _ViewMarketScreenState extends State<ViewMarketScreen> {
   List<FarmerMarketRateModel> _rates = [];
   bool _isLoading = true;
   bool _isOnline = true;
+  StreamSubscription<bool>? _connectivitySub;
 
   // ─── Active filters ─────────────────────────────────────────────────────
   // Both are applied to the list already loaded, so changing a chip or typing
@@ -46,7 +48,7 @@ class _ViewMarketScreenState extends State<ViewMarketScreen> {
   void initState() {
     super.initState();
     _isOnline = ConnectivityService.instance.isOnline;
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((online) {
       if (mounted) setState(() => _isOnline = online);
     });
     _searchController.addListener(() => setState(() {}));
@@ -55,6 +57,7 @@ class _ViewMarketScreenState extends State<ViewMarketScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchController.dispose();
     super.dispose();
   }

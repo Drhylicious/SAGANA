@@ -36,6 +36,7 @@ class CapitalShareSettingsScreen extends StatefulWidget {
 class _CapitalShareSettingsScreenState
     extends State<CapitalShareSettingsScreen> {
   final _repo = CapitalShareRatesRepository();
+  final _monthlyCtrl = TextEditingController();
   final _purchaseCtrl = TextEditingController();
   final _offerCtrl = TextEditingController();
 
@@ -52,6 +53,7 @@ class _CapitalShareSettingsScreenState
 
   @override
   void dispose() {
+    _monthlyCtrl.dispose();
     _purchaseCtrl.dispose();
     _offerCtrl.dispose();
     super.dispose();
@@ -70,6 +72,7 @@ class _CapitalShareSettingsScreenState
       if (!mounted) return;
       setState(() {
         _saved = rates;
+        _monthlyCtrl.text = _text(rates.monthlyContributionAmount);
         _purchaseCtrl.text = _text(rates.purchasePercent);
         _offerCtrl.text = _text(rates.offerPercent);
         _loading = false;
@@ -83,17 +86,22 @@ class _CapitalShareSettingsScreenState
     }
   }
 
+  double? get _monthlyAmount =>
+      CapitalShareRatesRepository.parseContributionAmount(_monthlyCtrl.text);
   double? get _purchase =>
       CapitalShareRatesRepository.parsePercent(_purchaseCtrl.text);
   double? get _offer =>
       CapitalShareRatesRepository.parsePercent(_offerCtrl.text);
 
-  bool get _valid => _purchase != null && _offer != null;
+  bool get _valid =>
+      _monthlyAmount != null && _purchase != null && _offer != null;
 
   bool get _changed {
     final s = _saved;
     if (s == null || !_valid) return false;
-    return _purchase != s.purchasePercent || _offer != s.offerPercent;
+    return _monthlyAmount != s.monthlyContributionAmount ||
+        _purchase != s.purchasePercent ||
+        _offer != s.offerPercent;
   }
 
   Future<void> _save() async {
@@ -102,12 +110,17 @@ class _CapitalShareSettingsScreenState
     if (!_valid || _saving) return;
     setState(() => _saving = true);
     try {
-      await _repo.save(purchasePercent: _purchase!, offerPercent: _offer!);
+      await _repo.save(
+        purchasePercent: _purchase!,
+        offerPercent: _offer!,
+        monthlyContributionAmount: _monthlyAmount!,
+      );
       if (!mounted) return;
       setState(() {
         _saved = CapitalShareRates(
           purchasePercent: _purchase!,
           offerPercent: _offer!,
+          monthlyContributionAmount: _monthlyAmount!,
         );
         _saving = false;
       });
@@ -291,35 +304,71 @@ class _CapitalShareSettingsScreenState
                           // Monthly Contribution: no percentage, shown so the three are together.
                           AddressSectionCard(
                             title: l10n.capSettingsMonthlyLabel,
-                            child: Row(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppConstants.amber.withValues(
-                                      alpha: 0.13,
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: AppConstants.amber.withValues(
+                                          alpha: 0.13,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          AppConstants.radiusMd,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.calendar_month_rounded,
+                                        size: 18,
+                                        color: AppConstants.amber,
+                                      ),
                                     ),
-                                    borderRadius: BorderRadius.circular(
-                                      AppConstants.radiusMd,
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: TextField(
+                                        key: const Key('monthlyContributionAmount'),
+                                        controller: _monthlyCtrl,
+                                        enabled: canEdit && !_saving,
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.allow(
+                                            RegExp(r'^\d{0,6}\.?\d{0,2}'),
+                                          ),
+                                        ],
+                                        onChanged: (_) => setState(() {}),
+                                        decoration: InputDecoration(
+                                          labelText: l10n.capSettingsMonthlyField,
+                                          prefixText: '₱ ',
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.calendar_month_rounded,
-                                    size: 18,
-                                    color: AppConstants.amber,
-                                  ),
+                                  ],
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    l10n.capSettingsMonthlyHint,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11.5,
-                                      height: 1.4,
-                                      color: cs.onSurfaceVariant,
-                                    ),
-                                  ),
+                                const SizedBox(height: 6),
+                                Builder(
+                                  builder: (_) {
+                                    final invalid =
+                                        _monthlyCtrl.text.trim().isNotEmpty &&
+                                        _monthlyAmount == null;
+                                    return Text(
+                                      invalid
+                                          ? l10n.capSettingsMonthlyAmountError
+                                          : l10n.capSettingsMonthlyAmountHint,
+                                      textAlign: TextAlign.start,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11.5,
+                                        height: 1.4,
+                                        color: invalid
+                                            ? cs.error
+                                            : cs.onSurfaceVariant,
+                                      ),
+                                    );
+                                  },
                                 ),
                               ],
                             ),

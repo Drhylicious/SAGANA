@@ -137,7 +137,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         // The request was made (the server is unreachable here; the screen still
         // confirms, as it always has, so a username cannot be probed).
-        expect(find.text('Request sent. An SP3 Manager will assist you.'), findsOneWidget);
+        expect(
+          find.text(
+            'Request sent. An SP3 staff member will review your request and assist you.',
+          ),
+          findsOneWidget,
+        );
       });
     });
 

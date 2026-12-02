@@ -196,8 +196,8 @@ class BuyerOrderModel {
       totalPrice: (map['total_price'] as num).toDouble(),
       status: canonicalOrderStatus(map['status'] as String?),
       notes: map['notes'] as String?,
-      createdAt: DateTime.parse(map['created_at'] as String),
-      updatedAt: DateTime.parse(map['updated_at'] as String),
+      createdAt: DateTime.parse(map['created_at'] as String).toLocal(),
+      updatedAt: DateTime.parse(map['updated_at'] as String).toLocal(),
       batchNumber: map['batch_number'] as String?,
       harvestDate: map['harvest_date'] != null
           ? DateTime.parse(map['harvest_date'] as String)

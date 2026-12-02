@@ -343,7 +343,7 @@ class _ListingReviewScreenState extends State<ListingReviewScreen>
                       // ── Crop Roster, Harvest & Submission Details ─────
                       _SectionCard(
                         icon: Icons.eco_outlined,
-                        title: 'Crop, Harvest & Submission Details',
+                        title: AppLocalizations.of(context).lrOriginSectionTitle,
                         cs: cs,
                         sagana: sagana,
                         child: _OriginAndSubmissionDetails(
@@ -1097,7 +1097,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _ValidationRow(
-          label: 'Crop (Roster)',
+          label: l10n.lrCropRosterLabel,
           value: listing.canonicalCropName ?? listing.cropName,
           cs: cs,
           valueColor: cs.onSurface,
@@ -1105,7 +1105,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         if (listing.cropCategory != null && listing.cropCategory!.isNotEmpty) ...[
           const SizedBox(height: 8),
           _ValidationRow(
-            label: 'Category',
+            label: l10n.lrCategoryLabel,
             value: listing.cropCategory!,
             cs: cs,
             valueColor: cs.onSurface,
@@ -1114,7 +1114,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         if (variety.isNotEmpty) ...[
           const SizedBox(height: 8),
           _ValidationRow(
-            label: 'Variety',
+            label: l10n.lrVarietyLabel,
             value: variety,
             cs: cs,
             valueColor: cs.onSurface,
@@ -1123,7 +1123,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         if (marketLabel != null && marketLabel.isNotEmpty) ...[
           const SizedBox(height: 8),
           _ValidationRow(
-            label: 'Market Type',
+            label: l10n.lrMarketTypeLabel,
             value: marketLabel,
             cs: cs,
             valueColor: cs.onSurface,
@@ -1132,7 +1132,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         if (listing.batchNumber != null && listing.batchNumber!.isNotEmpty) ...[
           const SizedBox(height: 8),
           _ValidationRow(
-            label: 'Harvest Batch',
+            label: l10n.lrHarvestBatchLabel,
             value: formatBatchNumber(listing.batchNumber),
             cs: cs,
             valueColor: cs.onSurface,
@@ -1141,7 +1141,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         if (listing.harvestDate != null) ...[
           const SizedBox(height: 8),
           _ValidationRow(
-            label: 'Harvest Date',
+            label: l10n.lrHarvestDateLabel,
             value: dateFmt.format(listing.harvestDate!.toLocal()),
             cs: cs,
             valueColor: cs.onSurface,
@@ -1150,7 +1150,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         if (listing.harvestedQty != null) ...[
           const SizedBox(height: 8),
           _ValidationRow(
-            label: 'Original Harvested',
+            label: l10n.lrOriginalHarvestedLabel,
             value: formatQuantityUnit(listing.harvestedQty!, listing.unit),
             cs: cs,
             valueColor: cs.onSurface,
@@ -1158,7 +1158,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         ],
         const SizedBox(height: 8),
         _ValidationRow(
-          label: 'Submitted On',
+          label: l10n.lrSubmittedOnLabel,
           value: dateFmt.format(listing.createdAt.toLocal()),
           cs: cs,
           valueColor: cs.onSurface,
@@ -1175,7 +1175,7 @@ class _OriginAndSubmissionDetails extends StatelessWidget {
         if (desc.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
-            'Farmer Description',
+            l10n.lrFarmerDescriptionLabel,
             style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,

@@ -480,8 +480,9 @@ class _AvailableProgramCard extends StatelessWidget {
                       ),
                       if (program.hasCooperativeShare)
                         _PurposePill(
-                          label:
-                              'Return Percentage (${formatQuantity(program.cooperativeSharePercent)}%)',
+                          label: l10n.progReturnPercentWithValue(
+                            formatQuantity(program.cooperativeSharePercent),
+                          ),
                           color: AppConstants.buyerBlue,
                         ),
                       if (program.hasMemberDiscount)

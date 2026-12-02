@@ -61,17 +61,17 @@ extension ReportPeriodExt on ReportPeriod {
       case ReportPeriod.thisMonth:
         return (
           startDate: DateTime(now.year, now.month - 1, 1),
-          endDate: DateTime(now.year, now.month, 0),
+          endDate: DateTime(now.year, now.month, 0, 23, 59, 59, 999),
         );
       case ReportPeriod.thisQuarter:
         final quarterStartMonth = ((now.month - 1) ~/ 3) * 3 + 1;
         final start = DateTime(now.year, quarterStartMonth - 3, 1);
-        final end = DateTime(now.year, quarterStartMonth, 0);
+        final end = DateTime(now.year, quarterStartMonth, 0, 23, 59, 59, 999);
         return (startDate: start, endDate: end);
       case ReportPeriod.thisYear:
         return (
           startDate: DateTime(now.year - 1, 1, 1),
-          endDate: DateTime(now.year, 1, 0),
+          endDate: DateTime(now.year, 1, 0, 23, 59, 59, 999),
         );
       case ReportPeriod.allTime:
         return null;

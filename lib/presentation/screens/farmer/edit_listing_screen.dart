@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -63,6 +64,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
   bool _loading = true;
   bool _saving = false;
   bool _isOnline = ConnectivityService.instance.isOnline;
+  StreamSubscription<bool>? _connectivitySub;
 
   String get _unit => unitOrDefault(_listing.unit);
 
@@ -89,7 +91,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
     super.initState();
     _listing = widget.listing;
     _fillFrom(_listing);
-    ConnectivityService.instance.onConnectivityChanged.listen((online) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((online) {
       if (mounted) setState(() => _isOnline = online);
     });
     for (final pair in [
@@ -116,6 +118,7 @@ class _EditListingScreenState extends State<EditListingScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _quantityController.dispose();
     _priceController.dispose();
     _descriptionController.dispose();

@@ -1022,7 +1022,7 @@ class _SupplyCard extends StatelessWidget {
           const SizedBox(height: 10),
           _RouteRow(record: r),
           const SizedBox(height: 10),
-          _StageStepper(stage: r.stage),
+          _StageStepper(stage: r.stage, isCompleted: r.isConfirmed),
           const SizedBox(height: 8),
           Text(
             meta.join('  ·  '),
@@ -1100,9 +1100,10 @@ class _Party extends StatelessWidget {
 /// Where a record sits on the journey: Source → Program → Purchase → Consumer.
 /// A loan is another transaction type, outside that sequence, so it shows none.
 class _StageStepper extends StatelessWidget {
-  const _StageStepper({required this.stage});
+  const _StageStepper({required this.stage, this.isCompleted = false});
 
   final SupplyStage stage;
+  final bool isCompleted;
 
   @override
   Widget build(BuildContext context) {
@@ -1114,64 +1115,89 @@ class _StageStepper extends StatelessWidget {
       (SupplyStage.program, l10n.scmStepProgram),
       (SupplyStage.offer, l10n.scmStepPurchase),
       (SupplyStage.consumer, l10n.scmStepConsumer),
+      (SupplyStage.consumer, l10n.buyerOrdersStatusCompleted),
     ];
-    return Row(
-      children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          if (i > 0)
-            Expanded(
-              child: Container(
-                height: 2,
-                color: cs.outline.withValues(alpha: 0.20),
-              ),
-            ),
-          _StepDot(
-            label: steps[i].$2,
-            color: supplyStageColor(steps[i].$1),
-            active: steps[i].$1 == stage,
-          ),
-        ],
-      ],
-    );
-  }
-}
+    final currentIndex = (stage == SupplyStage.consumer && isCompleted)
+        ? steps.length - 1
+        : steps.indexWhere((s) => s.$1 == stage).clamp(0, steps.length - 2);
+    final activeColor = supplyStageColor(stage);
 
-class _StepDot extends StatelessWidget {
-  const _StepDot({
-    required this.label,
-    required this.color,
-    required this.active,
-  });
-
-  final String label;
-  final Color color;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Container(
-          width: active ? 14 : 10,
-          height: active ? 14 : 10,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: active ? color : Colors.transparent,
-            border: Border.all(
-              color: active ? color : cs.outline.withValues(alpha: 0.40),
-              width: 2,
-            ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: List.generate(steps.length * 2 - 1, (i) {
+              if (i.isOdd) {
+                final lineIndex = i ~/ 2;
+                final isDone = lineIndex < currentIndex;
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: LayoutBuilder(
+                      builder: (_, constraints) {
+                        const dashWidth = 3.0;
+                        const dashGap = 3.0;
+                        final count = (constraints.maxWidth / (dashWidth + dashGap))
+                            .floor()
+                            .clamp(1, 30);
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: List.generate(
+                            count,
+                            (_) => Container(
+                              width: dashWidth,
+                              height: 2,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(1),
+                                color: isDone
+                                    ? activeColor
+                                    : cs.outline.withValues(alpha: 0.25),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              }
+              final stepIndex = i ~/ 2;
+              final isDone = stepIndex <= currentIndex;
+              return Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isDone
+                      ? activeColor
+                      : cs.outline.withValues(alpha: 0.25),
+                ),
+              );
+            }),
           ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 9,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? color : cs.outline,
-          ),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(steps.length, (stepIndex) {
+            final isDone = stepIndex <= currentIndex;
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Text(
+                  steps[stepIndex].$2,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: GoogleFonts.inter(
+                    fontSize: 10,
+                    fontWeight: isDone ? FontWeight.w700 : FontWeight.w500,
+                    color: isDone ? activeColor : cs.outline,
+                  ),
+                ),
+              ),
+            );
+          }),
         ),
       ],
     );
@@ -1309,10 +1335,12 @@ class _SupplyDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             _SectionTitle(l10n.scmJourneyTitle),
-            _StageStepper(stage: r.stage),
+            _StageStepper(stage: r.stage, isCompleted: r.isConfirmed),
             if (r.stage == SupplyStage.other)
               Text(
-                l10n.scmStageFilterLoans,
+                r.type == SupplyRecordType.rottenLost
+                    ? 'Rotten/Lost'
+                    : l10n.scmStageFilterLoans,
                 style: GoogleFonts.inter(fontSize: 12, color: cs.outline),
               ),
             const SizedBox(height: 16),

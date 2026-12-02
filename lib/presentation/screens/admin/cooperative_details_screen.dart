@@ -142,13 +142,11 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
         context: context,
         builder: (dialogCtx) => AlertDialog(
           title: Text(
-            'Confirm Contact Number',
+            l10n.cdConfirmContactTitle,
             style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
           ),
           content: Text(
-            'Please confirm that $contactTrimmed is correct and active. '
-            'Farmers, buyers, and cooperative members may use this number to '
-            'contact the cooperative through calls or text messages.',
+            l10n.cdConfirmContactBody(contactTrimmed),
             style: GoogleFonts.inter(fontSize: 13, height: 1.45),
           ),
           actions: [
@@ -158,7 +156,7 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogCtx, true),
-              child: const Text('Confirm & Save'),
+              child: Text(l10n.cdConfirmAndSave),
             ),
           ],
         ),
@@ -379,7 +377,7 @@ class _CooperativeDetailsScreenState extends State<CooperativeDetailsScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'This number may be used by farmers, buyers, and members to reach the cooperative by call or text.',
+                              l10n.cdContactHelperNote,
                               style: GoogleFonts.inter(
                                 fontSize: 11.5,
                                 height: 1.4,

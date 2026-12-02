@@ -325,6 +325,11 @@ class MarketLinkingModel {
   // improvement, not a new feature.
   final String? enrollmentId;
 
+  /// True when the linked Ginger batch is on shelf-life hold (past expiry and
+  /// awaiting Farmer inspection in Manage Inventory). Only applies to active
+  /// requests (submitted / buyer_found).
+  final bool isOnShelfHold;
+
   const MarketLinkingModel({
     required this.id,
     required this.farmerId,
@@ -356,6 +361,7 @@ class MarketLinkingModel {
     this.soldKg = 0,
     this.sales = const [],
     this.enrollmentId,
+    this.isOnShelfHold = false,
   });
 
   /// What is left of the submitted quantity (80 submitted, 50 sold -> 30).
@@ -470,6 +476,7 @@ class MarketLinkingModel {
           MarketLinkingSale.fromMap(Map<String, dynamic>.from(s as Map)),
       ],
       enrollmentId: map['enrollment_id'] as String?,
+      isOnShelfHold: map['is_on_shelf_hold'] as bool? ?? false,
     );
   }
 }
@@ -575,6 +582,7 @@ class MarketLinkingRepository {
           final batchMap = <String, String>{};
           final batchUnitMap = <String, String>{};
           final batchCropMap = <String, String>{};
+          final holdBatchIds = <String>{};
           if (batchIds.isNotEmpty) {
             try {
               final batchRows = await chunkedIn(batchIds, (slice) => _client.from('inventory_batches').select('id, batch_number, crop_id, unit').inFilter('id', slice));
@@ -583,6 +591,27 @@ class MarketLinkingRepository {
                 batchUnitMap[b['id'] as String] = unitOrDefault(b['unit'] as String?);
                 final cropId = b['crop_id'] as String?;
                 if (cropId != null) batchCropMap[b['id'] as String] = cropId;
+              }
+            } catch (_) {}
+            try {
+              final shelfRows = await chunkedIn(
+                batchIds,
+                (slice) => _client
+                    .from('batch_shelf_life')
+                    .select('batch_id, hold, expires_on')
+                    .inFilter('batch_id', slice),
+              );
+              final now = DateTime.now();
+              final today = DateTime(now.year, now.month, now.day);
+              for (final s in shelfRows) {
+                final bid = s['batch_id'] as String?;
+                if (bid == null) continue;
+                final hold = s['hold'] as bool? ?? false;
+                final expRaw = s['expires_on'] as String?;
+                final exp = expRaw != null ? DateTime.tryParse(expRaw) : null;
+                final expired = exp != null &&
+                    DateTime(exp.year, exp.month, exp.day).isBefore(today);
+                if (hold || expired) holdBatchIds.add(bid);
               }
             } catch (_) {}
           }
@@ -634,6 +663,10 @@ class MarketLinkingRepository {
                 for (final s in salesByProgram[r['id'] as String] ?? const [])
                   {...s, 'unit': unit},
               ],
+              'is_on_shelf_hold': (r['status'] == 'submitted' ||
+                      r['status'] == 'buyer_found') &&
+                  batchId != null &&
+                  holdBatchIds.contains(batchId),
             };
           }).toList();
         },

@@ -54,7 +54,9 @@ class AdminProfileRepository {
       return AdminProfileModel(
         userId: _userId,
         email: _client.auth.currentUser?.email ?? '',
-        fullName: infoRow['full_name'] as String? ?? 'Manager',
+        fullName:
+            infoRow['full_name'] as String? ??
+            (HiveService.isOfficer ? 'Officer' : 'Manager'),
         surname: infoRow['surname'] as String?,
         firstName: infoRow['first_name'] as String?,
         middleInitial: infoRow['middle_initial'] as String?,

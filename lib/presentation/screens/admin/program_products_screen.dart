@@ -215,47 +215,49 @@ class _ProgramProductsScreenState extends State<ProgramProductsScreen> {
                       ),
                       const SizedBox(height: 18),
                     ],
-                    _sectionHeader('PRICING', cs),
+                    _sectionHeader(l10n.prodPricingHeader, cs),
                     const SizedBox(height: 8),
                     _groupedCard(
                       cs,
                       [
                         _detailRow(
-                          'Regular Price',
+                          l10n.prodRegularPriceLabel,
                           '₱${p.unitPrice.toStringAsFixed(2)} / ${p.unit}',
                           cs,
                         ),
                         if (hasDiscount)
                           _detailRow(
-                            'Member Price (${_percentText(widget.memberDiscountPercent)}% off)',
+                            l10n.prodMemberPriceOff(
+                              _percentText(widget.memberDiscountPercent),
+                            ),
                             '₱${memberPrice.toStringAsFixed(2)} / ${p.unit}',
                             cs,
                           ),
                         _detailRow(
-                          'Status',
+                          l10n.prodStatusLabel,
                           p.isAvailable ? l10n.prodOnSale : l10n.prodOffHidden,
                           cs,
                         ),
                       ],
                     ),
                     const SizedBox(height: 18),
-                    _sectionHeader('PROGRAM STOCK', cs),
+                    _sectionHeader(l10n.prodProgramStockHeader, cs),
                     const SizedBox(height: 8),
                     _groupedCard(
                       cs,
                       [
                         _detailRow(
-                          'Allocated to Program',
+                          l10n.prodAllocatedToProgram,
                           '${formatQuantityGrouped(p.stockAllocated)} ${p.unit}',
                           cs,
                         ),
                         _detailRow(
-                          'For Sale',
+                          l10n.prodForSale,
                           '${formatQuantityGrouped(p.availableToSell)} ${p.unit}',
                           cs,
                         ),
                         _detailRow(
-                          'Reserved by Open Orders',
+                          l10n.prodReservedOpenOrders,
                           '${formatQuantityGrouped(p.stockReserved)} ${p.unit}',
                           cs,
                         ),

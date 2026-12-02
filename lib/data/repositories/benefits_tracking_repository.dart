@@ -175,6 +175,7 @@ class BenefitsTrackingRepository {
         'farmer_id',
         status: 'completed',
       ),
+      probe('capital_contribution_events', 'created_at', 'farmer_id'),
     ]);
     return [for (var y = now; y >= earliest; y--) y];
   }

@@ -1381,9 +1381,12 @@ class AdminReportsRepository {
         '${window.endDate?.toIso8601String() ?? 'any'}';
   }
 
-  Future<HarvestReportData> fetchHarvestReport(ReportPeriod period) async {
+  Future<HarvestReportData> fetchHarvestReport(
+    ReportPeriod period, {
+    ({DateTime? startDate, DateTime? endDate})? overrideWindow,
+  }) async {
     try {
-      final window = period.range();
+      final window = overrideWindow ?? period.range();
       final rows = await OfflineCache.load(
         screen:
             'harvest_report_${window.startDate?.toIso8601String() ?? 'any'}_'

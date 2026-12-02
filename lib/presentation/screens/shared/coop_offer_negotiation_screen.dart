@@ -85,6 +85,15 @@ class _CoopOfferNegotiationScreenState
 
   Future<void> _load({bool showSpinner = true}) async {
     if (showSpinner) setState(() => _isLoading = true);
+    try {
+      await _loadData();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadData() async {
     final results = await Future.wait([
       _repo.fetchOfferById(widget.offerId),
       _repo.fetchHistory(widget.offerId),
@@ -289,6 +298,58 @@ class _CoopOfferNegotiationScreenState
     }
   }
 
+  Future<void> _requestCancellation(CooperativeOfferModel offer) async {
+    final l10n = AppLocalizations.of(context);
+    final reason = await showCoopConfirmDialog(
+      context,
+      title: l10n.coopOfferRequestCancelTitle,
+      body: l10n.coopOfferRequestCancelBody,
+      confirmLabel: l10n.coopOfferRequestCancel,
+      cancelLabel: l10n.cancel,
+      reasonLabel: l10n.coopOfferCancelReasonLabel,
+      destructive: true,
+    );
+    if (reason == null || !mounted) return;
+    await _run(
+      () => _repo.requestCancellation(
+        offerId: offer.id,
+        reason: reason.isEmpty ? null : reason,
+      ),
+      l10n.coopOfferCancelRequestedToast,
+    );
+  }
+
+  Future<void> _approveCancellation(CooperativeOfferModel offer) async {
+    if (!_cooperativeMayAct()) return;
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dc) => AlertDialog(
+        title: Text(l10n.coopOfferApproveCancelTitle),
+        content: Text(l10n.coopOfferApproveCancelBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dc, false),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dc, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(l10n.coopOfferApproveCancel),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(
+      () => _repo.approveCancellation(offerId: offer.id),
+      l10n.coopOfferCancelApprovedToast,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -374,9 +435,25 @@ class _CoopOfferNegotiationScreenState
               onCounter: () => _counter(offer),
               onEnd: () => _end(offer),
             )
-          // Approved: the Farmer delivers. Delivered: the Manager / Officer
-          // confirms the receipt. Nobody else has an action on these.
-          : (offer.awaitingDelivery && _forFarmer)
+          // Approved: if On Hold, Farmer can request cancellation and Staff can
+          // approve it (no Disapprove option); otherwise Farmer delivers.
+          : (offer.awaitingDelivery && offer.isOnShelfHold && _forFarmer && !offer.isCancellationRequested)
+          ? CoopHandoverBar(
+              label: l10n.coopOfferRequestCancel,
+              icon: Icons.cancel_outlined,
+              busy: _busy,
+              online: ConnectivityService.instance.isOnline,
+              onPressed: () => _requestCancellation(offer),
+            )
+          : (offer.awaitingDelivery && offer.isOnShelfHold && !_forFarmer && offer.isCancellationRequested)
+          ? CoopHandoverBar(
+              label: l10n.coopOfferApproveCancel,
+              icon: Icons.check_circle_outline_rounded,
+              busy: _busy,
+              online: ConnectivityService.instance.isOnline,
+              onPressed: () => _approveCancellation(offer),
+            )
+          : (offer.awaitingDelivery && !offer.isOnShelfHold && _forFarmer)
           ? CoopHandoverBar(
               label: l10n.coopActionDeliver,
               icon: Icons.local_shipping_outlined,
@@ -417,6 +494,18 @@ class _StatusCard extends StatelessWidget {
       message = forFarmer
           ? l10n.coopDeliveredFarmerMsg
           : l10n.coopDeliveredStaffMsg;
+    } else if (offer.isOnShelfHold) {
+      if (offer.isCancellationRequested) {
+        final base = forFarmer
+            ? l10n.coopOfferCancelRequestedBanner
+            : l10n.coopOfferCancelRequestedStaffBanner;
+        final r = offer.cancellationReason?.trim() ?? '';
+        message = r.isNotEmpty ? '$base\n"$r"' : base;
+      } else {
+        message = forFarmer
+            ? l10n.coopOfferOnHoldBannerFarmer
+            : l10n.coopOfferOnHoldBannerStaff;
+      }
     } else if (offer.isApproved) {
       message = forFarmer
           ? l10n.coopApprovedFarmerMsg
@@ -727,13 +816,19 @@ class CoopOfferActionBar extends StatelessWidget {
               //   [   Submit Counteroffer          ]
               // Accepting needs no counteroffer first: it approves the price on
               // the table as is. Only the side whose turn it is gets them.
-              if (myTurn)
+              if (myTurn && !offer.isOnShelfHold)
                 ..._turnActions(context, canAct)
-              else if (forFarmer)
-                // Waiting for the Cooperative: the Farmer can still withdraw.
+              else if (forFarmer || myTurn)
+                // On hold, or waiting for Cooperative: only allow ending (Cancel / Decline).
                 SizedBox(
                   width: double.infinity,
-                  child: _endButton(context, canAct, l10n.coopActionCancel),
+                  child: _endButton(
+                    context,
+                    canAct,
+                    forFarmer
+                        ? l10n.coopActionCancel
+                        : l10n.coopActionDecline,
+                  ),
                 ),
             ],
           ),

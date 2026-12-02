@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -40,6 +41,7 @@ class _LoanReportScreenState extends State<LoanReportScreen> {
   String _searchQuery = '';
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
+  StreamSubscription<bool>? _connectivitySub;
 
   List<double> _collectionTrend = [];
   List<AdminLoanSummary> _loans = [];
@@ -53,7 +55,7 @@ class _LoanReportScreenState extends State<LoanReportScreen> {
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _load();
@@ -61,6 +63,7 @@ class _LoanReportScreenState extends State<LoanReportScreen> {
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _searchController.dispose();
     super.dispose();
   }

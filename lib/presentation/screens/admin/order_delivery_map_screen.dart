@@ -124,7 +124,9 @@ class _OrderDeliveryMapScreenState extends State<OrderDeliveryMapScreen> {
                 color: context.saganaColors.cardBackground.withValues(
                   alpha: 0.75,
                 ),
-                child: const MapAttributionLinks(color: Colors.black87),
+                child: MapAttributionLinks(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),

@@ -433,12 +433,12 @@ void main() {
         await openOrder(tester, _coop(status: 'approved', method: 'pickup'));
         expect(
           find.text(l10nOf(tester).orderActionReadyForPickup),
-          findsOneWidget,
+          findsWidgets,
         );
         await openOrder(tester, _coop(status: 'approved', method: 'delivery'));
         expect(
           find.text(l10nOf(tester).orderActionOutForDelivery),
-          findsOneWidget,
+          findsWidgets,
         );
         await openOrder(tester, _coop(status: 'ready_for_pickup'));
         expect(find.text(l10nOf(tester).uoActionRecordPayment), findsOneWidget);

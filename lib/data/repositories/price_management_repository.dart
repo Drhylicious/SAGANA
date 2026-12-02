@@ -164,6 +164,40 @@ class PriceManagementRepository {
     return List<Map<String, dynamic>>.from(fallbackRows.reversed);
   }
 
+  /// Fetches detailed Reference Price change history (with previous price/type
+  /// and staff actor name) for one crop or across all crops.
+  Future<List<PriceRecordModel>> fetchPriceHistory({
+    String? cropId,
+    int limit = 50,
+  }) async {
+    try {
+      final rows = await _client.rpc(
+        'get_price_history_records',
+        params: {
+          if (cropId != null) 'p_crop_id': cropId,
+          'p_limit': limit,
+        },
+      );
+      if (rows is List) {
+        return rows
+            .map((r) => PriceRecordModel.fromMap(Map<String, dynamic>.from(r)))
+            .toList();
+      }
+      return [];
+    } catch (_) {
+      // Graceful fallback if get_price_history_records() is not yet applied.
+      try {
+        var q = _client.from('price_records').select();
+        if (cropId != null) q = q.eq('crop_id', cropId);
+        final rows = await q.order('recorded_at', ascending: false).limit(limit);
+        return rows.map((r) => PriceRecordModel.fromMap(r)).toList();
+      } catch (e) {
+        debugPrint('PriceManagementRepository.fetchPriceHistory failed: $e');
+        return [];
+      }
+    }
+  }
+
   // ─── Check if an entry already exists for (crop, price_type, unit) ────────
   Future<bool> hasActivePriceEntry({
     required String cropId,

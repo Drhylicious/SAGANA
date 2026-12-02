@@ -89,6 +89,7 @@ class _AddNewMemberScreenState extends State<AddNewMemberScreen> {
   bool _agreedBylaws = false;
   bool _agreedOrientation = false;
   bool _agreedCapitalFee = false;
+  double _monthlyContributionAmount = 100.0;
   bool _obscurePassword = true;
   String? _error;
 
@@ -109,11 +110,13 @@ class _AddNewMemberScreenState extends State<AddNewMemberScreen> {
     final results = await Future.wait([
       FarmerApplicationLookups.fetchOwnershipTypes(),
       FarmerApplicationLookups.fetchAvailableCrops(),
+      FarmerApplicationLookups.fetchMonthlyContributionAmount(),
     ]);
     if (!mounted) return;
     setState(() {
-      _ownershipOptions = results[0];
-      _availableCrops = results[1];
+      _ownershipOptions = results[0] as List<String>;
+      _availableCrops = results[1] as List<String>;
+      _monthlyContributionAmount = results[2] as double;
     });
   }
 
@@ -970,6 +973,7 @@ class _AddNewMemberScreenState extends State<AddNewMemberScreen> {
                         agreedBylaws: _agreedBylaws,
                         agreedOrientation: _agreedOrientation,
                         agreedCapitalFee: _agreedCapitalFee,
+                        monthlyContributionAmount: _monthlyContributionAmount,
                         onBylawsChanged: (v) =>
                             setState(() => _agreedBylaws = v),
                         onOrientationChanged: (v) =>

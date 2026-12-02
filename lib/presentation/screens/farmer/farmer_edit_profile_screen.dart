@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -248,6 +246,7 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final l10n = AppLocalizations.of(context);
     // Surname and first name are checked on the fields themselves.
     if (!(_nameFormKey.currentState?.validate() ?? false)) return;
@@ -261,6 +260,7 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
       );
       return;
     }
+    setState(() => _isSaving = true);
     // Same email check as registration: when the address was changed, its domain
     // must be able to receive mail. The database enforces format and uniqueness.
     if (email.isNotEmpty &&
@@ -275,7 +275,10 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
             );
       if (!mounted) return;
       if (emailTaken) {
-        setState(() => _emailAvailable = false);
+        setState(() {
+          _emailAvailable = false;
+          _isSaving = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.registerEmailTaken),
@@ -287,6 +290,7 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
       final domain = await AuthService.checkEmailDomain(email);
       if (!mounted) return;
       if (domain == EmailDomainStatus.noMailServer) {
+        setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.registerEmailDomainInvalid),
@@ -297,7 +301,10 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
       }
     }
     // The phone box shows its own inline error (registerInvalidPhone).
-    if (!(_phoneFormKey.currentState?.validate() ?? true)) return;
+    if (!(_phoneFormKey.currentState?.validate() ?? true)) {
+      setState(() => _isSaving = false);
+      return;
+    }
     final phoneText = _phoneController.text.trim();
     if (phoneText.isNotEmpty && phoneText != _originalPhone) {
       final phoneTaken = _phoneAvailable == false
@@ -310,7 +317,10 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
             );
       if (!mounted) return;
       if (phoneTaken) {
-        setState(() => _phoneAvailable = false);
+        setState(() {
+          _phoneAvailable = false;
+          _isSaving = false;
+        });
         _phoneFormKey.currentState?.validate();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -329,6 +339,7 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
         _dateOfBirth!.day,
       );
       if (eighteenth.isAfter(now)) {
+        setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.pendingAgeError),
@@ -338,7 +349,6 @@ class _FarmerEditProfileScreenState extends State<FarmerEditProfileScreen> {
         return;
       }
     }
-    setState(() => _isSaving = true);
     try {
       final trimmedEmail = _emailController.text.trim();
       final emailChanged =

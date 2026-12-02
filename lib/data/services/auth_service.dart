@@ -822,7 +822,8 @@ class AuthService {
   }
 
   /// Phone counterpart of [isEmailAvailable]: false when another account
-  /// already has this phone number. Fails open, like the email check.
+  /// already has this phone number. Fails closed on RPC error so an unverified
+  /// phone number does not silently bypass duplicate protection.
   static Future<bool> isPhoneAvailable(String phone) async {
     final trimmed = phone.trim();
     if (trimmed.isEmpty) return true;
@@ -1165,11 +1166,8 @@ class AuthService {
     if (trimmed.isEmpty) return false;
     try {
       final res = await _client.rpc(
-        'check_email_availability',
-        params: {
-          'p_email': trimmed,
-          if (excludeUserId != null) 'p_exclude_user_id': excludeUserId,
-        },
+        'check_email_available',
+        params: {'p_email': trimmed},
       );
       if (res == false) return true;
       if (res == true) return false;
@@ -1197,11 +1195,8 @@ class AuthService {
     if (trimmed.isEmpty) return false;
     try {
       final res = await _client.rpc(
-        'check_phone_availability',
-        params: {
-          'p_phone': trimmed,
-          if (excludeUserId != null) 'p_exclude_user_id': excludeUserId,
-        },
+        'check_phone_available',
+        params: {'p_phone': trimmed},
       );
       if (res == false) return true;
       if (res == true) return false;

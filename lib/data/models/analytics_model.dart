@@ -40,6 +40,32 @@ extension AnalyticsPeriodExt on AnalyticsPeriod {
         return null;
     }
   }
+
+  /// Previous calendar period of the same kind (last month / last quarter /
+  /// last year), or null for All Time.
+  ({DateTime startDate, DateTime endDate})? previousRange() {
+    final now = DateTime.now();
+    switch (this) {
+      case AnalyticsPeriod.thisMonth:
+        return (
+          startDate: DateTime(now.year, now.month - 1, 1),
+          endDate: DateTime(now.year, now.month, 0, 23, 59, 59, 999),
+        );
+      case AnalyticsPeriod.thisQuarter:
+        final qStartMonth = ((now.month - 1) ~/ 3) * 3 + 1;
+        return (
+          startDate: DateTime(now.year, qStartMonth - 3, 1),
+          endDate: DateTime(now.year, qStartMonth, 0, 23, 59, 59, 999),
+        );
+      case AnalyticsPeriod.thisYear:
+        return (
+          startDate: DateTime(now.year - 1, 1, 1),
+          endDate: DateTime(now.year, 1, 0, 23, 59, 59, 999),
+        );
+      case AnalyticsPeriod.allTime:
+        return null;
+    }
+  }
 }
 
 /// Display order for the period chips — deliberately independent of
@@ -192,6 +218,9 @@ class PlantingForecast {
   final String
   trend; // 'trending_up' | 'stable' | 'trending_down' | 'insufficient_data'
   final int cyclesAvailable;
+  final String? balanceStatus; // 'oversupply' | 'undersupply' | 'balanced' | 'insufficient_data'
+  final double? supplyDemandRatio;
+  final double? unsoldSpoiledRate;
 
   const PlantingForecast({
     required this.cropName,
@@ -200,6 +229,9 @@ class PlantingForecast {
     required this.forecastNextCycleKg,
     required this.trend,
     required this.cyclesAvailable,
+    this.balanceStatus,
+    this.supplyDemandRatio,
+    this.unsoldSpoiledRate,
   });
 
   bool get hasForecast =>
@@ -221,6 +253,9 @@ class PlantingForecast {
           : null,
       trend: map['trend'] as String? ?? 'insufficient_data',
       cyclesAvailable: map['cycles_available'] as int? ?? 0,
+      balanceStatus: map['balance_status'] as String?,
+      supplyDemandRatio: (map['supply_demand_ratio'] as num?)?.toDouble(),
+      unsoldSpoiledRate: (map['unsold_spoiled_rate'] as num?)?.toDouble(),
     );
   }
 }

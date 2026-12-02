@@ -4,6 +4,7 @@ import '../models/farmer_crop_model.dart';
 import '../services/app_event_service.dart';
 import '../services/hive_service.dart';
 import '../../core/utils/client_id.dart';
+import '../../core/utils/quantity_utils.dart';
 import '../services/offline_actions.dart';
 import '../services/offline_cache.dart';
 import 'harvest_repository.dart';
@@ -593,10 +594,11 @@ extension CropHarvestSummary on CropRepository {
     try {
       final rows = await _client
           .from('harvest_records')
-          .select('crop_id, quantity_kg')
+          .select('crop_id, quantity_kg, unit')
           .eq('source_type', 'self')
           .eq('farmer_id', _userId);
       for (final row in rows) {
+        if (!isKg(row['unit'] as String?)) continue;
         final id = row['crop_id'] as String;
         totals[id] = (totals[id] ?? 0) + (row['quantity_kg'] as num).toDouble();
       }
@@ -607,6 +609,7 @@ extension CropHarvestSummary on CropRepository {
     // uses everywhere else, so My Harvest Summary matches Home/Harvest Hub
     // even before a queued harvest has synced (Phase 2 / U1).
     for (final h in HarvestRepository().pendingHarvestModels()) {
+      if (!isKg(h.unit)) continue;
       totals[h.cropId] = (totals[h.cropId] ?? 0) + h.quantityKg;
     }
     return totals;

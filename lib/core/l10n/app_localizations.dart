@@ -12399,7 +12399,7 @@ abstract class AppLocalizations {
   /// No description provided for @prodChipOnSale.
   ///
   /// In en, this message translates to:
-  /// **'On Sale'**
+  /// **'Available'**
   String get prodChipOnSale;
 
   /// No description provided for @prodChipOutOfStock.
@@ -14883,7 +14883,7 @@ abstract class AppLocalizations {
   /// No description provided for @prodTurnedOn.
   ///
   /// In en, this message translates to:
-  /// **'Product is now on sale'**
+  /// **'Product is now available.'**
   String get prodTurnedOn;
 
   /// No description provided for @prodTurnedOff.
@@ -14895,7 +14895,7 @@ abstract class AppLocalizations {
   /// No description provided for @prodOnSale.
   ///
   /// In en, this message translates to:
-  /// **'On sale'**
+  /// **'Available'**
   String get prodOnSale;
 
   /// No description provided for @prodOff.
@@ -17889,6 +17889,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Declined a cooperative offer.'**
   String get adminLogCoopOfferDeclined;
+
+  /// No description provided for @adminLogCoopOfferCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved cancellation of a cooperative offer.'**
+  String get adminLogCoopOfferCancelled;
 
   /// No description provided for @adminLogCoopOfferCountered.
   ///
@@ -34069,6 +34075,24 @@ abstract class AppLocalizations {
   /// **'No percentage. Monthly payments are added in full, following the existing contribution rules.'**
   String get capSettingsMonthlyHint;
 
+  /// No description provided for @capSettingsMonthlyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Required Monthly Contribution (₱)'**
+  String get capSettingsMonthlyField;
+
+  /// No description provided for @capSettingsMonthlyAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in Step 4: Member Agreement for new farmer registrations. Monthly payments are added in full.'**
+  String get capSettingsMonthlyAmountHint;
+
+  /// No description provided for @capSettingsMonthlyAmountError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount greater than 0 up to ₱100,000 with up to 2 decimals.'**
+  String get capSettingsMonthlyAmountError;
+
   /// No description provided for @capSettingsPercentField.
   ///
   /// In en, this message translates to:
@@ -35534,8 +35558,8 @@ abstract class AppLocalizations {
   /// No description provided for @appCapitalFeeBody.
   ///
   /// In en, this message translates to:
-  /// **'I understand that the ₱100 monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.'**
-  String get appCapitalFeeBody;
+  /// **'I understand that the ₱{amount} monthly contribution is required as part of my Initial Capital Share and Membership Fee, and I agree to pay it personally at the SP3 Cooperative office. I understand that online payments are not accepted.'**
+  String appCapitalFeeBody(String amount);
 
   /// No description provided for @appSummaryDocuments.
   ///
@@ -35792,6 +35816,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No cooperative share (0%)'**
   String get progDistNoShare;
+
+  /// No description provided for @coopOfferOnHoldBannerFarmer.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer is on hold because the harvest batch is past its shelf life. Check the produce in Manage Inventory (Still Good or Rotten) to resume or close it.'**
+  String get coopOfferOnHoldBannerFarmer;
+
+  /// No description provided for @coopOfferOnHoldBannerStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'On Hold: this harvest batch is past its shelf life and awaiting the farmer\'s inspection in Manage Inventory. It cannot proceed to fulfillment until confirmed Still Good.'**
+  String get coopOfferOnHoldBannerStaff;
+
+  /// No description provided for @coopOfferRequestCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Cancellation'**
+  String get coopOfferRequestCancel;
+
+  /// No description provided for @coopOfferRequestCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Cancellation'**
+  String get coopOfferRequestCancelTitle;
+
+  /// No description provided for @coopOfferRequestCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer is on hold because the produce passed its shelf life. Submit a cancellation request for the cooperative to approve.'**
+  String get coopOfferRequestCancelBody;
+
+  /// No description provided for @coopOfferCancelReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get coopOfferCancelReasonLabel;
+
+  /// No description provided for @coopOfferCancelRequestedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation requested. Still on hold while waiting for cooperative approval.'**
+  String get coopOfferCancelRequestedBanner;
+
+  /// No description provided for @coopOfferCancelRequestedStaffBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'The farmer requested to cancel this expired offer. Review and approve the cancellation.'**
+  String get coopOfferCancelRequestedStaffBanner;
+
+  /// No description provided for @coopOfferApproveCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve Cancellation'**
+  String get coopOfferApproveCancel;
+
+  /// No description provided for @coopOfferApproveCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve Cancellation?'**
+  String get coopOfferApproveCancelTitle;
+
+  /// No description provided for @coopOfferApproveCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will cancel the offer and return the reserved quantity to the farmer\'s held batch.'**
+  String get coopOfferApproveCancelBody;
+
+  /// No description provided for @coopOfferCancelRequestedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation request submitted.'**
+  String get coopOfferCancelRequestedToast;
+
+  /// No description provided for @coopOfferCancelApprovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer cancellation approved.'**
+  String get coopOfferCancelApprovedToast;
+
+  /// No description provided for @mlOnHoldBannerFarmer.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is on hold because the Ginger batch is past its shelf life. Check the produce in Manage Inventory to resume, or request cancellation.'**
+  String get mlOnHoldBannerFarmer;
+
+  /// No description provided for @mlOnHoldBannerStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'On Hold: this Ginger batch is past its shelf life and awaiting the farmer\'s inspection. Recording buyer details or sales is paused until confirmed Still Good.'**
+  String get mlOnHoldBannerStaff;
+
+  /// No description provided for @addrLabelWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get addrLabelWork;
+
+  /// No description provided for @addrLabelFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm'**
+  String get addrLabelFarm;
+
+  /// No description provided for @progReturnPercentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Return Percentage'**
+  String get progReturnPercentLabel;
+
+  /// No description provided for @progReturnPercentWithValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Return Percentage ({percent}%)'**
+  String progReturnPercentWithValue(String percent);
+
+  /// No description provided for @progCoopShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooperative Share'**
+  String get progCoopShareTitle;
+
+  /// No description provided for @progCoopShareExplainer.
+  ///
+  /// In en, this message translates to:
+  /// **'A {percent}% cooperative share applies to distributed Harvested Produce that you sell. Unsold or Rotten/Lost produce has no share owed.'**
+  String progCoopShareExplainer(String percent);
+
+  /// No description provided for @progCoopShareLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Coop Share ({percent}% on {qty} {unit}): ₱{amount} · {status}'**
+  String progCoopShareLine(
+    String percent,
+    String qty,
+    String unit,
+    String amount,
+    String status,
+  );
+
+  /// No description provided for @lrOriginSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop, Harvest & Submission Details'**
+  String get lrOriginSectionTitle;
+
+  /// No description provided for @lrCropRosterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop (Roster)'**
+  String get lrCropRosterLabel;
+
+  /// No description provided for @lrCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get lrCategoryLabel;
+
+  /// No description provided for @lrVarietyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Variety'**
+  String get lrVarietyLabel;
+
+  /// No description provided for @lrMarketTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Market Type'**
+  String get lrMarketTypeLabel;
+
+  /// No description provided for @lrHarvestBatchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest Batch'**
+  String get lrHarvestBatchLabel;
+
+  /// No description provided for @lrHarvestDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest Date'**
+  String get lrHarvestDateLabel;
+
+  /// No description provided for @lrOriginalHarvestedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Harvested'**
+  String get lrOriginalHarvestedLabel;
+
+  /// No description provided for @lrSubmittedOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted On'**
+  String get lrSubmittedOnLabel;
+
+  /// No description provided for @lrFarmerDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer Description'**
+  String get lrFarmerDescriptionLabel;
+
+  /// No description provided for @cdConfirmContactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Contact Number'**
+  String get cdConfirmContactTitle;
+
+  /// No description provided for @cdConfirmContactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm that {contact} is correct and active. Farmers, buyers, and cooperative members may use this number to contact the cooperative through calls or text messages.'**
+  String cdConfirmContactBody(String contact);
+
+  /// No description provided for @cdConfirmAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Save'**
+  String get cdConfirmAndSave;
+
+  /// No description provided for @cdContactHelperNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This number may be used by farmers, buyers, and members to reach the cooperative by call or text.'**
+  String get cdContactHelperNote;
+
+  /// No description provided for @prodPricingHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'PRICING'**
+  String get prodPricingHeader;
+
+  /// No description provided for @prodRegularPriceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular Price'**
+  String get prodRegularPriceLabel;
+
+  /// No description provided for @prodMemberPriceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Member Price ({percent}% off)'**
+  String prodMemberPriceOff(String percent);
+
+  /// No description provided for @prodStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get prodStatusLabel;
+
+  /// No description provided for @prodProgramStockHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'PROGRAM STOCK'**
+  String get prodProgramStockHeader;
+
+  /// No description provided for @prodAllocatedToProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocated to Program'**
+  String get prodAllocatedToProgram;
+
+  /// No description provided for @prodForSale.
+  ///
+  /// In en, this message translates to:
+  /// **'For Sale'**
+  String get prodForSale;
+
+  /// No description provided for @prodReservedOpenOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved by Open Orders'**
+  String get prodReservedOpenOrders;
+
+  /// No description provided for @reportHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report History'**
+  String get reportHistoryTitle;
+
+  /// No description provided for @reportHistorySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by report, period, or file name'**
+  String get reportHistorySearchHint;
+
+  /// No description provided for @reportHistoryNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching reports found.'**
+  String get reportHistoryNoMatch;
+
+  /// No description provided for @progDistQtySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dist: {dist} {unit} • Listed: {listed} {unit} • Sold: {sold} {unit} • Rem: {rem} {unit}'**
+  String progDistQtySummary(
+    String dist,
+    String listed,
+    String sold,
+    String rem,
+    String unit,
+  );
+
+  /// No description provided for @progDistRottenSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **' • Rotten: {rotten} {unit}'**
+  String progDistRottenSuffix(String rotten, String unit);
+
+  /// No description provided for @progDistShareSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross ₱{gross} • Share ({percent}%): ₱{share}'**
+  String progDistShareSummary(String gross, String percent, String share);
+
+  /// No description provided for @priceHistoryThisCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'This Crop'**
+  String get priceHistoryThisCrop;
+
+  /// No description provided for @priceHistoryAllCrops.
+  ///
+  /// In en, this message translates to:
+  /// **'All Crops'**
+  String get priceHistoryAllCrops;
+
+  /// No description provided for @priceHistoryModeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed'**
+  String get priceHistoryModeFixed;
+
+  /// No description provided for @priceHistoryModeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Range'**
+  String get priceHistoryModeRange;
+
+  /// No description provided for @priceHistoryInitialEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial: {mode} {price}'**
+  String priceHistoryInitialEntry(String mode, String price);
+
+  /// No description provided for @priceHistoryUpdatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated by {name}'**
+  String priceHistoryUpdatedBy(String name);
+
+  /// No description provided for @priceHistoryStaffFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooperative Staff'**
+  String get priceHistoryStaffFallback;
+
+  /// No description provided for @forecastBalanceOversupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Oversupply'**
+  String get forecastBalanceOversupply;
+
+  /// No description provided for @forecastBalanceUndersupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Undersupply'**
+  String get forecastBalanceUndersupply;
+
+  /// No description provided for @forecastBalanceBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced Supply'**
+  String get forecastBalanceBalanced;
+
+  /// No description provided for @forecastBalanceOversupplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply exceeds buyer demand — consider delaying new planting or diversifying crops.'**
+  String get forecastBalanceOversupplyHint;
+
+  /// No description provided for @forecastBalanceUndersupplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand exceeds available supply — good opportunity to plant more.'**
+  String get forecastBalanceUndersupplyHint;
+
+  /// No description provided for @forecastBalanceBalancedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply and demand are well matched — maintain current planting pace.'**
+  String get forecastBalanceBalancedHint;
+
+  /// No description provided for @buyerListingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get buyerListingUnavailable;
+
+  /// No description provided for @buyerListingUnavailableNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This listing is currently unavailable for purchase.'**
+  String get buyerListingUnavailableNotice;
+
+  /// No description provided for @farmerListingConfirmationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation Required'**
+  String get farmerListingConfirmationRequired;
 }
 
 class _AppLocalizationsDelegate

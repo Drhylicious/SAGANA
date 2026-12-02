@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -104,16 +105,18 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
 
   bool _isLoading = true;
   bool _isOnline = ConnectivityService.instance.isOnline;
+  StreamSubscription<bool>? _connectivitySub;
   bool _showAllYieldCrops = false;
   bool _showAllStockCrops = false;
   HarvestReportData _harvestData = HarvestReportData.empty();
+  HarvestReportData? _previousHarvestData;
   InventoryReportData _inventoryData = InventoryReportData.empty();
   List<double> _yieldTrend = [];
 
   @override
   void initState() {
     super.initState();
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _tabController = TabController(
@@ -126,6 +129,7 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _tabController.dispose();
     _harvestSearchController.dispose();
     _inventorySearchController.dispose();
@@ -134,26 +138,41 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
 
   Future<void> _loadAll() async {
     setState(() => _isLoading = true);
+    final prevWindow = _period.previousRange();
     final results = await Future.wait([
       _repo.fetchHarvestReport(_period),
       _repo.fetchInventoryReport(),
       _repo.fetchYieldTrend(),
+      if (prevWindow != null)
+        _repo.fetchHarvestReport(_period, overrideWindow: prevWindow)
+      else
+        Future<HarvestReportData?>.value(null),
     ]);
     if (!mounted) return;
     setState(() {
       _harvestData = results[0] as HarvestReportData;
       _inventoryData = results[1] as InventoryReportData;
       _yieldTrend = results[2] as List<double>;
+      _previousHarvestData = results[3] as HarvestReportData?;
       _isLoading = false;
     });
   }
 
   Future<void> _setPeriod(ReportPeriod period) async {
     setState(() => _period = period);
-    final data = await _repo.fetchHarvestReport(period);
+    final prevWindow = period.previousRange();
+    final results = await Future.wait([
+      _repo.fetchHarvestReport(period),
+      if (prevWindow != null)
+        _repo.fetchHarvestReport(period, overrideWindow: prevWindow)
+      else
+        Future<HarvestReportData?>.value(null),
+    ]);
     if (!mounted) return;
+    final data = results[0];
     setState(() {
-      _harvestData = data;
+      _harvestData = data!;
+      _previousHarvestData = results[1];
       if (!data.harvests.any((h) => h.cropCategory == _categoryFilter)) {
         _categoryFilter = null;
       }
@@ -332,12 +351,14 @@ class _HarvestReportScreenState extends State<HarvestReportScreen>
               ReportHeroStat(
                 label: l10n.reportsTotalYield,
                 value: formatKgTotal(_harvestData.totalYieldKg),
+                previous: _previousHarvestData?.totalYieldKg,
                 icon: Icons.agriculture_rounded,
                 accent: AppConstants.primaryGreen,
               ),
               ReportHeroStat(
                 label: l10n.reportsSold,
                 value: formatKgTotal(_harvestData.soldKgInPeriod),
+                previous: _previousHarvestData?.soldKgInPeriod,
                 icon: Icons.sell_rounded,
                 accent: AppConstants.buyerBlue,
               ),

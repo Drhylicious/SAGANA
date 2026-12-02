@@ -19,6 +19,7 @@ class AdminAnalyticsRepository {
   /// inactive within [since] (null = all time).
   Future<MemberParticipationSummary> fetchMemberParticipation({
     DateTime? since,
+    DateTime? until,
   }) async {
     try {
       // Active members only, as in Member Contribution Report: draft, rejected and
@@ -62,9 +63,12 @@ class AdminAnalyticsRepository {
       if (since != null) {
         harvestQuery = harvestQuery.gte('harvest_date', _dateOnly(since));
       }
+      if (until != null) {
+        harvestQuery = harvestQuery.lte('harvest_date', _dateOnly(until));
+      }
       final harvestRows = await OfflineCache.load(
         screen:
-            'admin_participation_harvest_${since?.toIso8601String() ?? 'any'}',
+            'admin_participation_harvest_${since?.toIso8601String() ?? 'any'}_${until?.toIso8601String() ?? 'now'}',
         fetch: () => fetchAllPages(harvestQuery),
       );
       final harvestedIds = harvestRows
@@ -80,9 +84,15 @@ class AdminAnalyticsRepository {
           since.toUtc().toIso8601String(),
         );
       }
+      if (until != null) {
+        listingQuery = listingQuery.lte(
+          'submitted_at',
+          until.toUtc().toIso8601String(),
+        );
+      }
       final listingRows = await OfflineCache.load(
         screen:
-            'admin_participation_listings_${since?.toIso8601String() ?? 'any'}',
+            'admin_participation_listings_${since?.toIso8601String() ?? 'any'}_${until?.toIso8601String() ?? 'now'}',
         fetch: () => fetchAllPages(listingQuery),
       );
 
@@ -92,9 +102,12 @@ class AdminAnalyticsRepository {
       if (since != null) {
         coopSalesQuery = coopSalesQuery.gte('sale_date', _dateOnly(since));
       }
+      if (until != null) {
+        coopSalesQuery = coopSalesQuery.lte('sale_date', _dateOnly(until));
+      }
       final coopSalesRows = await OfflineCache.load(
         screen:
-            'admin_participation_coopsales_${since?.toIso8601String() ?? 'any'}',
+            'admin_participation_coopsales_${since?.toIso8601String() ?? 'any'}_${until?.toIso8601String() ?? 'now'}',
         fetch: () => fetchAllPages(coopSalesQuery),
       );
       final listedIds = {

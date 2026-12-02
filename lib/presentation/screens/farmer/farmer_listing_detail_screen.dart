@@ -1,7 +1,9 @@
+import 'dart:async';
 import '../../../core/theme/sagana_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/app_error_message.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../core/utils/quantity_utils.dart';
 import '../../../core/utils/navigation_utils.dart';
@@ -68,17 +70,24 @@ class _FarmerListingDetailScreenState extends State<FarmerListingDetailScreen> {
   }
 
   late MarketplaceListingModel _listing;
+  StreamSubscription<bool>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     _listing = widget.listing;
-    ConnectivityService.instance.onConnectivityChanged.listen((v) {
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((v) {
       if (mounted) setState(() => _isOnline = v);
     });
     _loadBatch();
     _loadOrderedAmount();
     _loadRequests();
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadRequests() async {
@@ -345,8 +354,9 @@ class _FarmerListingDetailScreenState extends State<FarmerListingDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Text(friendlyError(l10n, e))),
       );
     }
   }

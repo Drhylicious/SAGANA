@@ -10,7 +10,7 @@ import '../repositories/admin_loan_repository.dart';
 import '../repositories/analytics_repository.dart';
 import '../repositories/admin_reports_repository.dart';
 import 'csv_export_service.dart'
-    show ReportExportService, fetchAnalyticsExportData;
+    show ReportExportService, fetchAnalyticsExportData, resolveReportPreparedBy;
 import 'hive_service.dart';
 import 'report_pdf_serializers.dart';
 
@@ -41,9 +41,15 @@ class PdfExportService implements ReportExportService {
       await exportsDir.create(recursive: true);
     }
 
+    final preparedBy = await resolveReportPreparedBy();
     final paths = <String>[];
     for (final module in modules) {
-      final doc = await _buildDocument(module, period, contributionYear);
+      final doc = await _buildDocument(
+        module,
+        period,
+        contributionYear,
+        preparedBy: preparedBy,
+      );
       final bytes = await doc.save();
       final periodLabel = module.usesYear
           ? '$contributionYear'
@@ -74,8 +80,9 @@ class PdfExportService implements ReportExportService {
   Future<pw.Document> _buildDocument(
     ReportModuleType module,
     ReportPeriod period,
-    int contributionYear,
-  ) async {
+    int contributionYear, {
+    String? preparedBy,
+  }) async {
     // What the file covers, printed under the title.
     final scope = exportScopeText(module, period, contributionYear);
     switch (module) {
@@ -88,6 +95,7 @@ class PdfExportService implements ReportExportService {
           sales[0] as SalesReportData,
           scopeText: scope,
           products: sales[1] as ProductSalesReportData,
+          preparedBy: preparedBy,
         );
       case ReportModuleType.harvest:
         final results = await Future.wait([
@@ -98,27 +106,35 @@ class PdfExportService implements ReportExportService {
           results[0] as HarvestReportData,
           results[1] as InventoryReportData,
           scopeText: scope,
+          preparedBy: preparedBy,
         );
       case ReportModuleType.expense:
         return buildExpenseReportPdf(
           await _reportsRepo.fetchExpenseReport(period),
           scopeText: scope,
+          preparedBy: preparedBy,
         );
       case ReportModuleType.loan:
         final loans = await _loanRepo.fetchAllLoans(
           issuedAfter: period.startDate,
           issuedBefore: period.range().endDate,
         );
-        return buildLoanReportPdf(loans, scopeText: scope);
+        return buildLoanReportPdf(
+          loans,
+          scopeText: scope,
+          preparedBy: preparedBy,
+        );
       case ReportModuleType.memberContribution:
         return buildMemberContributionReportPdf(
           await _reportsRepo.fetchMemberContributionReport(contributionYear),
           scopeText: scope,
+          preparedBy: preparedBy,
         );
       case ReportModuleType.coopStock:
         return buildCoopStockReportPdf(
           await _reportsRepo.fetchCoopStockReport(),
           scopeText: scope,
+          preparedBy: preparedBy,
         );
       case ReportModuleType.analytics:
         return buildAnalyticsPdf(
@@ -128,6 +144,7 @@ class PdfExportService implements ReportExportService {
             period,
           ),
           scopeText: scope,
+          preparedBy: preparedBy,
         );
     }
   }

@@ -28,6 +28,13 @@ MarketLinkingStatusInfo marketLinkingStatusInfo(
   AppLocalizations l10n,
   MarketLinkingModel entry,
 ) {
+  if (entry.isOnShelfHold) {
+    return MarketLinkingStatusInfo(
+      l10n.shelfTagOnHold,
+      AppConstants.errorRed,
+      Icons.pause_circle_outline_rounded,
+    );
+  }
   // A cancellation waiting for the Manager/Officer outranks the stage the
   // request is at: it is the thing that needs attention.
   if (entry.isCancellationRequested) {

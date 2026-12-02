@@ -18,7 +18,7 @@
 
 BEGIN;
 
-DROP FUNCTION IF EXISTS public.get_supply_chain_records(timestamptz, timestamptz);
+DROP FUNCTION IF EXISTS public.get_supply_chain_records(timestamptz, timestamptz) CASCADE;
 DROP FUNCTION IF EXISTS public._supply_chain_records_base(timestamptz, timestamptz);
 
 CREATE FUNCTION public._supply_chain_records_base(
@@ -342,6 +342,30 @@ $$;
 
 REVOKE ALL ON FUNCTION public.get_supply_chain_records(timestamptz, timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_supply_chain_records(timestamptz, timestamptz) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_supply_chain_totals(p_year integer DEFAULT NULL)
+RETURNS TABLE (incoming bigint, outgoing bigint, in_progress bigint)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH y AS (
+    SELECT COALESCE(p_year, EXTRACT(YEAR FROM (now() AT TIME ZONE 'Asia/Manila'))::integer) AS yr
+  )
+  SELECT
+    count(*) FILTER (WHERE r.direction = 'incoming' AND r.is_confirmed),
+    count(*) FILTER (WHERE r.direction = 'outgoing' AND r.is_confirmed),
+    count(*) FILTER (WHERE NOT r.is_confirmed)
+  FROM y
+  CROSS JOIN LATERAL public.get_supply_chain_records(
+    make_timestamptz(y.yr,     1, 1, 0, 0, 0, 'Asia/Manila'),
+    make_timestamptz(y.yr + 1, 1, 1, 0, 0, 0, 'Asia/Manila')
+  ) r;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_supply_chain_totals(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_supply_chain_totals(integer) TO authenticated;
 
 COMMIT;
 
